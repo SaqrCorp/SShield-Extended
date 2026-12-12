@@ -1,0 +1,13 @@
+# Cargo output (cargo test, the examples)
+engine/target/
+
+# Crawler dependencies and output
+crawler/node_modules/
+crawler/out/
+crawler/lists/
+
+# The bundle assembled by .github/workflows/shield-publish.yml
+dist/
+.wrangler/
+crawler-worker/.wrangler/
+crawler-worker/src/generated/
