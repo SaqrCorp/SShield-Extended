@@ -1,0 +1,52 @@
+name: SShield tests
+
+# The bundle rules, publishing tools and data checks (test/, Node's own test
+# runner, no packages) and the engine set over the adblock crate (engine/,
+# cargo test). About two minutes. GitHub-hosted runners: the repository is
+# public, so they cost nothing and fork pull requests get one too.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: shield-tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  RUST_VERSION: 1.94.1
+
+jobs:
+  test:
+    permissions:
+      contents: read
+    name: Rules, tools and engine
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Rules, tools and data
+        run: node --test test/*.test.mjs
+      - name: Generated files are current
+        run: |
+          node tools/brands.mjs --check
+          git diff --exit-code
+      - name: Rust
+        # rustup is on GitHub's Ubuntu image; the toolchain is pinned.
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal --component rustfmt
+          rustup default "$RUST_VERSION"
+      - name: Engine
+        working-directory: engine
+        run: |
+          cargo fmt --check
+          cargo test --locked
+          cargo build --locked --examples

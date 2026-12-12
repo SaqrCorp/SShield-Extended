@@ -1,0 +1,128 @@
+# AGENTS.md: SShield-Extended
+
+Entry point for coding agents (and humans) working in this repository. Read it before changing anything. The Saqr Tech
+brand, voice and engineering rules are `SAQR_AGENT_INSTRUCTIONS.md` in SaqrCorp/Wasl and `brand/SAQR_TECH.md` in
+SaqrCorp/saqrcorp.github.io (the latter wins on conflict).
+
+This file is a map and a contract, not a mirror of the code. Update it in the same commit as every change (section 8).
+
+## 1. 30-second summary
+
+SShield is Saqr Tech's protection: it blocks ads, trackers and dangerous sites, and finds new dangerous sites with its
+own crawler. This repository holds the parts any product can use: the engine set over Brave's adblock crate, the
+signed bundle format, the list tools, the crawler and its Cloudflare Worker, and the workflows that publish signed
+bundles. Sadim (SaqrCorp/SadimBrowser) is the first client; it moved here on 2026-12-12 from Sadim's `shield/`,
+`components/sadimshield/rust/core` and `tests/shield`. Protection for sites, APIs and accounts is planned
+(`docs/ROADMAP.md`). Code is MPL-2.0; the names and the "Secured by SShield" badge follow `TRADEMARK.md`; hosted
+service terms are a draft in `COMMERCIAL.md`. Nothing is published yet: the signing key does not exist.
+
+## 2. Fast facts
+
+| | |
+| --- | --- |
+| Languages | Node 24 (ES modules, no packages at the root), Rust 1.94.1 (`engine/`) |
+| Packages | `crawler/`: `playwright-core` 1.61.1 (npm, `package-lock.json`); `crawler-worker/`: none, `npx wrangler@4.173.1`; `engine/`: `Cargo.lock` |
+| Tests | `node --test test/*.test.mjs`; `node tools/brands.mjs --check`; `cargo test --locked` in `engine/`; `npm test` in `crawler/` and `crawler-worker/` |
+| CI | `.github/workflows/shield-tests.yml` and `shield-crawler-tests.yml` on GitHub's free `ubuntu-24.04` (the repository is public; Blacksmith spend is over its limit as of 2026-12-12); actions pinned by commit |
+| Deploy | `shield-publish.yml` (every 6 hours, signed bundles to `sadim-shield.sqr.workers.dev`, off until `SHIELD_PUBLISH_ENABLED`); `shield-crawler-deploy.yml` and `shield-crawler-feed.yml` (off until `SHIELD_CRAWLER_ENABLED`); secrets in the `shield` environment |
+| Licence | MPL-2.0 (`LICENSE`); third-party lists keep theirs (`NOTICE`, `sources.json`) |
+| Branches | `main`; feature branches `<github-login>/<slug>` |
+
+## 3. Repository map
+
+| Path | Purpose | Contract |
+| --- | --- | --- |
+| `AGENTS.md`, `CLAUDE.md` | This map; a pointer to it | Update with every change |
+| `CHANGELOG.md` | Every change, one row each | Append a row with every change |
+| `README.md` | What SShield is, how to use it, licence and name; English then Arabic | Arabic written natively `[CONFIRM]` native read |
+| `LICENSE`, `NOTICE` | MPL-2.0 text; SShield's copyright and every list's licence | `NOTICE` in step with `sources.json` |
+| `TRADEMARK.md` | Use of "SShield", "Secured by SShield" and the badge | Draft, legal review `[CONFIRM]`; never conditions on the code |
+| `COMMERCIAL.md` | Free hosted terms (badge required), contract tiers, SLA, liability, DPA, Egypt's PDPL | Draft, nothing on sale; prices `[CONFIRM]` |
+| `SECURITY.md` | How to report a problem, what counts, keys | |
+| `server.json` | The bundle server, `checkHours`, `emergencyMinutes`, `reportURL` | Every client's defaults come from here; Sadim checks its preferences against it |
+| `sources.json` | The lists a bundle is built from, in compile order, with category, trust, licence and notice | A list needs a licence that lets a business ship it; refused hosts in `tools/fetch.mjs` |
+| `allowlist.txt` | Hosts the dangerous lists never block whole | Kept by hand |
+| `canaries.json` | Requests every compiled bundle must block or allow | A failing canary stops the publish |
+| `wrangler.toml` | The static-assets Worker `sadim-shield` that serves bundles | Assets only, no script |
+| `engine/` | Rust: the engine set over adblock 0.12.1, the dangerous-site lookup (`src/danger.rs`), `examples/` measurements, `src/tests.rs` (reads `test/vectors/`) | `cargo fmt --check`, `cargo test --locked`; the Firefox FFI stays in Sadim |
+| `lib/rules.mjs` | Bundle format, envelope signatures (`verifyEnvelope`), limits, freshness | Shared by tools, crawler and clients; a format change bumps its version |
+| `lib/brands.mjs` | Protected brands, generated from `crawler/data/brands.json` by `tools/brands.mjs` | Never edit by hand; CI runs `--check` |
+| `lib/lookalike.mjs`, `lib/procedural.mjs` | Look-alike address checks; procedural cosmetic selectors | No browser objects, so Node tests them |
+| `tools/` | `fetch`, `resources`, `build`, `dangerous`, `crawler-list`, `emergency`, `sign`, `feed`, `previous`, `brands`, `check-live` | Node only; never hold a private key on disk longer than a run |
+| `crawler/` | The crawler: discovery (CT logs, feeds), rendering in locked-down Chromium, signals, verdicts, list lifecycle (`docs/DETECTION.md`) | Signs and uploads nothing; two agreeing runs before a site is listed |
+| `crawler-worker/` | The crawler on a free Cloudflare Worker: Browser Run, D1, Cron Trigger, budget, the public report form with Turnstile | Holds no signing key; stays inside the free limits |
+| `test/` | Node tests for rules, tools, data, publishing workflows, look-alikes, procedural selectors; `vectors/` shared with the engine | Run in `shield-tests.yml` |
+| `docs/SHIELD.md` | The blocker: levels, engine, lists and licences, bundle format and signing, updates, measurements, dangerous sites (section 12) | Moved from SadimBrowser; paths that name Sadim files refer to that repository |
+| `docs/DETECTION.md` | The crawler's design, sources, signals, verdicts, limits, how it runs | |
+| `docs/DEPENDENCIES.md` | Every dependency and data source with version, reason and licence | A row with every new dependency |
+| `docs/ROADMAP.md` | Lists now; edge protection for sites and APIs; account protection; the hosted service | Plans, not results |
+| `docs/research/` | Dated research behind decisions (2026-12-12: site, API and account protection, licences, legal) | Re-check vendor pages before relying on them |
+| `.github/workflows/` | `shield-tests`, `shield-crawler-tests`, `shield-publish`, `shield-crawl`, `shield-crawler-deploy`, `shield-crawler-feed` | Actions pinned by commit; `permissions: {}` at the top; secrets only in jobs that need them |
+
+## 4. How the system actually works
+
+Publishing (`shield-publish.yml`): the first job, with no secret, fetches every list in `sources.json`
+(`tools/fetch.mjs`, refusing abuse.ch, openphish.com and safebrowsing.googleapis.com), cleans the dangerous lists
+(`tools/dangerous.mjs`), builds the resources file from a tagged uBlock checkout (`tools/resources.mjs`) and the bundle
+(`tools/build.mjs`), and compiles it against `canaries.json` with the engine. On `main`, with `SHIELD_PUBLISH_ENABLED`,
+a job in the `shield` environment signs the manifest and emergency file with `SADIM_SHIELD_SIGNING_KEY`
+(`tools/sign.mjs`), and a last job deploys `dist/` with `wrangler.toml`, then checks it with `tools/check-live.mjs`.
+
+Clients download `manifest.json` from `server.json`'s `server`, verify it with `lib/rules.mjs` against their pinned
+keys, refuse anything older than what they hold, and fetch each list by hash. `emergency.json` can stop or replace a
+list within `emergencyMinutes`.
+
+Crawler: `shield-crawler-feed.yml` reads Certificate Transparency logs and Phishing.Database's new hosts for names that
+look like a protected brand (`lib/lookalike.mjs`) and sends them to the Worker's queue. The Worker
+(`crawler-worker/`) renders each in Browser Run, scores it with the crawler's signals, and keeps sites two runs agree
+on; `tools/crawler-list.mjs` reads them as the `crawler-dangerous` list. People report mistakes through its form.
+
+## 5. Invariants
+
+- No private key in the repository, an artifact or a log. The public key is pinned in each client.
+- A list ships only with a licence that allows a business to ship it, named in `sources.json` and `NOTICE`.
+- A dangerous verdict needs a list source or the crawler's evidence from two runs; a report never lists a site alone.
+- Everything runs on free tiers: GitHub-hosted runners on this public repository, Cloudflare's free plan.
+- The code licence is never narrowed. The badge and paid terms live in `TRADEMARK.md` and `COMMERCIAL.md`, never in
+  `LICENSE` or file headers.
+- English and Arabic are equal in user-facing text; Arabic is written natively.
+- No hype words, no em or en dashes; every claim points to something that exists.
+- Every dependency has a row in `docs/DEPENDENCIES.md`. Never commit secrets.
+
+## 6. Quick lookup
+
+| I want to… | Go to |
+| --- | --- |
+| Add or change a list | `sources.json`, `NOTICE`, `docs/SHIELD.md` section 4 |
+| Change the bundle format or signatures | `lib/rules.mjs`, `test/rules.test.mjs` |
+| Change how often clients check | `server.json`, then SadimBrowser's preferences |
+| Change a crawler signal or verdict | `crawler/src/signals.mjs`, `verdict.mjs`, `docs/DETECTION.md` |
+| Add a protected brand | `crawler/data/brands.json`, then `node tools/brands.mjs` |
+| Change the badge or paid terms | `TRADEMARK.md`, `COMMERCIAL.md` |
+| See what comes next | `docs/ROADMAP.md` |
+
+## 7. Known drift, gotchas and open questions
+
+- `docs/SHIELD.md` and `docs/DETECTION.md` came from SadimBrowser and still name Sadim's files (patches, `settings/`,
+  `components/`); those paths are in that repository.
+- The served hosts keep their old names (`sadim-shield`, `sadim-shield-crawler`) and the signing secret is still
+  `SADIM_SHIELD_SIGNING_KEY`, so Sadim's pinned addresses stay valid.
+- Owner steps before anything publishes: the signing key in the `shield` environment, `SHIELD_PUBLISH_ENABLED`,
+  `SHIELD_CRAWLER_ENABLED`, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, the crawler token and Turnstile keys.
+- Phishing.Database is MIT, but it does not name all of its upstream feeds `[CONFIRM]`.
+- The adblock crate is 0.12.1; 0.13.2 is out (`docs/ROADMAP.md`).
+- `TRADEMARK.md` and `COMMERCIAL.md` are drafts pending legal review; Egypt's PDPL licence is needed before a paid
+  service processes personal data.
+
+## 8. Update protocol
+
+| Your change | Update |
+| --- | --- |
+| New file or folder | A row in section 3 |
+| Changed behaviour | The file's row in section 3, and section 4 |
+| New dependency or list | `docs/DEPENDENCIES.md` or `sources.json` and `NOTICE` |
+| New gotcha found | A bullet in section 7 |
+| Fixed something in section 7 | Remove or update that bullet |
+
+Then append one row to `CHANGELOG.md`:
+`| YYYY-MM-DD | <agent or handle> | <scope> | <one imperative line> | <paths> |`
