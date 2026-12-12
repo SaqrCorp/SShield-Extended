@@ -1,8 +1,9 @@
 # SShield
 
-SShield blocks ads, trackers and dangerous sites, and finds new dangerous sites itself. This repository holds the
-parts any product can use: the list engine, the rules for signed list bundles, the crawler that judges suspicious
-sites, and the tools that publish the lists. Sadim, Saqr Tech's browser, is the first product built on it.
+SShield blocks ads, trackers and dangerous sites. Saqr Tech publishes it as open source under the Mozilla Public
+License 2.0. Its crawler finds new dangerous sites. This repository holds the parts any product can use: the list
+engine, the rules for signed list bundles, the crawler that judges suspicious sites, and the tools that publish the
+lists. Sadim, Saqr Tech's browser, uses it.
 
 Status: the browser blocker and the crawler are built and tested, and signed lists are published every six hours at
 `https://sadim-shield.sqr.workers.dev/manifest.json` (from SaqrCorp/SadimBrowser's workflows until publishing moves
@@ -37,8 +38,8 @@ products, and publish your changes to these files. Each list in a bundle keeps i
 `sources.json` and `NOTICE`.
 
 "SShield" and "Secured by SShield" are Saqr Tech's names. You may say your product uses SShield; showing the badge or
-using the name for your own build follows `TRADEMARK.md`. Saqr Tech's hosted lists and services are free with the
-"Secured by SShield" badge shown, or under a contract without it and with more (`COMMERCIAL.md`).
+using the name for your own build follows `TRADEMARK.md`. Saqr Tech's hosted lists and services are used under the
+community terms with the "Secured by SShield" badge shown, or under a contract without it (`COMMERCIAL.md`).
 
 Security problems: `SECURITY.md`. Questions: saqrcorp@gmail.com.
 
@@ -48,9 +49,9 @@ Security problems: `SECURITY.md`. Questions: saqrcorp@gmail.com.
 
 # SShield
 
-يحجب SShield الإعلانات والمتتبعات والمواقع الخطرة، ويكتشف بنفسه المواقع الخطرة الجديدة. في هذا المستودع الأجزاء التي
-يستطيع أي منتج استخدامها: محرك القوائم، وقواعد حزم القوائم الموقّعة، والزاحف الذي يفحص المواقع المشبوهة، والأدوات التي
-تنشر القوائم. سديم، متصفح صقر تك، أول منتج مبني عليه.
+يحجب SShield الإعلانات والمتتبّعات والمواقع الخطرة. تنشره صقر تك مفتوح المصدر برخصة موزيلا العامة 2.0، ويكتشف زاحفه
+المواقع الخطرة الجديدة. في هذا المستودع الأجزاء التي يستطيع أي منتج استخدامها: محرك القوائم، وقواعد حزم القوائم
+الموقّعة، والزاحف الذي يفحص المواقع المشبوهة، والأدوات التي تنشر القوائم. ويستخدمه سديم، متصفح صقر تك.
 
 الحالة: الحاجب داخل المتصفح والزاحف مبنيان ومختبَران، وتُنشر القوائم الموقّعة كل ست ساعات على
 `https://sadim-shield.sqr.workers.dev/manifest.json` (من مستودع سديم إلى أن ينتقل النشر إلى هنا).
@@ -64,8 +65,8 @@ Security problems: `SECURITY.md`. Questions: saqrcorp@gmail.com.
 تعديلاتك على هذه الملفات. كل قائمة في الحزمة تحتفظ برخصتها المذكورة في `sources.json` و`NOTICE`.
 
 ‏«SShield» و«Secured by SShield» اسمان لصقر تك. يمكنك أن تقول إن منتجك يستخدم SShield، أما عرض الشارة أو استخدام الاسم
-لنسختك فيتبع `TRADEMARK.md`. القوائم والخدمات التي تستضيفها صقر تك مجانية مع عرض شارة «Secured by SShield»، أو بعقد
-من دونها ومع مزايا أكثر (`COMMERCIAL.md`).
+لنسختك فيتبع `TRADEMARK.md`. تُستخدم القوائم والخدمات التي تستضيفها صقر تك وفق شروط المجتمع مع عرض شارة
+«Secured by SShield»، أو بعقد من دونها (`COMMERCIAL.md`).
 
 المشكلات الأمنية: `SECURITY.md`. الأسئلة: saqrcorp@gmail.com.
 
