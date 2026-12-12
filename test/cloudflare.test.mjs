@@ -77,6 +77,10 @@ test("set-host moves only SShield's two Workers, and the allowlists keep both su
     rewrite(text, "sqr", "newsub"),
     "https://sadim-shield.newsub.workers.dev/ https://sadim-shield-crawler.newsub.workers.dev/report wasl.sqr.workers.dev sadimbrowser.sqr.workers.dev",
   );
+  assert.equal(
+    rewrite(String.raw`/sadim-shield-crawler\.sqr\.workers\.dev\/x/ wasl\.sqr\.workers\.dev`, "sqr", "newsub"),
+    String.raw`/sadim-shield-crawler\.newsub\.workers\.dev\/x/ wasl\.sqr\.workers\.dev`,
+  );
   const allow = addAllowLine(read("allowlist.txt"), "sqr", "newsub");
   assert.ok(allow.includes("sadim-shield.sqr.workers.dev\nsadim-shield.newsub.workers.dev\n"));
   assert.equal(addAllowLine(allow, "sqr", "newsub"), allow);

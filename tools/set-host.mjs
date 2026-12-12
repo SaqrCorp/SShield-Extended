@@ -30,7 +30,10 @@ const WORKERS = ["sadim-shield", "sadim-shield-crawler"];
 
 /** Rewrites the served hosts in one file's text. */
 export function rewrite(text, from, to) {
-  return text.replace(new RegExp(`\\b(${WORKERS.join("|")})\\.${from}\\.workers\\.dev\\b`, "g"), `$1.${to}.workers.dev`);
+  // Also the escaped form a regular expression in a test writes: sadim-shield\.sqr\.workers\.dev.
+  return text
+    .replace(new RegExp(`\\b(${WORKERS.join("|")})\\.${from}\\.workers\\.dev\\b`, "g"), `$1.${to}.workers.dev`)
+    .replace(new RegExp(`\\b(${WORKERS.join("|")})\\\\\\.${from}\\\\\\.workers\\\\\\.dev\\b`, "g"), `$1\\.${to}\\.workers\\.dev`);
 }
 
 /** Adds the new main host after the old one in allowlist.txt, once. */
