@@ -1,7 +1,7 @@
 # Hosted services and contracts
 
-Draft of 2026-12-12, pending legal review `[CONFIRM]`. Nothing here is on sale yet: the hosted lists are not published
-and the site and account protection is planned (`docs/ROADMAP.md`). Prices are not set `[CONFIRM]`.
+Draft of 2026-12-12, pending legal review `[CONFIRM]`. Nothing here is on sale yet: the hosted lists are published free
+under these terms, and the site and account protection is planned (`docs/ROADMAP.md`). Prices are not set `[CONFIRM]`.
 
 The code stays under MPL-2.0 for everyone, paid or not. What Saqr Tech offers on top is what MPL-2.0 section 3.5 lets
 it offer on its own behalf: hosted lists and services, support, a service level, warranty and indemnity. The model

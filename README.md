@@ -4,8 +4,9 @@ SShield blocks ads, trackers and dangerous sites, and finds new dangerous sites 
 parts any product can use: the list engine, the rules for signed list bundles, the crawler that judges suspicious
 sites, and the tools that publish the lists. Sadim, Saqr Tech's browser, is the first product built on it.
 
-Status: the browser blocker and the crawler are built and tested; no signed list is published yet, because the signing
-key does not exist yet. Protection for sites, APIs and accounts is planned (`docs/ROADMAP.md`).
+Status: the browser blocker and the crawler are built and tested, and signed lists are published every six hours at
+`https://sadim-shield.sqr.workers.dev/manifest.json` (from SaqrCorp/SadimBrowser's workflows until publishing moves
+here). Protection for sites, APIs and accounts is planned (`docs/ROADMAP.md`).
 
 ## What is here
 
@@ -49,7 +50,8 @@ Security problems: `SECURITY.md`. Questions: saqrcorp@gmail.com.
 يستطيع أي منتج استخدامها: محرك القوائم، وقواعد حزم القوائم الموقّعة، والزاحف الذي يفحص المواقع المشبوهة، والأدوات التي
 تنشر القوائم. سديم، متصفح صقر تك، أول منتج مبني عليه.
 
-الحالة: الحاجب داخل المتصفح والزاحف مبنيان ومختبَران، ولم تُنشر أي قائمة موقّعة بعد لأن مفتاح التوقيع لم يُنشأ بعد.
+الحالة: الحاجب داخل المتصفح والزاحف مبنيان ومختبَران، وتُنشر القوائم الموقّعة كل ست ساعات على
+`https://sadim-shield.sqr.workers.dev/manifest.json` (من مستودع سديم إلى أن ينتقل النشر إلى هنا).
 حماية المواقع والواجهات البرمجية والحسابات مخطط لها في `docs/ROADMAP.md`.
 
 ## الترخيص والاسم
