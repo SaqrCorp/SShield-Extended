@@ -846,10 +846,7 @@ fn link_hash_is_the_first_8_bytes_of_sha256() {
 /// The cases test/dangerous.test.mjs runs too, so the two
 /// implementations cannot drift apart.
 fn vectors() -> serde_json::Value {
-    serde_json::from_str(include_str!(
-        "../../test/vectors/url-expressions.json"
-    ))
-    .expect("vectors")
+    serde_json::from_str(include_str!("../../test/vectors/url-expressions.json")).expect("vectors")
 }
 
 fn strings(value: &serde_json::Value) -> Vec<String> {
