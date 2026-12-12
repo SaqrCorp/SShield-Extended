@@ -199,10 +199,10 @@ main:focus {
   min-block-size: 44px;
 }
 
-.brand-mark {
-  color: var(--gold);
-  inline-size: 1.6rem;
-  block-size: 1.6rem;
+.brand-logo {
+  display: block;
+  inline-size: auto;
+  block-size: 2.75rem;
 }
 
 .nav {

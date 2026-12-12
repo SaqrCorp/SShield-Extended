@@ -27,7 +27,7 @@ may be used. It does not limit what the code licence allows you to do with the c
 - Words: "Secured by SShield" in English, «محمي بـ SShield» in Arabic.
 - It links to Saqr Tech's SShield page, https://secure.sshield.workers.dev/. The files are `site/public/badge/secured-by-sshield.svg` (English) and `secured-by-sshield-ar.svg` (Arabic), served at `/badge/` on that page.
 - It is shown where a visitor can see it: the page footer, or the sign-in or form the protection covers.
-- Saqr Tech publishes the badge's files; use them as they are.
+- Saqr Tech publishes the badge's files; use them as they are. The SShield logo files are in `brand/`; the same rules apply to them.
 
 ## Removing the badge
 
