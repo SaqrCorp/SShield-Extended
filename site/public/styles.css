@@ -298,9 +298,10 @@ main:focus {
 }
 
 .hero h1 {
-  font-size: clamp(2.75rem, 8vw, 5.5rem);
-  letter-spacing: -0.04em;
-  line-height: 1.05;
+  max-inline-size: 24ch;
+  font-size: clamp(2.25rem, 5.5vw, 4rem);
+  letter-spacing: -0.03em;
+  line-height: 1.1;
 }
 
 :lang(ar) .hero h1 {

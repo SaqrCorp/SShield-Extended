@@ -97,4 +97,10 @@ test("the words keep the house rules", () => {
   assert.doesNotMatch(copy, /\b(the first|first to|the only)\b/i, "no claim of a first");
   assert.doesNotMatch(copy, /\b(solutions?|seamless(ly)?|robust|empower\w*|leverage|innovative)\b/i);
   assert.doesNotMatch(copy, /[!\u061f]\s*"|!/, "no exclamation marks");
+  // Owner decision, 2026-12-12: an open source tool published by Saqr Tech, stated flatly.
+  assert.doesNotMatch(copy, /\bfree\b|no cost|for nothing|out now|مجان|بلا مقابل/i, "no price as a selling point");
+  assert.doesNotMatch(copy, /\bindependent\b|مستقل/i, "no 'independent'");
+  assert.doesNotMatch(copy, /\bEgypt|\bCairo\b|مصر|القاهرة/i, "no nationality lead");
+  assert.match(content.en.meta.description, /open source/);
+  assert.match(content.ar.meta.description, /مفتوح المصدر/);
 });
