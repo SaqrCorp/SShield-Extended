@@ -63,6 +63,7 @@ function head(t, other) {
 <link rel="icon" href="/brand/sshield-icon.svg" type="image/svg+xml">
 <link rel="preload" href="${t.lang == "ar" ? "/fonts/plex-arabic-400.woff2" : "/fonts/inter.woff2"}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles.css">
+<script src="/motion.js" defer></script>
 </head>`;
 }
 
@@ -95,12 +96,36 @@ function hero(t) {
       <a class="btn btn-line" href="${LINKS.manifest}"><span>${esc(h.secondary)}</span>${icon("arrow-up-right", "flip")}</a>
     </div>
     <p class="live">${esc(h.live)}</p>
+    ${demo(t.demo)}
   </div>
 </section>`;
 }
 
+// The hero's picture: a page where SShield's lists apply. It plays once on
+// load (styles.css, Motion); its static styles are the last frame, so a reader
+// without motion sees the page with the ads and the tracker already blocked.
+function demo(d) {
+  const bars = n => Array.from({ length: n }, () => `<span class="bar-line"></span>`).join("");
+  const ad = cls => `<div class="slot ${cls}"><div class="ad"><span>${esc(d.ad)}</span></div><p class="gone">${esc(d.blocked)}</p></div>`;
+  const [before, after] = d.count.split("{n}");
+  return `<figure class="demo" role="img" aria-label="${esc(d.label)}">
+      <div class="demo-bar" aria-hidden="true">
+        <span class="demo-url" dir="ltr">${esc(d.address)}</span>
+        <span class="demo-check">${esc(d.check)}</span>
+      </div>
+      <div class="demo-page" aria-hidden="true">
+        ${ad("slot-banner")}
+        <div class="article">${bars(3)}</div>
+        ${ad("slot-inline")}
+        <div class="article">${bars(2)}</div>
+        <div class="slot slot-tracker"><p class="ad tracker" dir="ltr">${esc(d.tracker)}</p><p class="gone">${esc(d.trackerBlocked)}</p></div>
+      </div>
+      <p class="demo-count" aria-hidden="true">${esc(before)}<span data-count="3">3</span>${esc(after)}</p>
+    </figure>`;
+}
+
 function sectionHead(title, lead, id) {
-  return `<div class="section-head">
+  return `<div class="section-head" data-reveal>
       <h2 id="${id}-title">${esc(title)}</h2>
       ${lead ? `<p>${esc(lead)}</p>` : ""}
     </div>`;
@@ -108,7 +133,7 @@ function sectionHead(title, lead, id) {
 
 function rows(items) {
   return `<dl class="rows">
-      ${items.map(i => `<div class="row"><dt>${esc(i.title)}</dt><dd>${esc(i.text)}</dd></div>`).join("\n      ")}
+      ${items.map(i => `<div class="row" data-reveal><dt>${esc(i.title)}</dt><dd>${esc(i.text)}</dd></div>`).join("\n      ")}
     </dl>`;
 }
 
@@ -129,7 +154,7 @@ function body(t) {
 </section>
 
 <section class="section band-muted statement" aria-labelledby="privacy-title">
-  <div class="wrap"><div class="narrow">
+  <div class="wrap"><div class="narrow" data-reveal>
     <h2 id="privacy-title">${esc(t.privacy.title)}</h2>
     <p class="lead">${esc(t.privacy.text)}</p>
     <p class="note">${esc(t.privacy.note)}</p>
@@ -142,7 +167,7 @@ function body(t) {
     <ol class="steps">
       ${t.how.steps
         .map(
-          (s, i) => `<li class="step">
+          (s, i) => `<li class="step" data-reveal>
         <span class="step-n">${String(i + 1).padStart(2, "0")}</span>
         <h3>${esc(s.title)}</h3>
         <p>${esc(s.text)}</p>
@@ -158,12 +183,12 @@ function body(t) {
     <div>
       ${sectionHead(d.title, d.lead, "developers")}
       <p class="checks-title">${esc(d.checksTitle)}</p>
-      <ul class="checks">
+      <ul class="checks" data-reveal>
         ${d.checks.map(c => `<li>${esc(c)}</li>`).join("\n        ")}
       </ul>
       ${more(LINKS.rules, d.link)}
     </div>
-    <figure class="code">
+    <figure class="code" data-reveal>
       <figcaption>${esc(d.codeLabel)}</figcaption>
       <pre dir="ltr" lang="en"><code>${esc(CODE)}</code></pre>
     </figure>
@@ -175,13 +200,13 @@ function body(t) {
     <div>
       ${sectionHead(u.title, u.lead, "use")}
       <p class="note">${esc(u.contract)}</p>
-      <ul class="links">
+      <ul class="links" data-reveal>
         <li>${more(LINKS.trademark, u.badgeRules)}</li>
         <li>${more(LINKS.licence, u.code)}</li>
         <li>${more(LINKS.commercial, u.draft)}</li>
       </ul>
     </div>
-    <div class="badge-demo">
+    <div class="badge-demo" data-reveal>
       <img src="${u.file}" alt="${esc(u.alt)}" width="${u.width}" height="${u.height}">
       <pre dir="ltr" lang="en"><code>${esc(badgeHtml)}</code></pre>
     </div>
