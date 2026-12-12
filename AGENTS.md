@@ -14,7 +14,8 @@ signed bundle format, the list tools, the crawler and its Cloudflare Worker, and
 bundles. Sadim (SaqrCorp/SadimBrowser) is the first client; it moved here on 2026-12-12 from Sadim's `shield/`,
 `components/sadimshield/rust/core` and `tests/shield`. Protection for sites, APIs and accounts is planned
 (`docs/ROADMAP.md`). Code is MPL-2.0; the names and the "Secured by SShield" badge follow `TRADEMARK.md`; hosted
-service terms are a draft in `COMMERCIAL.md`. Nothing is published yet: the signing key does not exist.
+service terms are a draft in `COMMERCIAL.md`. Signed lists are live at `sadim-shield.sqr.workers.dev`, published every
+six hours by SadimBrowser's copy of the workflows until the cutover in section 7 moves publishing here.
 
 ## 2. Fast facts
 
@@ -107,8 +108,18 @@ on; `tools/crawler-list.mjs` reads them as the `crawler-dangerous` list. People 
   `components/`); those paths are in that repository.
 - The served hosts keep their old names (`sadim-shield`, `sadim-shield-crawler`) and the signing secret is still
   `SADIM_SHIELD_SIGNING_KEY`, so Sadim's pinned addresses stay valid.
-- Owner steps before anything publishes: the signing key in the `shield` environment, `SHIELD_PUBLISH_ENABLED`,
-  `SHIELD_CRAWLER_ENABLED`, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, the crawler token and Turnstile keys.
+- Publishing still runs from SaqrCorp/SadimBrowser (`shield-publish.yml` and the crawler workflows there, from its copy
+  at a pinned commit of this repository). The signing key exists and is pinned in `lib/rules.mjs` `PINNED_KEYS`; it
+  lives in Sadim's `shield` environment. Cutover, by the owner, in this order:
+  1. In this repository's `shield` environment, add the secrets `SADIM_SHIELD_SIGNING_KEY` (the same key file, never a
+     new key: a new key needs a browser release first), `CLOUDFLARE_API_TOKEN`, `TURNSTILE_SECRET_KEY` and
+     `SHIELD_CRAWLER_TOKEN`, and the variable `CLOUDFLARE_ACCOUNT_ID`.
+  2. Add the repository variables `SHIELD_TURNSTILE_SITE_KEY`, then `SHIELD_PUBLISH_ENABLED=true` and
+     `SHIELD_CRAWLER_ENABLED=true`.
+  3. Run `shield-publish.yml` by hand and check `node tools/check-live.mjs`.
+  4. Set `SHIELD_PUBLISH_ENABLED` and `SHIELD_CRAWLER_ENABLED` to `false` in SadimBrowser; a pull request there then
+     removes its publishing workflows. Never leave both off: Sadim's release gate needs a bundle issued in the last
+     7 days.
 - Phishing.Database is MIT, but it does not name all of its upstream feeds `[CONFIRM]`.
 - The adblock crate is 0.12.1; 0.13.2 is out (`docs/ROADMAP.md`).
 - `TRADEMARK.md` and `COMMERCIAL.md` are drafts pending legal review; Egypt's PDPL licence is needed before a paid

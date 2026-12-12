@@ -5,15 +5,15 @@ Plans, not results. Each item names what it needs and how we will know it works.
 
 ## Now: the lists
 
-1. **Signing key and first bundle.** The owner makes the Ed25519 key, stores it as `SADIM_SHIELD_SIGNING_KEY` in this
-   repository's `shield` environment, and sets `SHIELD_PUBLISH_ENABLED`. Done when `tools/check-live.mjs` passes
-   against the server in `server.json`.
-2. **Crawler on.** `SHIELD_CRAWLER_ENABLED`, the Worker's D1 database and its token (`crawler-worker/README.md`).
-   Done when its verdicts reach a signed bundle.
-3. **Sadim reads from here.** SadimBrowser copies `lib/` and the engine at a pinned commit of this repository and checks
-   that its preferences match `server.json`. Publishing leaves SadimBrowser.
-4. **adblock 0.13.** Move the engine from adblock 0.12.1 to 0.13.2 and rerun the canaries and the benchmark.
-5. **More dangerous-site sources** whose licence allows a business to ship them: PhishTank and the CC0 abuse.ch sets
+1. **Publishing moves here.** The key, the first bundle and the crawler already run from SadimBrowser's workflows
+   (live since 2026-12-12). The owner copies the same key and the Cloudflare, Turnstile and crawler secrets into this
+   repository's `shield` environment and turns publishing on here, then off there (`AGENTS.md` section 7). Done when
+   `tools/check-live.mjs` passes on a bundle this repository signed.
+2. **Sadim reads from here.** SadimBrowser copies this repository at a pinned commit (`scripts/sync-sshield.mjs`,
+   SadimBrowser pull request #34) and checks that its preferences match `server.json`. Then SadimBrowser's publishing
+   workflows are removed.
+3. **adblock 0.13.** Move the engine from adblock 0.12.1 to 0.13.2 and rerun the canaries and the benchmark.
+4. **More dangerous-site sources** whose licence allows a business to ship them: PhishTank and the CC0 abuse.ch sets
    (Feodo Tracker, SSLBL) fetched from mirrors that are not on a refused host `[CONFIRM]`; HaGeZi's lists (GPL-3.0, the
    licence ships with them). Not OpenPhish Community, free URLhaus, ThreatFox or MalwareBazaar, or Disconnect.
 
