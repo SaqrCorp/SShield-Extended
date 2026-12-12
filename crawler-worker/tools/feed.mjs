@@ -32,7 +32,7 @@ import { fetchText, newEntries, parseFeed } from "../../crawler/src/feeds.mjs";
 import { QUEUE } from "../src/limits.mjs";
 
 const LOG_LIST = "https://www.gstatic.com/ct/log_list/v3/log_list.json";
-const DEFAULT_URL = "https://sadim-shield-crawler.sqr.workers.dev";
+const DEFAULT_URL = "https://sadim-shield-crawler.sshield.workers.dev";
 const CT_PER_RUN = 60;
 // A feed of what is new today is visited in full (it is short); a feed of every active host is only a cross-check.
 const NEW_PER_RUN = 40;

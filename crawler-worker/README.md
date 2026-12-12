@@ -74,7 +74,7 @@ account run `node tools/set-host.mjs <subdomain>` first. The Cloudflare token ne
 Rendering, Edit and Account, Turnstile, Edit on top of the "Edit Cloudflare Workers" template (**UNVERIFIED**: which
 permission the browser binding needs was not found in the documentation).
 
-Check it at `https://sadim-shield-crawler.sqr.workers.dev/status`.
+Check it at `https://sadim-shield-crawler.sshield.workers.dev/status`.
 
 ## Using it from `shield-publish.yml`
 

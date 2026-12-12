@@ -8,6 +8,8 @@ Status: the browser blocker and the crawler are built and tested, and signed lis
 `https://sadim-shield.sqr.workers.dev/manifest.json` (from SaqrCorp/SadimBrowser's workflows until publishing moves
 here). Protection for sites, APIs and accounts is planned (`docs/ROADMAP.md`).
 
+The product page is https://secure.sshield.workers.dev/ (built from `site/`).
+
 ## What is here
 
 | Path | What it is |
@@ -53,6 +55,8 @@ Security problems: `SECURITY.md`. Questions: saqrcorp@gmail.com.
 الحالة: الحاجب داخل المتصفح والزاحف مبنيان ومختبَران، وتُنشر القوائم الموقّعة كل ست ساعات على
 `https://sadim-shield.sqr.workers.dev/manifest.json` (من مستودع سديم إلى أن ينتقل النشر إلى هنا).
 حماية المواقع والواجهات البرمجية والحسابات مخطط لها في `docs/ROADMAP.md`.
+
+صفحة المنتج: https://secure.sshield.workers.dev/ (تُبنى من `site/`).
 
 ## الترخيص والاسم
 

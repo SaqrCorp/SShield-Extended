@@ -16,6 +16,8 @@
 // be listed, and lib/brands.mjs is made again from them. Documents that say
 // where the lists are live today (README.md, AGENTS.md, CHANGELOG.md, docs/)
 // are left for a person: clients keep reading the old host until they change.
+// So is the page in site/, which links the bundle that is live today, and this
+// tool's own test, whose fixtures name the first host on purpose.
 
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -23,7 +25,7 @@ import { fileURLToPath } from "node:url";
 import { serverSubdomain } from "./cloudflare.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const SKIP = [/^README\.md$/, /^AGENTS\.md$/, /^CHANGELOG\.md$/, /^docs\//, /^allowlist\.txt$/, /^crawler\/data\/allowlist\.json$/, /^lib\/brands\.mjs$/];
+const SKIP = [/^README\.md$/, /^AGENTS\.md$/, /^CHANGELOG\.md$/, /^docs\//, /^allowlist\.txt$/, /^crawler\/data\/allowlist\.json$/, /^lib\/brands\.mjs$/, /^site\//, /^test\/cloudflare\.test\.mjs$/];
 const WORKERS = ["sadim-shield", "sadim-shield-crawler"];
 
 /** Rewrites the served hosts in one file's text. */
