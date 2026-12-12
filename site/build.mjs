@@ -219,6 +219,7 @@ function footer(t) {
       <ul class="foot-links one">
         <li><a href="${f.company.href}"><span>${esc(f.company.label)}</span></a></li>
         <li><a href="${f.wasl.href}"><span>${esc(f.wasl.label)}</span></a></li>
+        <li><a href="${f.nour.href}"><span>${esc(f.nour.label)}</span></a></li>
       </ul>
     </nav>
   </div>
