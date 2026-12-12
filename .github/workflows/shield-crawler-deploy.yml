@@ -1,11 +1,13 @@
 name: Deploy SShield crawler
 
 # Deploys the crawler Worker (crawler-worker, docs/DETECTION.md
-# section 10.4) to sadim-shield-crawler.sqr.workers.dev on Cloudflare Workers'
-# free plan: it creates the D1 database if it is missing, applies the
+# section 10.4) to sadim-shield-crawler.sshield.workers.dev (server.json's
+# reportURL) on Cloudflare Workers' free plan: it checks the account with
+# tools/cloudflare.mjs, creates the D1 database if it is missing, applies the
 # migrations, deploys, and sets the Worker's secrets from this repository's
-# `shield` environment. Off until the owner sets the repository variable
-# SHIELD_CRAWLER_ENABLED to true. The Worker never signs anything and holds no
+# secrets (repository or `shield` environment; an environment secret wins).
+# Off until the owner sets the repository variable SHIELD_CRAWLER_ENABLED to
+# true. The Worker never signs anything and holds no
 # signing key: the signing key stays in shield-publish.yml.
 #
 # The shared crawler files are joined into the Worker's browser script when it
@@ -37,7 +39,8 @@ jobs:
       contents: read
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      # A variable or a secret, of the repository or the shield environment.
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,6 +49,11 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
+
+      - name: Cloudflare account
+        # Fails before anything is made when the token, the account ID or the
+        # account's workers.dev subdomain does not match server.json.
+        run: node tools/cloudflare.mjs check
 
       - name: Test
         working-directory: crawler-worker
@@ -75,12 +83,30 @@ jobs:
           grep -q "^database_id = \"$id\"" wrangler.toml
           npx --yes wrangler@4.173.1 d1 migrations apply "$name" --remote
 
+      - name: Turnstile
+        # The repository's site key and secret when both are set; otherwise
+        # the widget for the crawler's host is found or created with the token
+        # (Account, Turnstile, Edit). Without either the report form is off.
+        env:
+          SITE_KEY: ${{ vars.SHIELD_TURNSTILE_SITE_KEY }}
+          SECRET: ${{ secrets.TURNSTILE_SECRET_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -n "$SITE_KEY" ] && [ -n "$SECRET" ]; then
+            echo "Turnstile site key and secret from the repository."
+          else
+            node tools/cloudflare.mjs turnstile "$RUNNER_TEMP/turnstile.json"
+          fi
+
       - name: Deploy
         working-directory: crawler-worker
         env:
           TURNSTILE_SITE_KEY: ${{ vars.SHIELD_TURNSTILE_SITE_KEY }}
         run: |
           set -euo pipefail
+          if [ -z "$TURNSTILE_SITE_KEY" ] && [ -f "$RUNNER_TEMP/turnstile.json" ]; then
+            TURNSTILE_SITE_KEY="$(jq -r .sitekey "$RUNNER_TEMP/turnstile.json")"
+          fi
           args=()
           if [ -n "$TURNSTILE_SITE_KEY" ]; then
             args+=(--var "TURNSTILE_SITE_KEY:$TURNSTILE_SITE_KEY")
@@ -97,6 +123,10 @@ jobs:
           TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
         run: |
           set -euo pipefail
+          if [ -z "$TURNSTILE_SECRET_KEY" ] && [ -f "$RUNNER_TEMP/turnstile.json" ]; then
+            TURNSTILE_SECRET_KEY="$(jq -r .secret "$RUNNER_TEMP/turnstile.json")"
+          fi
+          rm -f "$RUNNER_TEMP/turnstile.json"
           for name in SHIELD_CRAWLER_TOKEN TURNSTILE_SECRET_KEY; do
             value="${!name}"
             if [ -z "$value" ]; then

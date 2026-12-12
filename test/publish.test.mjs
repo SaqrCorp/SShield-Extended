@@ -26,7 +26,7 @@ const ALLOW = { whole: new Set(), shared: new Set(), above: new Set() };
 
 test("the server every client reads is the shield Worker", () => {
   const { server } = JSON.parse(read("server.json"));
-  assert.equal(server, "https://sadim-shield.sqr.workers.dev/");
+  assert.equal(server, "https://sadim-shield.sshield.workers.dev/");
   const config = read("wrangler.toml");
   assert.match(config, /^name = "sadim-shield"$/m);
   assert.match(config, /^workers_dev = true$/m);
@@ -43,7 +43,7 @@ test("the dangerous sources are Phishing.Database and SShield's own crawler", ()
   for (const s of dangerous) {
     assert.match(
       s.url,
-      /^https:\/\/(raw\.githubusercontent\.com\/Phishing-Database\/Phishing\.Database\/|sadim-shield-crawler\.sqr\.workers\.dev\/verdicts\.txt$)/,
+      /^https:\/\/(raw\.githubusercontent\.com\/Phishing-Database\/Phishing\.Database\/|sadim-shield-crawler\.sshield\.workers\.dev\/verdicts\.txt$)/,
       s.id
     );
   }

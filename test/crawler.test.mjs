@@ -146,13 +146,13 @@ test("the crawl workflow stays the by-hand tool, and the tests workflow runs the
 });
 
 test("the warning page's report link is the Worker's page, and the Worker's host is never blocked whole", () => {
-  assert.equal(JSON.parse(read("server.json")).reportURL, "https://sadim-shield-crawler.sqr.workers.dev/report?site=");
+  assert.equal(JSON.parse(read("server.json")).reportURL, "https://sadim-shield-crawler.sshield.workers.dev/report?site=");
   const allow = json("crawler/data/allowlist.json").domains;
   assert.ok(allow.includes("sqr.workers.dev"));
 });
 
 test("a list source can name a bearer token in the environment, and never writes it anywhere", async () => {
-  const source = { id: "crawler-dangerous", category: "dangerous", url: "https://sadim-shield-crawler.sqr.workers.dev/verdicts.txt", tokenEnv: "SHIELD_CRAWLER_TOKEN" };
+  const source = { id: "crawler-dangerous", category: "dangerous", url: "https://sadim-shield-crawler.sshield.workers.dev/verdicts.txt", tokenEnv: "SHIELD_CRAWLER_TOKEN" };
   const seen = [];
   const fetchImpl = async (url, init) => {
     seen.push(init.headers);

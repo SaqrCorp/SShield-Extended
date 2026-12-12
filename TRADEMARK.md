@@ -9,7 +9,7 @@ may be used. It does not limit what the code licence allows you to do with the c
 ## Allowed without asking
 
 - Saying, in plain words, that your product uses, includes or is built on SShield.
-- Linking to this repository or to Saqr Tech's SShield page.
+- Linking to this repository or to Saqr Tech's SShield page, https://secure.sshield.workers.dev/.
 - Showing the "Secured by SShield" badge, unchanged, when your product uses Saqr Tech's hosted SShield lists or
   services under their free terms. The free terms require it (`COMMERCIAL.md`).
 - Naming SShield in articles, research, tests and comparisons, as long as you are accurate.
@@ -25,7 +25,7 @@ may be used. It does not limit what the code licence allows you to do with the c
 ## The badge
 
 - Words: "Secured by SShield" in English, «محمي بـ SShield» in Arabic.
-- It links to Saqr Tech's SShield page.
+- It links to Saqr Tech's SShield page, https://secure.sshield.workers.dev/. The files are `site/public/badge/secured-by-sshield.svg` (English) and `secured-by-sshield-ar.svg` (Arabic), served at `/badge/` on that page.
 - It is shown where a visitor can see it: the page footer, or the sign-in or form the protection covers.
 - Saqr Tech publishes the badge's files; use them as they are.
 

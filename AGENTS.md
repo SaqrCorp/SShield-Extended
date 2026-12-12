@@ -25,7 +25,7 @@ six hours by SadimBrowser's copy of the workflows until the cutover in section 7
 | Packages | `crawler/`: `playwright-core` 1.61.1 (npm, `package-lock.json`); `crawler-worker/`: none, `npx wrangler@4.173.1`; `engine/`: `Cargo.lock` |
 | Tests | `node --test test/*.test.mjs`; `node tools/brands.mjs --check`; `cargo test --locked` in `engine/`; `npm test` in `crawler/` and `crawler-worker/` |
 | CI | `.github/workflows/shield-tests.yml` and `shield-crawler-tests.yml` on GitHub's free `ubuntu-24.04` (the repository is public; Blacksmith spend is over its limit as of 2026-12-12); actions pinned by commit |
-| Deploy | `shield-publish.yml` (every 6 hours, signed bundles to `sadim-shield.sqr.workers.dev`, off until `SHIELD_PUBLISH_ENABLED`); `shield-crawler-deploy.yml` and `shield-crawler-feed.yml` (off until `SHIELD_CRAWLER_ENABLED`); secrets in the `shield` environment |
+| Deploy | `shield-publish.yml` (every 6 hours, signed bundles to `server.json`'s host, `sadim-shield.sshield.workers.dev`, off until `SHIELD_PUBLISH_ENABLED`); `shield-site-deploy.yml` (the page `secure.sshield.workers.dev` on a push to `main` that changes `site/`, built and not deployed without `CLOUDFLARE_API_TOKEN`); `shield-crawler-deploy.yml` and `shield-crawler-feed.yml` (off until `SHIELD_CRAWLER_ENABLED`); secrets of the repository or the `shield` environment (an environment secret wins), `CLOUDFLARE_ACCOUNT_ID` a secret or variable; every deploy first runs `tools/cloudflare.mjs check` |
 | Licence | MPL-2.0 (`LICENSE`); third-party lists keep theirs (`NOTICE`, `sources.json`) |
 | Branches | `main`; feature branches `<github-login>/<slug>` |
 
@@ -49,8 +49,9 @@ six hours by SadimBrowser's copy of the workflows until the cutover in section 7
 | `lib/rules.mjs` | Bundle format, envelope signatures (`verifyEnvelope`), limits, freshness | Shared by tools, crawler and clients; a format change bumps its version |
 | `lib/brands.mjs` | Protected brands, generated from `crawler/data/brands.json` by `tools/brands.mjs` | Never edit by hand; CI runs `--check` |
 | `lib/lookalike.mjs`, `lib/procedural.mjs` | Look-alike address checks; procedural cosmetic selectors | No browser objects, so Node tests them |
-| `tools/` | `fetch`, `resources`, `build`, `dangerous`, `crawler-list`, `emergency`, `sign`, `feed`, `previous`, `brands`, `check-live` | Node only; never hold a private key on disk longer than a run |
+| `tools/` | `fetch`, `resources`, `build`, `dangerous`, `crawler-list`, `emergency`, `sign`, `feed`, `previous`, `brands`, `check-live`; `cloudflare` (the deploys' account check: token, account ID, workers.dev subdomain against `server.json`; finds or creates the report form's Turnstile widget) and `set-host` (moves both Workers' hosts to another account's subdomain in every tracked file but the docs, keeping the old hosts in the allowlists) | Node only; never hold a private key on disk longer than a run |
 | `crawler/` | The crawler: discovery (CT logs, feeds), rendering in locked-down Chromium, signals, verdicts, list lifecycle (`docs/DETECTION.md`) | Signs and uploads nothing; two agreeing runs before a site is listed |
+| `site/` | The SShield page, https://secure.sshield.workers.dev/: `content.mjs` (every word in English and Arabic, the links, the snippet), `icons.mjs` (Saqr Icons at a pinned commit), `build.mjs` (writes `site/dist/`: `index.html`, `ar/index.html`, `404.html`, `public/` copied), `public/` (styles, Inter and IBM Plex Sans Arabic with their OFL texts, favicon, the badge files `badge/secured-by-sshield{,-ar}.svg`, `_headers` with a no-script CSP, `robots.txt`), `wrangler.toml` (the assets Worker `secure`) | No script and nothing from another origin; no Sadim until its beta is public; `test/site.test.mjs` |
 | `crawler-worker/` | The crawler on a free Cloudflare Worker: Browser Run, D1, Cron Trigger, budget, the public report form with Turnstile | Holds no signing key; stays inside the free limits |
 | `test/` | Node tests for rules, tools, data, publishing workflows, look-alikes, procedural selectors; `vectors/` shared with the engine | Run in `shield-tests.yml` |
 | `docs/SHIELD.md` | The blocker: levels, engine, lists and licences, bundle format and signing, updates, measurements, dangerous sites (section 12) | Moved from SadimBrowser; paths that name Sadim files refer to that repository |
@@ -58,7 +59,7 @@ six hours by SadimBrowser's copy of the workflows until the cutover in section 7
 | `docs/DEPENDENCIES.md` | Every dependency and data source with version, reason and licence | A row with every new dependency |
 | `docs/ROADMAP.md` | Lists now; edge protection for sites and APIs; account protection; the hosted service | Plans, not results |
 | `docs/research/` | Dated research behind decisions (2026-12-12: site, API and account protection, licences, legal) | Re-check vendor pages before relying on them |
-| `.github/workflows/` | `shield-tests`, `shield-crawler-tests`, `shield-publish`, `shield-crawl`, `shield-crawler-deploy`, `shield-crawler-feed` | Actions pinned by commit; `permissions: {}` at the top; secrets only in jobs that need them |
+| `.github/workflows/` | `shield-tests`, `shield-crawler-tests`, `shield-publish`, `shield-crawl`, `shield-crawler-deploy`, `shield-crawler-feed`, `shield-site-deploy` | Actions pinned by commit; `permissions: {}` at the top; secrets only in jobs that need them |
 
 ## 4. How the system actually works
 
@@ -107,19 +108,29 @@ on; `tools/crawler-list.mjs` reads them as the `crawler-dangerous` list. People 
 - `docs/SHIELD.md` and `docs/DETECTION.md` came from SadimBrowser and still name Sadim's files (patches, `settings/`,
   `components/`); those paths are in that repository.
 - The served hosts keep their old names (`sadim-shield`, `sadim-shield-crawler`) and the signing secret is still
-  `SADIM_SHIELD_SIGNING_KEY`, so Sadim's pinned addresses stay valid.
+  `SADIM_SHIELD_SIGNING_KEY`, so Sadim's pinned addresses stay valid. Each host also carries its Cloudflare account's
+  workers.dev subdomain, so another account means other addresses. `server.json` and the workflows name `sshield`, the
+  new account's subdomain (2026-12-12); the lists are still live on `sqr` until the cutover below, and the page in
+  `site/` links that live manifest (`LIVE_MANIFEST` in `site/content.mjs`; move it after the cutover).
 - Publishing still runs from SaqrCorp/SadimBrowser (`shield-publish.yml` and the crawler workflows there, from its copy
-  at a pinned commit of this repository). The signing key exists and is pinned in `lib/rules.mjs` `PINNED_KEYS`; it
-  lives in Sadim's `shield` environment. Cutover, by the owner, in this order:
-  1. In this repository's `shield` environment, add the secrets `SADIM_SHIELD_SIGNING_KEY` (the same key file, never a
-     new key: a new key needs a browser release first), `CLOUDFLARE_API_TOKEN`, `TURNSTILE_SECRET_KEY` and
-     `SHIELD_CRAWLER_TOKEN`, and the variable `CLOUDFLARE_ACCOUNT_ID`.
-  2. Add the repository variables `SHIELD_TURNSTILE_SITE_KEY`, then `SHIELD_PUBLISH_ENABLED=true` and
-     `SHIELD_CRAWLER_ENABLED=true`.
-  3. Run `shield-publish.yml` by hand and check `node tools/check-live.mjs`.
-  4. Set `SHIELD_PUBLISH_ENABLED` and `SHIELD_CRAWLER_ENABLED` to `false` in SadimBrowser; a pull request there then
-     removes its publishing workflows. Never leave both off: Sadim's release gate needs a bundle issued in the last
-     7 days.
+  at a pinned commit of this repository), on the account whose subdomain is `sqr`. This repository's files already name `sshield`. The signing key exists and is pinned
+  in `lib/rules.mjs` `PINNED_KEYS`; it lives in Sadim's `shield` environment. Cutover, by the owner, in this order (any
+  Cloudflare account works):
+  1. Add these as repository secrets (or secrets of the `shield` environment, which win over the repository's):
+     `CLOUDFLARE_API_TOKEN` (the "Edit Cloudflare Workers" template plus Account, D1, Edit, Account, Browser Rendering,
+     Edit and Account, Turnstile, Edit), `CLOUDFLARE_ACCOUNT_ID` (a secret or a variable), `SADIM_SHIELD_SIGNING_KEY`
+     (the same key file, never a new key: a new key needs a browser release first) and `SHIELD_CRAWLER_TOKEN`
+     (`openssl rand -hex 32`). `TURNSTILE_SECRET_KEY` and `SHIELD_TURNSTILE_SITE_KEY` are optional: without them the
+     crawler deploy finds or creates the widget with the token.
+  2. Add the repository variables `SHIELD_CRAWLER_ENABLED=true` and `SHIELD_PUBLISH_ENABLED=true`. They must be
+     variables: a job's `if:` cannot read secrets.
+  3. Run "Deploy SShield crawler" by hand. On an account whose subdomain is not `server.json`'s (`sshield`), its first
+     step fails and names the subdomain; run `node tools/set-host.mjs <subdomain>`, merge, and run it again. Then run
+     `shield-publish.yml` and "Deploy the SShield page" by hand and check `node tools/check-live.mjs`.
+  4. Sadim builds read `sadim.shield.server` (`sadim-shield.sqr.workers.dev` in the beta). Keep SadimBrowser publishing
+     there until a Sadim release reads the new host (its `scripts/sync-sshield.mjs` at the new pin), then set
+     `SHIELD_PUBLISH_ENABLED` and `SHIELD_CRAWLER_ENABLED` to `false` in SadimBrowser. Never leave both off: Sadim's
+     release gate needs a bundle issued in the last 7 days. A custom domain on the server would end host moves.
 - Phishing.Database is MIT, but it does not name all of its upstream feeds `[CONFIRM]`.
 - The adblock crate is 0.12.1; 0.13.2 is out (`docs/ROADMAP.md`).
 - `TRADEMARK.md` and `COMMERCIAL.md` are drafts pending legal review; Egypt's PDPL licence is needed before a paid

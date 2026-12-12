@@ -8,7 +8,7 @@ import { handle } from "../src/index.mjs";
 import { csp, renderForm, renderResult } from "../src/page.mjs";
 import { NOW, makeDb } from "./helpers.mjs";
 
-const ORIGIN = "https://sadim-shield-crawler.sqr.workers.dev";
+const ORIGIN = "https://sadim-shield-crawler.sshield.workers.dev";
 const get = (path, env = {}) => handle(new Request(`${ORIGIN}${path}`), { DB: makeDb(), ...env }, { now: NOW });
 const NONCE = "bm9uY2Utb25lLXR3bw==";
 
