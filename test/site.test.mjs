@@ -32,11 +32,14 @@ const pages = {
   notFound: readFileSync(join(out, "404.html"), "utf8"),
 };
 
-test("English and Arabic have the same keys, lists and icons", () => {
+test("English and Arabic have the same keys and lists", () => {
   assert.deepEqual(shape(content.ar), shape(content.en));
-  const icons = lang => JSON.stringify(content[lang]).match(/"icon":"[^"]+"/g);
-  assert.deepEqual(icons("ar"), icons("en"));
-  for (const name of icons("en").map(m => m.slice(8, -1))) assert.ok(ICONS[name], name);
+});
+
+test("every icon the pages draw is in site/icons.mjs, and no other", () => {
+  const source = readFileSync(new URL("../site/build.mjs", import.meta.url), "utf8");
+  const used = new Set([...source.matchAll(/icon\("([a-z-]+)"/g)].map(m => m[1]));
+  assert.deepEqual([...used].sort(), Object.keys(ICONS).sort());
 });
 
 test("the pages set their language and direction", () => {
@@ -80,4 +83,12 @@ test("the words keep the house rules", () => {
   // Sadim stays off public pages until its beta is out.
   assert.doesNotMatch(text, /\bSadim\b|سديم/);
   assert.doesNotMatch(text, /\b(revolutionary|world-class|next-generation|game-changing|cutting-edge|unparalleled)\b/i);
+  // The owner's voice rules (SaqrCorp/Wasl SAQR_AGENT_INSTRUCTIONS.md section 1.5):
+  // no regional pitch, no claim of a first, no lifeless corporate words, no exclamation marks.
+  // The language switch says العربية; that names a language, not a market.
+  const copy = JSON.stringify(content, (key, value) => (key == "switchLabel" ? undefined : value));
+  assert.doesNotMatch(copy, /\bArab|\bregion|\bMENA\b|عرب|المنطقة/i, "no regional pitch");
+  assert.doesNotMatch(copy, /\b(the first|first to|the only)\b/i, "no claim of a first");
+  assert.doesNotMatch(copy, /\b(solutions?|seamless(ly)?|robust|empower\w*|leverage|innovative)\b/i);
+  assert.doesNotMatch(copy, /[!\u061f]\s*"|!/, "no exclamation marks");
 });
