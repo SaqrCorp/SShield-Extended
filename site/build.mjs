@@ -86,71 +86,54 @@ function header(t, other) {
 function hero(t) {
   const h = t.hero;
   return `<section class="hero band-ink">
-  <div class="wrap hero-grid">
-    <div class="hero-text">
-      <p class="eyebrow">${esc(h.eyebrow)}</p>
-      <h1>${esc(h.title)}</h1>
-      <p class="lead">${esc(h.lead)}</p>
-      <div class="actions">
-        <a class="btn btn-gold" href="${LINKS.repo}">${icon("code-xml")}<span>${esc(h.primary)}</span></a>
-        <a class="btn btn-line" href="${LINKS.manifest}"><span>${esc(h.secondary)}</span>${icon("arrow-up-right", "flip")}</a>
-      </div>
-      <p class="live"><span class="dot" aria-hidden="true"></span>${esc(h.live)}</p>
+  <div class="wrap hero-inner">
+    <img class="hero-mark" src="/brand/sshield-icon.svg" alt="" width="96" height="96">
+    <h1>${esc(h.title)}</h1>
+    <p class="lead">${esc(h.lead)}</p>
+    <div class="actions">
+      <a class="btn btn-gold" href="${LINKS.repo}">${icon("code-xml")}<span>${esc(h.primary)}</span></a>
+      <a class="btn btn-line" href="${LINKS.manifest}"><span>${esc(h.secondary)}</span>${icon("arrow-up-right", "flip")}</a>
     </div>
-    <div class="check-card">
-      <p class="check-title">${icon("signature")}<span>${esc(h.cardTitle)}</span></p>
-      <ul class="checks">
-        ${h.checks.map(c => `<li>${icon("check")}<span>${esc(c)}</span></li>`).join("\n        ")}
-      </ul>
-    </div>
+    <p class="live">${esc(h.live)}</p>
   </div>
-</section>
-<section class="facts-band" aria-label="${esc(t.what.title)}">
-  <dl class="wrap facts">
-    ${t.facts.map(f => `<div><dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd></div>`).join("\n    ")}
-  </dl>
 </section>`;
 }
 
 function sectionHead(title, lead, id) {
   return `<div class="section-head">
-      <h2${id ? ` id="${id}-title"` : ""}>${esc(title)}</h2>
+      <h2 id="${id}-title">${esc(title)}</h2>
       ${lead ? `<p>${esc(lead)}</p>` : ""}
     </div>`;
 }
 
-function cards(items, cls = "cards") {
-  return `<ul class="${cls}">
-      ${items
-        .map(
-          i => `<li class="card">
-        <span class="card-icon">${icon(i.icon)}</span>
-        <h3>${esc(i.title)}</h3>
-        <p>${esc(i.text)}</p>
-      </li>`
-        )
-        .join("\n      ")}
-    </ul>`;
+function rows(items) {
+  return `<dl class="rows">
+      ${items.map(i => `<div class="row"><dt>${esc(i.title)}</dt><dd>${esc(i.text)}</dd></div>`).join("\n      ")}
+    </dl>`;
+}
+
+function more(href, text) {
+  return `<a class="arrow-link" href="${href}"><span>${esc(text)}</span>${icon("arrow-right", "flip")}</a>`;
 }
 
 function body(t) {
   const d = t.developers;
   const u = t.use;
-  const b = t.badge;
-  const r = t.roadmap;
-  const badgeHtml = `<a href="${SITE}"><img src="${absolute(b.file)}" alt="${b.alt}" width="${b.width}" height="${b.height}"></a>`;
+  const n = t.next;
+  const badgeHtml = `<a href="${SITE}"><img src="${absolute(u.file)}" alt="${u.alt}" width="${u.width}" height="${u.height}"></a>`;
   return `<section class="section" id="what" aria-labelledby="what-title">
   <div class="wrap">
     ${sectionHead(t.what.title, t.what.lead, "what")}
-    ${cards(t.what.items, "cards cards-4")}
+    ${rows(t.what.items)}
   </div>
 </section>
 
-<section class="section band-muted" aria-labelledby="arabic-title">
-  <div class="wrap split">
-    ${sectionHead(t.arabic.title, t.arabic.lead, "arabic")}
-    ${cards(t.arabic.items, "rows")}
-  </div>
+<section class="section band-muted statement" aria-labelledby="privacy-title">
+  <div class="wrap"><div class="narrow">
+    <h2 id="privacy-title">${esc(t.privacy.title)}</h2>
+    <p class="lead">${esc(t.privacy.text)}</p>
+    <p class="note">${esc(t.privacy.note)}</p>
+  </div></div>
 </section>
 
 <section class="section" id="how" aria-labelledby="how-title">
@@ -160,7 +143,7 @@ function body(t) {
       ${t.how.steps
         .map(
           (s, i) => `<li class="step">
-        <span class="step-top"><span class="step-n">${i + 1}</span>${icon(s.icon)}</span>
+        <span class="step-n">${String(i + 1).padStart(2, "0")}</span>
         <h3>${esc(s.title)}</h3>
         <p>${esc(s.text)}</p>
       </li>`
@@ -170,18 +153,15 @@ function body(t) {
   </div>
 </section>
 
-<section class="section band-muted" aria-labelledby="privacy-title">
-  <div class="wrap">
-    ${sectionHead(t.privacy.title, "", "privacy")}
-    ${cards(t.privacy.items, "cards cards-3")}
-  </div>
-</section>
-
 <section class="section band-ink" id="developers" aria-labelledby="developers-title">
   <div class="wrap split">
     <div>
       ${sectionHead(d.title, d.lead, "developers")}
-      <a class="arrow-link" href="${LINKS.rules}">${icon("book-open")}<span>${esc(d.link)}</span>${icon("arrow-right", "flip")}</a>
+      <p class="checks-title">${esc(d.checksTitle)}</p>
+      <ul class="checks">
+        ${d.checks.map(c => `<li>${esc(c)}</li>`).join("\n        ")}
+      </ul>
+      ${more(LINKS.rules, d.link)}
     </div>
     <figure class="code">
       <figcaption>${esc(d.codeLabel)}</figcaption>
@@ -191,54 +171,28 @@ function body(t) {
 </section>
 
 <section class="section" id="use" aria-labelledby="use-title">
-  <div class="wrap">
-    ${sectionHead(u.title, u.lead, "use")}
-    <ul class="plans">
-      ${u.plans
-        .map(
-          p => `<li class="plan${p.primary ? " plan-main" : ""}">
-        <p class="plan-tag">${esc(p.tag)}</p>
-        <h3>${esc(p.name)}</h3>
-        <p class="plan-price">${esc(p.price)}</p>
-        <ul class="plan-items">
-          ${p.items.map(i => `<li>${icon("check")}<span>${esc(i)}</span></li>`).join("\n          ")}
-        </ul>
-        <a class="btn ${p.primary ? "btn-ink" : "btn-quiet"}" href="${LINKS[p.href]}"><span>${esc(p.cta)}</span>${icon("arrow-right", "flip")}</a>
-      </li>`
-        )
-        .join("\n      ")}
-    </ul>
-  </div>
-</section>
-
-<section class="section band-muted" aria-labelledby="badge-title">
   <div class="wrap split">
     <div>
-      ${sectionHead(b.title, b.lead, "badge")}
-      <a class="arrow-link" href="${LINKS.trademark}">${icon("badge-check")}<span>${esc(b.rules)}</span>${icon("arrow-right", "flip")}</a>
+      ${sectionHead(u.title, u.lead, "use")}
+      <p class="note">${esc(u.contract)}</p>
+      <ul class="links">
+        <li>${more(LINKS.trademark, u.badgeRules)}</li>
+        <li>${more(LINKS.licence, u.code)}</li>
+        <li>${more(LINKS.commercial, u.draft)}</li>
+      </ul>
     </div>
     <div class="badge-demo">
-      <img src="${b.file}" alt="${esc(b.alt)}" width="${b.width}" height="${b.height}">
+      <img src="${u.file}" alt="${esc(u.alt)}" width="${u.width}" height="${u.height}">
       <pre dir="ltr" lang="en"><code>${esc(badgeHtml)}</code></pre>
     </div>
   </div>
 </section>
 
-<section class="section" aria-labelledby="roadmap-title">
+<section class="section band-muted" aria-labelledby="next-title">
   <div class="wrap">
-    ${sectionHead(r.title, r.lead, "roadmap")}
-    <ul class="roadmap">
-      ${r.items
-        .map(
-          i => `<li class="road road-${i.state}">
-        <p class="road-state">${i.state == "now" ? '<span class="dot" aria-hidden="true"></span>' : icon("radar")}<span>${esc(i.state == "now" ? r.now : r.planned)}</span></p>
-        <h3>${esc(i.title)}</h3>
-        <p>${esc(i.text)}</p>
-      </li>`
-        )
-        .join("\n      ")}
-    </ul>
-    <a class="arrow-link" href="${LINKS.roadmap}">${icon("book-open")}<span>${esc(r.link)}</span>${icon("arrow-right", "flip")}</a>
+    ${sectionHead(n.title, n.lead, "next")}
+    ${rows(n.items)}
+    ${more(LINKS.roadmap, n.link)}
   </div>
 </section>`;
 }
@@ -252,11 +206,11 @@ function footer(t) {
       <p>${esc(f.made)}</p>
     </div>
     <ul class="foot-links">
-      <li><a href="${LINKS.repo}">${icon("code-xml")}<span>${esc(f.code)}</span></a></li>
-      <li><a href="${LINKS.security}">${icon("lock-keyhole")}<span>${esc(f.security)}</span></a></li>
-      <li><a href="${LINKS.trademark}">${icon("badge-check")}<span>${esc(f.trademark)}</span></a></li>
-      <li><a href="${LINKS.commercial}">${icon("book-open")}<span>${esc(f.commercial)}</span></a></li>
-      <li><a href="${LINKS.email}">${icon("mail")}<span>${esc(f.contact)}</span></a></li>
+      <li><a href="${LINKS.repo}"><span>${esc(f.code)}</span></a></li>
+      <li><a href="${LINKS.security}"><span>${esc(f.security)}</span></a></li>
+      <li><a href="${LINKS.trademark}"><span>${esc(f.trademark)}</span></a></li>
+      <li><a href="${LINKS.commercial}"><span>${esc(f.commercial)}</span></a></li>
+      <li><a href="${LINKS.email}"><span>${esc(f.contact)}</span></a></li>
     </ul>
   </div>
   <div class="wrap foot-end"><p>${esc(f.copyright)}</p></div>
