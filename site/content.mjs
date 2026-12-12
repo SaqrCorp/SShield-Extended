@@ -128,7 +128,10 @@ export const content = {
       link: "Read the roadmap",
     },
     footer: {
-      made: "SShield is made by Saqr Tech.",
+      made: "SShield is made by {company}.",
+      family: "More from Saqr Tech",
+      company: { label: "Saqr Tech", href: "https://saqrtech.sqr.workers.dev/en/" },
+      wasl: { label: "Wasl, our assistant", href: "https://wasl.sqr.workers.dev/welcome" },
       code: "Code",
       security: "Report a security problem",
       trademark: "Name and badge",
@@ -227,7 +230,10 @@ export const content = {
       link: "اقرأ خطة العمل",
     },
     footer: {
-      made: "SShield من صنع صقر تك.",
+      made: "SShield من صنع {company}.",
+      family: "المزيد من صقر تك",
+      company: { label: "صقر تك", href: "https://saqrtech.sqr.workers.dev/ar/" },
+      wasl: { label: "وصل، مساعدنا", href: "https://wasl.sqr.workers.dev/welcome?lang=ar" },
       code: "الشيفرة",
       security: "الإبلاغ عن مشكلة أمنية",
       trademark: "الاسم والشارة",
