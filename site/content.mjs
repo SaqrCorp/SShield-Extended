@@ -59,6 +59,16 @@ export const content = {
       secondary: "Live manifest",
       live: "Live since 12 December 2026.",
     },
+    demo: {
+      label: "A news page with SShield's lists applied: the signature is checked, then two ads and a tracker are blocked.",
+      address: "news.example",
+      check: "Signature checked",
+      ad: "Ad",
+      blocked: "Ad blocked",
+      tracker: "tracker.example/pixel.gif",
+      trackerBlocked: "Tracker blocked",
+      count: "{n} blocked on this page",
+    },
     what: {
       title: "What it stops.",
       lead: "One bundle. Everything a browser or an app needs.",
@@ -161,6 +171,16 @@ export const content = {
       primary: "اقرأ الشيفرة",
       secondary: "ملف البيان الحالي",
       live: "تعمل منذ 12 ديسمبر 2026.",
+    },
+    demo: {
+      label: "صفحة أخبار عليها قوائم SShield: يُفحص التوقيع، ثم يُحجب إعلانان ومتتبّع.",
+      address: "news.example",
+      check: "التوقيع سليم",
+      ad: "إعلان",
+      blocked: "حُجب إعلان",
+      tracker: "tracker.example/pixel.gif",
+      trackerBlocked: "حُجب متتبّع",
+      count: "حُجب {n} في هذه الصفحة",
     },
     what: {
       title: "ما يحجبه.",

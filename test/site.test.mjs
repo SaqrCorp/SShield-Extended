@@ -3,8 +3,8 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 // The SShield page (site/): both languages say the same things, the pages load
-// nothing from another origin and run no script, and the words follow the
-// house rules.
+// nothing from another origin and run only /motion.js, and the words follow
+// the house rules.
 
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -49,9 +49,13 @@ test("the pages set their language and direction", () => {
   assert.match(pages.ar, /hreflang="en" href="https:\/\/secure\.sshield\.workers\.dev\/"/);
 });
 
-test("no script, and styles, fonts and icons come from the page's own origin", () => {
+test("one script, /motion.js, and styles, fonts and icons come from the page's own origin", () => {
   for (const [name, html] of Object.entries(pages)) {
-    assert.doesNotMatch(html, /<script/i, name);
+    // The 404 page runs nothing; the two pages run only /motion.js.
+    const scripts = [...html.matchAll(/<script\b[^>]*>[^<]*<\/script>/gi)].map(([tag]) => tag);
+    const want = name == "notFound" ? [] : ['<script src="/motion.js" defer></script>'];
+    assert.deepEqual(scripts, want, name);
+    assert.equal((html.match(/<script/gi) ?? []).length, want.length, name);
     assert.doesNotMatch(html, /\son[a-z]+=/i, name);
     for (const [link] of html.matchAll(/<link [^>]*>/g)) {
       if (/rel="(canonical|alternate)"/.test(link)) continue;
@@ -63,6 +67,8 @@ test("no script, and styles, fonts and icons come from the page's own origin", (
       assert.ok(existsSync(join(out, src)), `${name}: ${src}`);
     }
   }
+  assert.match(readFileSync(join(out, "_headers"), "utf8"), /script-src 'self';/);
+  assert.ok(existsSync(join(out, "motion.js")));
   const css = readFileSync(join(out, "styles.css"), "utf8");
   for (const [, url] of css.matchAll(/url\("([^"]+)"\)/g)) {
     assert.ok(url.startsWith("/") && existsSync(join(out, url)), url);
