@@ -11,6 +11,7 @@ on:
     branches: [main]
     paths:
       - "site/**"
+      - "brand/**"
       - "server.json"
       - "tools/cloudflare.mjs"
       - ".github/workflows/shield-site-deploy.yml"

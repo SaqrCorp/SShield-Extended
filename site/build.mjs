@@ -53,10 +53,14 @@ function head(t, other) {
 <meta property="og:description" content="${esc(t.meta.description)}">
 <meta property="og:url" content="${absolute(t.path)}">
 <meta property="og:locale" content="${t.lang == "ar" ? "ar_EG" : "en_US"}">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="${absolute("/og.png")}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="600">
+<meta property="og:image:alt" content="SShield">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#14171D">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/brand/sshield-icon.svg" type="image/svg+xml">
 <link rel="preload" href="${t.lang == "ar" ? "/fonts/plex-arabic-400.woff2" : "/fonts/inter.woff2"}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles.css">
 </head>`;
@@ -67,7 +71,7 @@ function header(t, other) {
   return `<a class="skip" href="#main">${esc(t.skip)}</a>
 <header class="top">
   <div class="wrap bar">
-    <a class="brand" href="${t.path}">${icon("shield-check", "brand-mark")}<span>SShield</span></a>
+    <a class="brand" href="${t.path}"><img class="brand-logo" src="/brand/sshield-logo.svg" alt="SShield" width="145" height="44"></a>
     <nav class="nav" aria-label="SShield">
       <a href="#what">${esc(n.what)}</a>
       <a href="#how">${esc(n.how)}</a>
@@ -244,7 +248,7 @@ function footer(t) {
   return `<footer class="foot">
   <div class="wrap foot-grid">
     <div>
-      <a class="brand" href="${t.path}">${icon("shield-check", "brand-mark")}<span>SShield</span></a>
+      <a class="brand" href="${t.path}"><img class="brand-logo" src="/brand/sshield-logo.svg" alt="SShield" width="145" height="44"></a>
       <p>${esc(f.made)}</p>
     </div>
     <ul class="foot-links">
@@ -291,12 +295,12 @@ export function notFound() {
 <title>${esc(content.ar.notFound.title)} | ${esc(content.en.notFound.title)}</title>
 <meta name="robots" content="noindex">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/brand/sshield-icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
 <main class="wrap nf-wrap">
-  <a class="brand" href="/">${icon("shield-check", "brand-mark")}<span>SShield</span></a>
+  <a class="brand" href="/"><picture><source srcset="/brand/sshield-logo.svg" media="(prefers-color-scheme: dark)"><img class="brand-logo" src="/brand/sshield-logo-light.svg" alt="SShield" width="145" height="44"></picture></a>
   ${block(content.ar)}
   ${block(content.en)}
 </main>
@@ -309,6 +313,11 @@ export async function build(out = join(here, "dist")) {
   await rm(out, { recursive: true, force: true });
   await mkdir(join(out, "ar"), { recursive: true });
   await cp(join(here, "public"), out, { recursive: true });
+  // The logos come from the repository's brand/ folder, the one copy of them.
+  await mkdir(join(out, "brand"), { recursive: true });
+  for (const file of ["sshield-icon.svg", "sshield-logo.svg", "sshield-logo-light.svg"]) {
+    await cp(join(here, "..", "brand", file), join(out, "brand", file));
+  }
   await writeFile(join(out, "index.html"), page("en"));
   await writeFile(join(out, "ar", "index.html"), page("ar"));
   await writeFile(join(out, "404.html"), notFound());
