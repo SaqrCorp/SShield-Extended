@@ -203,7 +203,9 @@ function footer(t) {
   <div class="wrap foot-grid">
     <div>
       <a class="brand" href="${t.path}"><img class="brand-logo" src="/brand/sshield-logo.svg" alt="SShield" width="145" height="44"></a>
-      <p>${esc(f.made)}</p>
+      <p>${esc(f.made)
+        .split("{company}")
+        .join(`<a href="${f.company.href}">${esc(f.company.label)}</a>`)}</p>
     </div>
     <ul class="foot-links">
       <li><a href="${LINKS.repo}"><span>${esc(f.code)}</span></a></li>
@@ -212,6 +214,14 @@ function footer(t) {
       <li><a href="${LINKS.commercial}"><span>${esc(f.commercial)}</span></a></li>
       <li><a href="${LINKS.email}"><span>${esc(f.contact)}</span></a></li>
     </ul>
+    <nav class="foot-family" aria-labelledby="family-title">
+      <p class="foot-title" id="family-title">${esc(f.family)}</p>
+      <ul class="foot-links one">
+        <li><a href="${f.company.href}"><span>${esc(f.company.label)}</span></a></li>
+        <li><a href="${f.wasl.href}"><span>${esc(f.wasl.label)}</span></a></li>
+        <li><a href="${f.nour.href}"><span>${esc(f.nour.label)}</span></a></li>
+      </ul>
+    </nav>
   </div>
   <div class="wrap foot-end"><p>${esc(f.copyright)}</p></div>
 </footer>`;
