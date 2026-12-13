@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { checkAccount, crawlerHost, serverSubdomain, turnstileWidget } from "../tools/cloudflare.mjs";
+import { checkAccount, crawlerHost, deploySubdomain, serverSubdomain, turnstileWidget } from "../tools/cloudflare.mjs";
 import { addAllowDomain, addAllowLine, rewrite } from "../tools/set-host.mjs";
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -23,12 +23,20 @@ function api(routes) {
   return { fetchImpl, seen };
 }
 
-test("server.json's two hosts share one workers.dev subdomain, and the deploys check it", () => {
-  const sub = serverSubdomain();
+test("server.json's hosts are workers.dev addresses, and each deploy checks the one it serves", () => {
+  assert.match(serverSubdomain(), /^[a-z0-9-]+$/);
+  const sub = deploySubdomain();
   assert.match(sub, /^[a-z0-9-]+$/);
   assert.equal(crawlerHost(), `sadim-shield-crawler.${sub}.workers.dev`);
-  assert.throws(() => serverSubdomain({ server: "https://a.one.workers.dev/", reportURL: "https://b.two.workers.dev/r" }), /different/);
+  const split = { server: "https://a.one.workers.dev/", reportURL: "https://b.two.workers.dev/r" };
+  assert.equal(serverSubdomain(split), "one");
+  assert.equal(deploySubdomain(split), "two");
   assert.throws(() => serverSubdomain({ server: "https://shield.example/", reportURL: "https://b.two.workers.dev/r" }), /not a workers\.dev/);
+  assert.throws(() => deploySubdomain({ server: "https://a.one.workers.dev/", reportURL: "https://shield.example/r" }), /not a workers\.dev/);
+  assert.match(read(".github/workflows/shield-publish.yml"), /node tools\/cloudflare\.mjs check bundle\n/);
+  for (const file of ["shield-crawler-deploy.yml", "shield-site-deploy.yml"]) {
+    assert.match(read(`.github/workflows/${file}`), /node tools\/cloudflare\.mjs check\n/, file);
+  }
   for (const file of ["shield-publish.yml", "shield-crawler-deploy.yml"]) {
     const text = read(`.github/workflows/${file}`);
     assert.match(text, /CLOUDFLARE_ACCOUNT_ID: \$\{\{ vars\.CLOUDFLARE_ACCOUNT_ID \|\| secrets\.CLOUDFLARE_ACCOUNT_ID \}\}/, file);
@@ -49,6 +57,11 @@ test("the account check names what is missing or wrong, and passes only on serve
   assert.equal(other.ok, false);
   assert.equal(other.subdomain, "newsub");
   assert.match(other.reason, /node tools\/set-host\.mjs newsub/);
+
+  const bundle = await checkAccount({ token: "t", account: ACCOUNT, expected: "sqr", bundle: true, fetchImpl: api(routes).fetchImpl });
+  assert.equal(bundle.ok, false);
+  assert.match(bundle.reason, /where clients read the bundle, names "sqr"/);
+  assert.match(bundle.reason, /node tools\/set-host\.mjs newsub/);
 
   const same = api(routes);
   assert.deepEqual(await checkAccount({ token: "t", account: ACCOUNT, expected: "newsub", fetchImpl: same.fetchImpl }), { ok: true, subdomain: "newsub" });

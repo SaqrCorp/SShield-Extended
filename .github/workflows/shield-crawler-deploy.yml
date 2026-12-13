@@ -52,7 +52,8 @@ jobs:
 
       - name: Cloudflare account
         # Fails before anything is made when the token, the account ID or the
-        # account's workers.dev subdomain does not match server.json.
+        # account's workers.dev subdomain does not match server.json's
+        # reportURL, the host this Worker is read at.
         run: node tools/cloudflare.mjs check
 
       - name: Test
