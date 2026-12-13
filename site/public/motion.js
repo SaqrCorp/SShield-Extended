@@ -31,8 +31,10 @@ function start() {
   // rest when it comes in.
   parts.filter(inView).forEach(show);
   root.classList.add("js");
-  if (still || byScroll) return;
-  if (!("IntersectionObserver" in window)) {
+  if (byScroll) return;
+  // Reduced motion: show everything now, so nothing stays hidden if the
+  // reader turns motion back on later.
+  if (still || !("IntersectionObserver" in window)) {
     parts.forEach(show);
     return;
   }
