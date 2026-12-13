@@ -2,10 +2,12 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// The waitlist for the planned paid terms (site/worker/waitlist.mjs and its
-// pages in site/build.mjs): what a join keeps, that joining again changes
-// nothing, the honeypot, the hourly limit, the owner's read route, and both
-// languages' pages. A real SQLite database from the migration stands in for D1.
+// The waitlist for the planned paid terms (site/worker/waitlist.mjs, its pages
+// in site/build.mjs, waitlist/features.json): what a join keeps, the hourly
+// limit, the confirm and leave links, Wasl's signed API (good, bad, stale and
+// replayed signatures, the jobs, marking them sent, the counts), the daily
+// prune and both languages' pages. A real SQLite database from the migrations
+// stands in for D1.
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -14,17 +16,36 @@ import test from "node:test";
 import { statePage, waitlistPage, WAITLIST_STATES, page } from "../site/build.mjs";
 import { content } from "../site/content.mjs";
 import worker from "../site/worker/index.mjs";
-import { FEATURES, LIMITS, cleanEmail, handleEntries, handleJoin, network } from "../site/worker/waitlist.mjs";
+import {
+  FEATURES,
+  FEATURE_LIST,
+  LIMITS,
+  PAGE_CSP,
+  SIGNATURE_HEADER,
+  WASL_KEY_URL,
+  base64url,
+  cleanEmail,
+  handleApi,
+  handleConfirm,
+  handleJoin,
+  handleLeave,
+  monthsBefore,
+  network,
+  prune,
+  signedText,
+  waslKeySource,
+} from "../site/worker/waitlist.mjs";
 
-const MIGRATION = readFileSync(new URL("../site/migrations/0001_waitlist.sql", import.meta.url), "utf8");
+const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
+const MIGRATIONS = ["0001_waitlist.sql", "0002_waitlist_automatic.sql"].map(f => read(`../site/migrations/${f}`));
 const NOW = Date.parse("2026-12-13T12:00:00Z");
+const DAY = 86_400_000;
 const ORIGIN = "https://secure.sshield.workers.dev";
-const TOKEN = "t".repeat(40);
 
 // A D1-shaped database over node:sqlite: run, first, all and batch.
-function makeDb() {
+function makeDb({ migrations = MIGRATIONS } = {}) {
   const sqlite = new DatabaseSync(":memory:");
-  sqlite.exec(MIGRATION);
+  for (const sql of migrations) sqlite.exec(sql);
   const statement = (sql, args = []) => {
     const exec = () => {
       const s = sqlite.prepare(sql);
@@ -53,9 +74,19 @@ function makeDb() {
         throw e;
       }
     },
-    rows: () => sqlite.prepare("SELECT * FROM waitlist ORDER BY email, feature").all(),
+    rows: () => sqlite.prepare("SELECT * FROM waitlist ORDER BY email, feature").all().map(r => ({ ...r })),
   };
 }
+
+// The built answer pages stand in for the static assets.
+const ASSETS = {
+  fetch: async request => {
+    const path = new URL(request.url).pathname;
+    const m = /^(\/ar)?\/waitlist\/([a-z]+)\/$/.exec(path);
+    if (!m || !WAITLIST_STATES.includes(m[2])) return new Response("asset", { status: 200 });
+    return new Response(statePage(m[1] ? "ar" : "en", m[2]), { headers: { "content-type": "text/html" } });
+  },
+};
 
 function post(fields, { ip = "203.0.113.7", origin = ORIGIN } = {}) {
   const body = new URLSearchParams();
@@ -67,83 +98,111 @@ function post(fields, { ip = "203.0.113.7", origin = ORIGIN } = {}) {
   return new Request(`${ORIGIN}/waitlist/join`, { method: "POST", headers, body });
 }
 
-const good = { lang: "en", email: "  Ops@Example.COM ", tier: "business", feature: ["hourly", "dpa"], company: "Example Ltd" };
+const good = { lang: "en", email: "  Ops@Example.COM ", feature: ["hourly", "dpa"] };
 const where = res => new URL(res.headers.get("location")).pathname;
 
-test("a join keeps the email, tier, company, features, language and date, then sends to the thank-you page", async () => {
+// Wasl's side: an Ed25519 key pair, its public key as Wasl publishes it, and
+// a signed request.
+async function wasl() {
+  const pair = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
+  const published = base64url(new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey)));
+  const fetches = [];
+  const fetchKey = async url => {
+    fetches.push(url);
+    return new Response(`${published}\n`);
+  };
+  const key = waslKeySource({ fetch: fetchKey });
+  async function signed(method, pathAndQuery, { body = "", at = NOW, sign = pair.privateKey, alter = s => s } = {}) {
+    const url = `${ORIGIN}${pathAndQuery}`;
+    const seconds = String(Math.floor(at / 1000));
+    const text = alter(await signedText(method, url, seconds, body));
+    const signature = base64url(new Uint8Array(await crypto.subtle.sign({ name: "Ed25519" }, sign, new TextEncoder().encode(text))));
+    const init = { method, headers: { [SIGNATURE_HEADER]: `${seconds}.${signature}` } };
+    if (body) init.body = body;
+    return new Request(url, init);
+  }
+  return { key, signed, fetches, pair };
+}
+
+const tokenOf = (db, email, feature) => db.sqlite.prepare("SELECT token FROM waitlist WHERE email = ? AND feature = ?").get(email, feature).token;
+
+test("waitlist/features.json names each feature in both languages, with a link, closed until it ships", () => {
+  assert.deepEqual(FEATURES, ["hourly", "feed", "limits", "badge", "support", "dpa"]);
+  assert.equal(new Set(FEATURES).size, FEATURES.length);
+  for (const f of FEATURE_LIST) {
+    assert.deepEqual(Object.keys(f).sort(), ["id", "link", "name", "open"]);
+    assert.ok(f.name.en && f.name.ar, f.id);
+    assert.match(f.link, /^https:\/\//, f.id);
+    assert.equal(typeof f.open, "boolean", f.id);
+    assert.doesNotMatch(f.name.en + f.name.ar, /[\u2013\u2014]/);
+  }
+  // Nothing is on sale yet; a pull request that ships a feature sets its open.
+  assert.ok(FEATURE_LIST.every(f => f.open === false));
+});
+
+test("a join keeps one unconfirmed row per feature with its own token, then sends to the thank-you page", async () => {
   const db = makeDb();
   const res = await handleJoin(post(good), { DB: db }, { now: NOW });
   assert.equal(res.status, 303);
   assert.equal(where(res), "/waitlist/thanks/");
   assert.equal(res.headers.get("cache-control"), "no-store");
+  const rows = db.rows();
   assert.deepEqual(
-    db.rows().map(r => ({ ...r })),
+    rows.map(({ id, token, ...r }) => r),
     ["dpa", "hourly"].map(feature => ({
       email: "ops@example.com",
       feature,
-      tier: "business",
-      company: "Example Ltd",
-      locale: "en",
-      joined_at: NOW,
-      invited_at: null,
+      lang: "en",
+      state: "unconfirmed",
+      created_at: NOW,
+      confirm_mailed_at: null,
+      notified_at: null,
     }))
   );
-  // Nothing about the sender is kept with the rows.
-  assert.doesNotMatch(JSON.stringify(db.rows()), /203\.0\.113/);
+  for (const r of rows) assert.match(r.token, /^[A-Za-z0-9_-]{43}$/);
+  assert.notEqual(rows[0].token, rows[1].token);
+  assert.doesNotMatch(JSON.stringify(rows), /203\.0\.113/);
 });
 
-test("joining again keeps the first date and answers the same", async () => {
+test("joining again keeps the first row and answers the same", async () => {
   const db = makeDb();
   const first = await handleJoin(post(good), { DB: db }, { now: NOW });
-  const again = await handleJoin(post({ ...good, tier: "enterprise", feature: ["hourly", "feed"] }), { DB: db }, { now: NOW + 60_000 });
-  assert.equal(again.status, first.status);
-  assert.equal(where(again), where(first));
+  const token = tokenOf(db, "ops@example.com", "hourly");
+  const again = await handleJoin(post({ ...good, lang: "ar", feature: ["hourly", "feed"] }), { DB: db }, { now: NOW + 60_000 });
+  assert.equal(new URL(again.headers.get("location")).pathname.replace(/^\/ar/, ""), where(first));
   const rows = db.rows();
   assert.deepEqual(rows.map(r => r.feature), ["dpa", "feed", "hourly"]);
   const hourly = rows.find(r => r.feature == "hourly");
-  assert.equal(hourly.joined_at, NOW);
-  assert.equal(hourly.tier, "business");
-  assert.equal(rows.find(r => r.feature == "feed").joined_at, NOW + 60_000);
+  assert.equal(hourly.created_at, NOW);
+  assert.equal(hourly.lang, "en");
+  assert.equal(hourly.token, token);
+  assert.equal(rows.find(r => r.feature == "feed").lang, "ar");
 });
 
-test("the email, tier and features are checked against fixed rules", async () => {
+test("the email and features are checked against fixed rules", async () => {
   assert.equal(cleanEmail(" A.B@Example.org "), "a.b@example.org");
   for (const bad of ["", "no-at", "a@b", "a@@b.com", "a b@c.com", "a@b..com", "<a@b.com>", `${"a".repeat(65)}@b.com`, `a@${"b".repeat(250)}.com`, 42]) {
     assert.equal(cleanEmail(bad), null, String(bad));
   }
   const db = makeDb();
-  const cases = [
-    { ...good, email: "not an email" },
-    { ...good, tier: "gold" },
-    { ...good, tier: undefined },
-    { ...good, feature: [] },
-    { ...good, feature: ["hourly", "everything"] },
-  ];
-  for (const fields of cases) {
-    const clean = Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined));
-    const res = await handleJoin(post(clean), { DB: db }, { now: NOW });
-    assert.equal(res.status, 303);
+  for (const fields of [{ ...good, email: "not an email" }, { ...good, feature: [] }, { ...good, feature: ["hourly", "everything"] }]) {
+    const res = await handleJoin(post(fields), { DB: db }, { now: NOW });
     assert.equal(where(res), "/waitlist/check/");
   }
   assert.equal(db.rows().length, 0);
-  const ar = await handleJoin(post({ ...good, lang: "ar", tier: "x" }), { DB: db }, { now: NOW });
+  const ar = await handleJoin(post({ ...good, lang: "ar", feature: "x" }), { DB: db }, { now: NOW });
   assert.equal(where(ar), "/ar/waitlist/check/");
 });
 
-test("a form from another origin, or with no Origin, is refused", async () => {
+test("a form from another origin, or with no Origin, is refused; a filled honeypot keeps nothing", async () => {
   const db = makeDb();
   assert.equal((await handleJoin(post(good, { origin: "https://evil.example" }), { DB: db }, { now: NOW })).status, 403);
   assert.equal((await handleJoin(post(good, { origin: null }), { DB: db }, { now: NOW })).status, 403);
-  assert.equal(db.rows().length, 0);
-});
-
-test("a filled honeypot answers like a join and keeps nothing", async () => {
-  const db = makeDb();
-  const res = await handleJoin(post({ ...good, lang: "ar", website: "https://spam.example" }), { DB: db }, { now: NOW });
-  assert.equal(res.status, 303);
-  assert.equal(where(res), "/ar/waitlist/thanks/");
+  const trap = await handleJoin(post({ ...good, lang: "ar", website: "https://spam.example" }), { DB: db }, { now: NOW });
+  assert.equal(where(trap), "/ar/waitlist/thanks/");
   assert.equal(db.rows().length, 0);
   assert.equal(db.sqlite.prepare("SELECT COUNT(*) AS n FROM waitlist_limits").get().n, 0);
+  assert.equal(where(await handleJoin(post(good), {}, { now: NOW })), "/waitlist/busy/");
 });
 
 test("a network gets five joins an hour, then the busy page, and the counts go with the hour", async () => {
@@ -152,81 +211,263 @@ test("a network gets five joins an hour, then the busy page, and the counts go w
     const res = await handleJoin(post({ ...good, email: `p${i}@example.com` }), { DB: db }, { now: NOW + i });
     assert.equal(where(res), "/waitlist/thanks/", `join ${i}`);
   }
-  const sixth = await handleJoin(post({ ...good, email: "p6@example.com" }), { DB: db }, { now: NOW + 10 });
-  assert.equal(where(sixth), "/waitlist/busy/");
-  // Another address in the same IPv6 /64 is the same network.
+  assert.equal(where(await handleJoin(post({ ...good, email: "p6@example.com" }), { DB: db }, { now: NOW + 10 })), "/waitlist/busy/");
   assert.equal(network("2001:db8:1:2::5"), network("2001:db8:1:2:aa::9"));
-  const v6 = { ip: "2001:db8:1:2::5" };
-  for (let i = 0; i < LIMITS.perAddressPerHour; i++) await handleJoin(post({ ...good, email: `v${i}@example.com` }, v6), { DB: db }, { now: NOW });
-  assert.equal(where(await handleJoin(post(good, { ip: "2001:db8:1:2:aa::9" }), { DB: db }, { now: NOW })), "/waitlist/busy/");
-  // Another network is not held back.
   assert.equal(where(await handleJoin(post(good, { ip: "198.51.100.1" }), { DB: db }, { now: NOW })), "/waitlist/thanks/");
   assert.equal(db.rows().filter(r => r.email == "p6@example.com").length, 0);
-  // The address is never stored, only a keyed hash; old hours and their keys go.
-  const kept = JSON.stringify(db.sqlite.prepare("SELECT * FROM waitlist_limits").all());
-  assert.doesNotMatch(kept, /203\.0\.113|2001:db8|198\.51/);
-  const later = await handleJoin(post({ ...good, email: "late@example.com" }), { DB: db }, { now: NOW + 2 * 3_600_000 });
-  assert.equal(where(later), "/waitlist/thanks/");
-  const hours = db.sqlite.prepare("SELECT DISTINCT hour FROM waitlist_salts").all().map(r => r.hour);
-  assert.deepEqual(hours, [Math.floor((NOW + 2 * 3_600_000) / 3_600_000)]);
-  assert.equal(db.sqlite.prepare("SELECT COUNT(*) AS n FROM waitlist_limits WHERE hour < ?").get(Math.floor(NOW / 3_600_000) + 1).n, 0);
+  assert.doesNotMatch(JSON.stringify(db.sqlite.prepare("SELECT * FROM waitlist_limits").all()), /203\.0\.113|198\.51/);
 });
 
-test("without a database the form says it could not be saved", async () => {
-  assert.equal(where(await handleJoin(post(good), {}, { now: NOW })), "/waitlist/busy/");
-});
-
-test("the read route is 404 without the secret, and JSON or CSV with it", async () => {
+test("Wasl's API answers only a good signature, made in the last 5 minutes, once", async () => {
   const db = makeDb();
-  await handleJoin(post({ ...good, company: "=HYPERLINK(1)" }), { DB: db }, { now: NOW });
-  const get = (auth, query = "") =>
-    new Request(`${ORIGIN}/waitlist/entries${query}`, { headers: auth ? { authorization: auth } : {} });
-  for (const [env, auth] of [
-    [{ DB: db, WAITLIST_READ_TOKEN: TOKEN }, null],
-    [{ DB: db, WAITLIST_READ_TOKEN: TOKEN }, "Bearer wrong-token-of-a-good-length-xxxxxxxx"],
-    [{ DB: db, WAITLIST_READ_TOKEN: TOKEN }, `Basic ${TOKEN}`],
-    [{ DB: db }, `Bearer ${TOKEN}`],
-    [{ DB: db, WAITLIST_READ_TOKEN: "short" }, "Bearer short"],
-  ]) {
-    const res = await handleEntries(get(auth), env);
-    assert.equal(res.status, 404);
-    assert.equal(res.headers.get("cache-control"), "no-store");
+  const env = { DB: db };
+  const w = await wasl();
+  const other = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
+  const call = (request, opts = {}) => handleApi(request, env, { now: NOW, key: w.key, ...opts });
+
+  const ok = await w.signed("GET", "/waitlist/api/entries");
+  assert.equal((await call(ok)).status, 200);
+  // The same request again is a replay.
+  assert.equal((await call(ok.clone())).status, 404);
+
+  const refused = {
+    unsigned: new Request(`${ORIGIN}/waitlist/api/entries`),
+    malformed: new Request(`${ORIGIN}/waitlist/api/entries`, { headers: { [SIGNATURE_HEADER]: "123.abc" } }),
+    otherKey: await w.signed("GET", "/waitlist/api/entries", { sign: other.privateKey }),
+    otherPath: await w.signed("GET", "/waitlist/api/entries", { alter: s => s.replace("/entries", "/pending") }),
+    otherQuery: await w.signed("GET", "/waitlist/api/pending?limit=5", { alter: s => s.replace("limit=5", "limit=50") }),
+    otherMethod: await w.signed("GET", "/waitlist/api/entries", { alter: s => s.replace(/^GET/, "POST") }),
+    otherBody: await w.signed("POST", "/waitlist/api/sent", { body: '{"ids":[]}', alter: s => s.replace(/[0-9a-f]{64}$/, "0".repeat(64)) }),
+    stale: await w.signed("GET", "/waitlist/api/entries", { at: NOW - LIMITS.skewMs - 1000 }),
+    future: await w.signed("GET", "/waitlist/api/entries", { at: NOW + LIMITS.skewMs + 1000 }),
+    unknownRoute: await w.signed("GET", "/waitlist/api/everything"),
+  };
+  for (const [name, request] of Object.entries(refused)) {
+    const res = await call(request);
+    assert.equal(res.status, 404, name);
+    assert.equal(res.headers.get("cache-control"), "no-store", name);
   }
-  const env = { DB: db, WAITLIST_READ_TOKEN: TOKEN };
-  const json = await handleEntries(get(`Bearer ${TOKEN}`), env);
-  assert.equal(json.status, 200);
-  assert.equal(json.headers.get("cache-control"), "no-store");
-  const body = await json.json();
-  assert.equal(body.people, 1);
-  assert.equal(body.rows, 2);
-  assert.deepEqual(body.entries[0], {
-    email: "ops@example.com",
-    company: "=HYPERLINK(1)",
-    tier: "business",
-    feature: "dpa",
-    locale: "en",
-    joinedAt: "2026-12-13T12:00:00.000Z",
-    invitedAt: null,
-  });
-  const csv = await handleEntries(get(`Bearer ${TOKEN}`, "?format=csv"), env);
-  assert.match(csv.headers.get("content-type"), /^text\/csv/);
-  const lines = (await csv.text()).trim().split("\r\n");
-  assert.equal(lines[0], "email,company,tier,feature,locale,joined_at,invited_at");
-  // A cell a spreadsheet would run is written as text.
-  assert.equal(lines[1], `ops@example.com,'=HYPERLINK(1),business,dpa,en,${NOW},`);
+  // Inside the window is fine.
+  assert.equal((await call(await w.signed("GET", "/waitlist/api/entries", { at: NOW - LIMITS.skewMs + 1000 }))).status, 200);
+  // Without the database, or when Wasl's key cannot be read, nothing answers.
+  assert.equal((await handleApi(await w.signed("GET", "/waitlist/api/entries"), {}, { now: NOW, key: w.key })).status, 404);
+  const down = waslKeySource({ fetch: async () => new Response("", { status: 503 }) });
+  assert.equal((await call(await w.signed("GET", "/waitlist/api/entries"), { key: down })).status, 404);
+  const short = waslKeySource({ fetch: async () => new Response(base64url(new Uint8Array(16))) });
+  assert.equal((await call(await w.signed("GET", "/waitlist/api/entries"), { key: short })).status, 404);
+  // The public key is fetched from Wasl once an hour.
+  assert.deepEqual(w.fetches, [WASL_KEY_URL]);
+  await w.key(NOW + LIMITS.keyCacheMs + 1);
+  assert.equal(w.fetches.length, 2);
+  // Seen signatures go after 10 minutes.
+  await call(await w.signed("GET", "/waitlist/api/entries", { at: NOW + LIMITS.seenMs + 60_000 }), { now: NOW + LIMITS.seenMs + 60_000 });
+  assert.equal(db.sqlite.prepare("SELECT COUNT(*) AS n FROM waitlist_api_seen").get().n, 1);
 });
 
-test("the Worker runs the two waitlist routes and leaves the rest to the assets", async () => {
+test("the jobs: one confirm mail per sign-up, an open mail per confirmed row once its feature opens, oldest first", async () => {
   const db = makeDb();
-  const env = { DB: db, ASSETS: { fetch: async () => new Response("asset") } };
-  assert.equal(await (await worker.fetch(new Request(`${ORIGIN}/waitlist/`), env)).text(), "asset");
-  assert.equal((await worker.fetch(new Request(`${ORIGIN}/waitlist/entries`), env)).status, 404);
-  assert.equal((await worker.fetch(new Request(`${ORIGIN}/waitlist/join`), env)).status, 405);
-  const wrangler = readFileSync(new URL("../site/wrangler.toml", import.meta.url), "utf8");
-  assert.match(wrangler, /run_worker_first = \["\/waitlist\/join", "\/waitlist\/entries"\]/);
+  const env = { DB: db, ASSETS };
+  const w = await wasl();
+  let at = NOW;
+  const api = async (method, path, { body = "", features = FEATURE_LIST } = {}) => {
+    at += 1000;
+    const res = await handleApi(await w.signed(method, path, { body, at }), env, { now: at, key: w.key, features });
+    assert.equal(res.status, 200, path);
+    return res.json();
+  };
+  await handleJoin(post({ ...good, lang: "ar", email: "a@example.com", feature: ["hourly", "feed"] }), env, { now: NOW });
+  await handleJoin(post({ ...good, email: "b@example.com", feature: ["hourly"] }, { ip: "198.51.100.2" }), env, { now: NOW + 5 });
+
+  const { jobs } = await api("GET", "/waitlist/api/pending?limit=10");
+  assert.equal(jobs.length, 2);
+  const [a, b] = jobs;
+  const aToken = tokenOf(db, "a@example.com", "hourly");
+  assert.deepEqual(a, {
+    id: `confirm:${db.rows().filter(r => r.email == "a@example.com").map(r => r.id).sort((x, y) => x - y).join(",")}`,
+    kind: "confirm",
+    email: "a@example.com",
+    lang: "ar",
+    feature: new Intl.ListFormat("ar", { type: "conjunction" }).format(["حزمة كل ساعة", "موجز الزاحف"]),
+    link: FEATURE_LIST[0].link,
+    features: [
+      { id: "hourly", name: "حزمة كل ساعة", link: FEATURE_LIST[0].link },
+      { id: "feed", name: "موجز الزاحف", link: FEATURE_LIST[1].link },
+    ],
+    confirmUrl: `${ORIGIN}/waitlist/confirm?t=${aToken}`,
+    leaveUrl: `${ORIGIN}/waitlist/leave?t=${aToken}`,
+  });
+  assert.equal(b.email, "b@example.com");
+  assert.equal(b.lang, "en");
+  assert.equal(b.feature, "Hourly bundles");
+  // The limit, oldest first.
+  assert.deepEqual((await api("GET", "/waitlist/api/pending?limit=1")).jobs.map(j => j.email), ["a@example.com"]);
+
+  // Marked sent, a confirm mail is not asked for again.
+  assert.deepEqual(await api("POST", "/waitlist/api/sent", { body: JSON.stringify({ ids: [a.id, b.id, "nonsense", "open:999"] }) }), { marked: 3 });
+  assert.deepEqual((await api("GET", "/waitlist/api/pending?limit=10")).jobs, []);
+  assert.ok(db.rows().every(r => r.confirm_mailed_at != null && r.state == "unconfirmed"));
+
+  // a confirms; b does not. A feature still closed sends nothing.
+  const confirmed = await handleConfirm(new Request(a.confirmUrl), env, { now: NOW + DAY });
+  assert.equal(confirmed.status, 200);
+  assert.equal(confirmed.headers.get("content-security-policy"), PAGE_CSP);
+  assert.match(await confirmed.text(), /<html lang="ar"[\s\S]*أنت في قائمة الانتظار/);
+  assert.deepEqual(db.rows().map(r => [r.email, r.feature, r.state]), [
+    ["a@example.com", "feed", "confirmed"],
+    ["a@example.com", "hourly", "confirmed"],
+    ["b@example.com", "hourly", "unconfirmed"],
+  ]);
+  assert.deepEqual((await api("GET", "/waitlist/api/pending")).jobs, []);
+
+  // hourly opens: one open mail for a's confirmed hourly row, none for b.
+  const opened = FEATURE_LIST.map(f => (f.id == "hourly" ? { ...f, open: true } : f));
+  const open = (await api("GET", "/waitlist/api/pending", { features: opened })).jobs;
+  const aHourly = db.rows().find(r => r.email == "a@example.com" && r.feature == "hourly");
+  assert.deepEqual(open, [
+    {
+      id: `open:${aHourly.id}`,
+      kind: "open",
+      email: "a@example.com",
+      lang: "ar",
+      feature: "حزمة كل ساعة",
+      link: FEATURE_LIST[0].link,
+      features: [{ id: "hourly", name: "حزمة كل ساعة", link: FEATURE_LIST[0].link }],
+      confirmUrl: null,
+      leaveUrl: `${ORIGIN}/waitlist/leave?t=${aHourly.token}`,
+    },
+  ]);
+  assert.deepEqual(await api("POST", "/waitlist/api/sent", { body: JSON.stringify({ ids: [open[0].id] }) }), { marked: 1 });
+  assert.equal(db.rows().find(r => r.id == aHourly.id).state, "notified");
+  assert.equal(db.rows().find(r => r.id == aHourly.id).notified_at, at);
+  assert.deepEqual((await api("GET", "/waitlist/api/pending", { features: opened })).jobs, []);
+
+  // A body that is not {ids: [...]} is refused.
+  const bad = await handleApi(await w.signed("POST", "/waitlist/api/sent", { body: "{}", at: at + 1000 }), env, { now: at + 1000, key: w.key });
+  assert.equal(bad.status, 400);
+
+  // The counts and rows for Wasl's /admin.
+  const list = await api("GET", "/waitlist/api/entries", { features: opened });
+  assert.equal(list.app, "sshield");
+  assert.equal(list.people, 2);
+  assert.deepEqual(list.features.find(f => f.id == "hourly"), {
+    id: "hourly",
+    name: FEATURE_LIST[0].name,
+    link: FEATURE_LIST[0].link,
+    open: true,
+    counts: { unconfirmed: 1, confirmed: 0, notified: 1 },
+  });
+  assert.deepEqual(list.features.find(f => f.id == "feed").counts, { unconfirmed: 0, confirmed: 1, notified: 0 });
+  assert.deepEqual(list.features.find(f => f.id == "dpa").counts, { unconfirmed: 0, confirmed: 0, notified: 0 });
+  assert.deepEqual(Object.keys(list.rows[0]), ["email", "feature", "lang", "state", "createdAt", "confirmMailedAt", "notifiedAt"]);
+  assert.equal(list.rows.length, 3);
 });
 
-test("both languages show every feature, not on sale, with a form that works without script", () => {
+test("the leave link deletes every row of the email at once, by GET or one-click POST", async () => {
+  const db = makeDb();
+  const env = { DB: db, ASSETS };
+  await handleJoin(post({ ...good, lang: "ar", email: "a@example.com", feature: ["hourly", "feed", "dpa"] }), env, { now: NOW });
+  await handleJoin(post({ ...good, email: "b@example.com" }, { ip: "198.51.100.2" }), env, { now: NOW });
+  const leave = await handleLeave(new Request(`${ORIGIN}/waitlist/leave?t=${tokenOf(db, "a@example.com", "feed")}`), env);
+  assert.equal(leave.status, 200);
+  assert.equal(leave.headers.get("cache-control"), "no-store");
+  assert.match(await leave.text(), /<html lang="ar"[\s\S]*لم يعد بريدك في قائمة الانتظار/);
+  assert.deepEqual([...new Set(db.rows().map(r => r.email))], ["b@example.com"]);
+
+  // RFC 8058: the mail client posts List-Unsubscribe=One-Click, with no Origin.
+  const oneClick = new Request(`${ORIGIN}/waitlist/leave?t=${tokenOf(db, "b@example.com", "dpa")}`, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: "List-Unsubscribe=One-Click",
+  });
+  const res = await worker.fetch(oneClick, env);
+  assert.equal(res.status, 200);
+  assert.match(await res.text(), /You left the waitlist\./);
+  assert.equal(db.rows().length, 0);
+
+  // A used or unknown link says so, in the browser's language.
+  const again = await handleLeave(new Request(oneClick.url, { headers: { "accept-language": "ar-EG,ar;q=0.9" } }), env);
+  assert.match(await again.text(), /<html lang="ar"[\s\S]*لم يعد هذا الرابط يعمل/);
+  for (const t of ["", "short", "x".repeat(43) + "!"]) {
+    assert.match(await (await handleConfirm(new Request(`${ORIGIN}/waitlist/confirm?t=${t}`), env)).text(), /This link no longer works\./);
+  }
+  assert.equal((await handleConfirm(new Request(`${ORIGIN}/waitlist/confirm?t=x`, { method: "POST" }), env)).status, 405);
+  assert.equal((await handleLeave(new Request(`${ORIGIN}/waitlist/leave?t=x`, { method: "PUT" }), env)).status, 405);
+});
+
+test("the daily prune deletes unconfirmed rows after 7 days and rows 12 months after their open mail", async () => {
+  const db = makeDb();
+  const insert = db.sqlite.prepare(
+    "INSERT INTO waitlist (email, feature, lang, state, token, created_at, confirm_mailed_at, notified_at) VALUES (?, 'hourly', 'en', ?, ?, ?, ?, ?)"
+  );
+  const rows = [
+    ["mailed-8d@x.com", "unconfirmed", NOW - 9 * DAY, NOW - 8 * DAY, null, false],
+    ["mailed-6d@x.com", "unconfirmed", NOW - 30 * DAY, NOW - 6 * DAY, null, true],
+    ["never-mailed-8d@x.com", "unconfirmed", NOW - 8 * DAY, null, null, false],
+    ["never-mailed-1d@x.com", "unconfirmed", NOW - DAY, null, null, true],
+    ["confirmed-old@x.com", "confirmed", NOW - 400 * DAY, NOW - 400 * DAY, null, true],
+    ["notified-13m@x.com", "notified", NOW - 500 * DAY, NOW - 500 * DAY, monthsBefore(NOW, 13), false],
+    ["notified-12m-1d@x.com", "notified", NOW - 500 * DAY, NOW - 500 * DAY, monthsBefore(NOW, 12) - DAY, false],
+    ["notified-11m@x.com", "notified", NOW - 500 * DAY, NOW - 500 * DAY, monthsBefore(NOW, 11), true],
+  ];
+  rows.forEach(([email, state, created, mailed, notified], i) => insert.run(email, state, `token-${i}`.padEnd(43, "x"), created, mailed, notified));
+  db.sqlite.prepare("INSERT INTO waitlist_api_seen (signature, at) VALUES ('old', ?), ('new', ?)").run(NOW - LIMITS.seenMs - 1, NOW);
+  assert.deepEqual(await prune(db, NOW), { unconfirmed: 2, notified: 2 });
+  assert.deepEqual(
+    db.rows().map(r => r.email).sort(),
+    rows.filter(r => r[5]).map(r => r[0]).sort()
+  );
+  assert.deepEqual(db.sqlite.prepare("SELECT signature FROM waitlist_api_seen").all().map(r => r.signature), ["new"]);
+  assert.equal(monthsBefore(Date.parse("2027-03-31T00:00:00Z"), 12), Date.parse("2026-03-31T00:00:00Z"));
+});
+
+test("rows from before the migration keep their email, feature, language and date and start unconfirmed", () => {
+  const db = makeDb({ migrations: MIGRATIONS.slice(0, 1) });
+  db.sqlite
+    .prepare("INSERT INTO waitlist (email, feature, tier, company, locale, joined_at, invited_at) VALUES (?, ?, 'business', 'Co', ?, ?, NULL)")
+    .run("old@example.com", "dpa", "ar", NOW - DAY);
+  db.sqlite.exec(MIGRATIONS[1]);
+  const [row] = db.rows();
+  assert.deepEqual({ ...row, token: undefined }, {
+    id: 1,
+    email: "old@example.com",
+    feature: "dpa",
+    lang: "ar",
+    state: "unconfirmed",
+    token: undefined,
+    created_at: NOW - DAY,
+    confirm_mailed_at: null,
+    notified_at: null,
+  });
+  assert.match(row.token, /^[0-9a-f]{64}$/);
+  assert.doesNotMatch(JSON.stringify(db.sqlite.prepare("PRAGMA table_info(waitlist)").all()), /tier|company|invited_at/);
+});
+
+test("the Worker runs the waitlist's paths and the daily prune, and leaves the rest to the assets", async () => {
+  const db = makeDb();
+  const env = { DB: db, ASSETS };
+  assert.equal(await (await worker.fetch(new Request(`${ORIGIN}/waitlist/`), env)).text(), "asset");
+  assert.equal(await (await worker.fetch(new Request(`${ORIGIN}/waitlist/entries`), env)).text(), "asset");
+  assert.equal((await worker.fetch(new Request(`${ORIGIN}/waitlist/api/entries`), env)).status, 404);
+  assert.equal((await worker.fetch(new Request(`${ORIGIN}/waitlist/join`), env)).status, 405);
+  const waits = [];
+  await worker.scheduled({ scheduledTime: NOW }, env, { waitUntil: p => waits.push(p) });
+  assert.equal(waits.length, 1);
+  await waits[0];
+  const wrangler = read("../site/wrangler.toml");
+  assert.match(wrangler, /run_worker_first = \["\/waitlist\/join", "\/waitlist\/confirm", "\/waitlist\/leave", "\/waitlist\/api\/\*"\]/);
+  assert.match(wrangler, /\[triggers\]\ncrons = \["\d+ \d+ \* \* \*"\]/);
+  assert.doesNotMatch(wrangler, /send_email|RESEND|WAITLIST_READ_TOKEN/);
+  // The pages this script answers with carry the assets' policy.
+  assert.ok(read("../site/public/_headers").includes(`Content-Security-Policy: ${PAGE_CSP}\n`));
+  // Opening a feature deploys the page, so Wasl's next run sees it.
+  assert.match(read("../.github/workflows/shield-site-deploy.yml"), /- "waitlist\/\*\*"/);
+});
+
+test("both languages show every feature, not on sale, with a form that works without script and says what is sent", () => {
+  const sent = {
+    en: ["We send you one email to confirm, then one when it opens.", "Every email has a link to leave."],
+    ar: ["نرسل إليك رسالةً واحدة لتأكيد بريدك، ثم رسالةً حين تُتاح الميزة.", "في كل رسالة رابطٌ للخروج من القائمة."],
+  };
   for (const lang of ["en", "ar"]) {
     const t = content[lang];
     const html = waitlistPage(lang);
@@ -235,22 +476,21 @@ test("both languages show every feature, not on sale, with a form that works wit
     assert.ok(html.includes(`<input type="hidden" name="lang" value="${lang}">`));
     const boxes = [...html.matchAll(/name="feature" value="([a-z]+)"/g)].map(m => m[1]);
     assert.deepEqual(boxes, [...FEATURES]);
+    for (const f of FEATURE_LIST) assert.ok(html.includes(`<span class="wl-name">${f.name[lang]}</span>`), f.id);
     assert.equal(html.split(t.waitlist.status).length - 1, FEATURES.length);
-    assert.match(html, /name="tier" value="business" required/);
-    assert.match(html, /name="tier" value="enterprise"/);
     assert.match(html, /type="email" name="email" required maxlength="254"/);
-    assert.match(html, /name="company" maxlength="120"/);
+    assert.doesNotMatch(html, /name="(tier|company)"/);
     assert.match(html, /<div class="wl-trap" aria-hidden="true">[\s\S]*name="website" tabindex="-1"/);
-    assert.ok(html.includes("saqrcorp@gmail.com"));
+    for (const line of sent[lang]) assert.ok(html.includes(line), line);
+    // Leaving is a link in every email, not a letter to write.
+    assert.doesNotMatch(JSON.stringify(t.waitlist), /write to|اكتب إلى/i);
     assert.doesNotMatch(html, /\son[a-z]+=|[$€£]\s?\d|\bprice:/i);
-    assert.ok(html.includes(`hreflang="${lang == "en" ? "ar" : "en"}" lang`));
     for (const state of WAITLIST_STATES) {
       const s = statePage(lang, state);
       assert.match(s, /<meta name="robots" content="noindex">/);
       assert.ok(s.includes(t.waitlist.states[state].title.replaceAll('"', "&quot;")), `${lang} ${state}`);
       assert.ok(s.includes(`href="${t.waitlist.path}"`));
     }
-    // The main page links the waitlist from the planned and licence sections, and the privacy section says what it keeps.
     const home = page(lang);
     assert.equal(home.split(`href="${t.waitlist.path}"`).length - 1, 2, lang);
     assert.ok(home.includes(t.privacy.waitlist), lang);
