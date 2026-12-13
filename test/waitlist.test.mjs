@@ -10,6 +10,7 @@
 // stands in for D1.
 
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
@@ -17,6 +18,7 @@ import { statePage, waitlistPage, WAITLIST_STATES, page } from "../site/build.mj
 import { content } from "../site/content.mjs";
 import worker from "../site/worker/index.mjs";
 import {
+  APP,
   FEATURES,
   FEATURE_LIST,
   LIMITS,
@@ -126,7 +128,8 @@ async function wasl() {
 
 const tokenOf = (db, email, feature) => db.sqlite.prepare("SELECT token FROM waitlist WHERE email = ? AND feature = ?").get(email, feature).token;
 
-test("waitlist/features.json names each feature in both languages, with a link, closed until it ships", () => {
+test("waitlist/features.json names the app and each feature in both languages, with a link, closed until it ships", () => {
+  assert.equal(APP, "sshield");
   assert.deepEqual(FEATURES, ["hourly", "feed", "limits", "badge", "support", "dpa"]);
   assert.equal(new Set(FEATURES).size, FEATURES.length);
   for (const f of FEATURE_LIST) {
@@ -229,6 +232,18 @@ test("Wasl's API answers only a good signature, made in the last 5 minutes, once
   assert.equal((await call(ok)).status, 200);
   // The same request again is a replay.
   assert.equal((await call(ok.clone())).status, 404);
+  // Wasl adds a random n, so two alike requests in one second are two signed
+  // texts and both answer; the same n again is a replay.
+  const n1 = await w.signed("GET", "/waitlist/api/pending?limit=5&n=k3Jq9xLw");
+  const n2 = await w.signed("GET", "/waitlist/api/pending?limit=5&n=Zp0eR7mA");
+  assert.equal((await call(n1)).status, 200);
+  assert.equal((await call(n2)).status, 200);
+  assert.equal((await call(await w.signed("GET", "/waitlist/api/pending?limit=5&n=Zp0eR7mA"))).status, 404);
+  // The seen record is the signed text's sha256, never the signature.
+  const seen = db.sqlite.prepare("SELECT signed FROM waitlist_api_seen").all().map(r => r.signed);
+  const want = async q => createHash("sha256").update(await signedText("GET", `${ORIGIN}/waitlist/api/${q}`, String(Math.floor(NOW / 1000)), "")).digest("hex");
+  assert.ok(seen.includes(await want("pending?limit=5&n=k3Jq9xLw")));
+  assert.ok(seen.includes(await want("entries")));
 
   const refused = {
     unsigned: new Request(`${ORIGIN}/waitlist/api/entries`),
@@ -259,7 +274,7 @@ test("Wasl's API answers only a good signature, made in the last 5 minutes, once
   assert.deepEqual(w.fetches, [WASL_KEY_URL]);
   await w.key(NOW + LIMITS.keyCacheMs + 1);
   assert.equal(w.fetches.length, 2);
-  // Seen signatures go after 10 minutes.
+  // Seen texts go after 10 minutes.
   await call(await w.signed("GET", "/waitlist/api/entries", { at: NOW + LIMITS.seenMs + 60_000 }), { now: NOW + LIMITS.seenMs + 60_000 });
   assert.equal(db.sqlite.prepare("SELECT COUNT(*) AS n FROM waitlist_api_seen").get().n, 1);
 });
@@ -278,32 +293,42 @@ test("the jobs: one confirm mail per sign-up, an open mail per confirmed row onc
   await handleJoin(post({ ...good, lang: "ar", email: "a@example.com", feature: ["hourly", "feed"] }), env, { now: NOW });
   await handleJoin(post({ ...good, email: "b@example.com", feature: ["hourly"] }, { ip: "198.51.100.2" }), env, { now: NOW + 5 });
 
-  const { jobs } = await api("GET", "/waitlist/api/pending?limit=10");
+  const { app, jobs } = await api("GET", "/waitlist/api/pending?limit=10&n=r4nd0m");
+  assert.equal(app, "sshield");
   assert.equal(jobs.length, 2);
   const [a, b] = jobs;
-  const aToken = tokenOf(db, "a@example.com", "hourly");
+  const aRows = db.rows().filter(r => r.email == "a@example.com").sort((x, y) => x.id - y.id);
+  const aToken = aRows[0].token;
+  // Sadim's job shape: confirm:<row>, feature is the id, featureName and featureLink.
   assert.deepEqual(a, {
-    id: `confirm:${db.rows().filter(r => r.email == "a@example.com").map(r => r.id).sort((x, y) => x - y).join(",")}`,
+    id: `confirm:${aRows[0].id}`,
     kind: "confirm",
     email: "a@example.com",
     lang: "ar",
-    feature: new Intl.ListFormat("ar", { type: "conjunction" }).format(["حزمة كل ساعة", "موجز الزاحف"]),
-    link: FEATURE_LIST[0].link,
-    features: [
-      { id: "hourly", name: "حزمة كل ساعة", link: FEATURE_LIST[0].link },
-      { id: "feed", name: "موجز الزاحف", link: FEATURE_LIST[1].link },
-    ],
+    feature: aRows[0].feature,
+    featureName: new Intl.ListFormat("ar", { type: "conjunction" }).format(["حزمة كل ساعة", "موجز الزاحف"]),
+    featureLink: FEATURE_LIST[0].link,
     confirmUrl: `${ORIGIN}/waitlist/confirm?t=${aToken}`,
     leaveUrl: `${ORIGIN}/waitlist/leave?t=${aToken}`,
   });
+  assert.match(a.id, /^confirm:\d+$/);
   assert.equal(b.email, "b@example.com");
   assert.equal(b.lang, "en");
-  assert.equal(b.feature, "Hourly bundles");
+  assert.equal(b.feature, "hourly");
+  assert.equal(b.featureName, "Hourly bundles");
   // The limit, oldest first.
   assert.deepEqual((await api("GET", "/waitlist/api/pending?limit=1")).jobs.map(j => j.email), ["a@example.com"]);
 
-  // Marked sent, a confirm mail is not asked for again.
-  assert.deepEqual(await api("POST", "/waitlist/api/sent", { body: JSON.stringify({ ids: [a.id, b.id, "nonsense", "open:999"] }) }), { marked: 3 });
+  // A list with an id that is not a job id is refused whole.
+  for (const body of ["{}", JSON.stringify({ ids: [a.id, "nonsense"] }), JSON.stringify({ ids: ["confirm:1,2"] }), JSON.stringify({ ids: [7] })]) {
+    at += 1000;
+    const bad = await handleApi(await w.signed("POST", "/waitlist/api/sent", { body, at }), env, { now: at, key: w.key });
+    assert.equal(bad.status, 400, body);
+  }
+  assert.ok(db.rows().every(r => r.confirm_mailed_at == null));
+
+  // Marked sent, a's one confirm job covers both of a's rows; it is not asked for again.
+  assert.deepEqual(await api("POST", "/waitlist/api/sent", { body: JSON.stringify({ ids: [a.id, b.id, "open:999"] }) }), { updated: 3 });
   assert.deepEqual((await api("GET", "/waitlist/api/pending?limit=10")).jobs, []);
   assert.ok(db.rows().every(r => r.confirm_mailed_at != null && r.state == "unconfirmed"));
 
@@ -329,37 +354,36 @@ test("the jobs: one confirm mail per sign-up, an open mail per confirmed row onc
       kind: "open",
       email: "a@example.com",
       lang: "ar",
-      feature: "حزمة كل ساعة",
-      link: FEATURE_LIST[0].link,
-      features: [{ id: "hourly", name: "حزمة كل ساعة", link: FEATURE_LIST[0].link }],
-      confirmUrl: null,
+      feature: "hourly",
+      featureName: "حزمة كل ساعة",
+      featureLink: FEATURE_LIST[0].link,
+      confirmUrl: `${ORIGIN}/waitlist/confirm?t=${aHourly.token}`,
       leaveUrl: `${ORIGIN}/waitlist/leave?t=${aHourly.token}`,
     },
   ]);
-  assert.deepEqual(await api("POST", "/waitlist/api/sent", { body: JSON.stringify({ ids: [open[0].id] }) }), { marked: 1 });
+  assert.deepEqual(await api("POST", "/waitlist/api/sent", { body: JSON.stringify({ ids: [open[0].id] }) }), { updated: 1 });
   assert.equal(db.rows().find(r => r.id == aHourly.id).state, "notified");
-  assert.equal(db.rows().find(r => r.id == aHourly.id).notified_at, at);
+  const notifiedAt = at;
+  assert.equal(db.rows().find(r => r.id == aHourly.id).notified_at, notifiedAt);
   assert.deepEqual((await api("GET", "/waitlist/api/pending", { features: opened })).jobs, []);
 
-  // A body that is not {ids: [...]} is refused.
-  const bad = await handleApi(await w.signed("POST", "/waitlist/api/sent", { body: "{}", at: at + 1000 }), env, { now: at + 1000, key: w.key });
-  assert.equal(bad.status, 400);
-
-  // The counts and rows for Wasl's /admin.
+  // The counts and rows for Wasl's /admin, in Sadim's shape.
   const list = await api("GET", "/waitlist/api/entries", { features: opened });
+  assert.deepEqual(Object.keys(list), ["app", "features", "counts", "rows"]);
   assert.equal(list.app, "sshield");
-  assert.equal(list.people, 2);
-  assert.deepEqual(list.features.find(f => f.id == "hourly"), {
-    id: "hourly",
-    name: FEATURE_LIST[0].name,
-    link: FEATURE_LIST[0].link,
-    open: true,
-    counts: { unconfirmed: 1, confirmed: 0, notified: 1 },
-  });
-  assert.deepEqual(list.features.find(f => f.id == "feed").counts, { unconfirmed: 0, confirmed: 1, notified: 0 });
-  assert.deepEqual(list.features.find(f => f.id == "dpa").counts, { unconfirmed: 0, confirmed: 0, notified: 0 });
-  assert.deepEqual(Object.keys(list.rows[0]), ["email", "feature", "lang", "state", "createdAt", "confirmMailedAt", "notifiedAt"]);
+  assert.deepEqual(list.features, opened);
+  assert.deepEqual(list.counts.hourly, { unconfirmed: 1, confirmed: 0, notified: 1 });
+  assert.deepEqual(list.counts.feed, { unconfirmed: 0, confirmed: 1, notified: 0 });
+  assert.deepEqual(list.counts.dpa, { unconfirmed: 0, confirmed: 0, notified: 0 });
   assert.equal(list.rows.length, 3);
+  assert.deepEqual(list.rows.find(r => r.state == "notified"), {
+    email: "a@example.com",
+    feature: "hourly",
+    state: "notified",
+    created_at: new Date(NOW).toISOString(),
+    confirm_mailed_at: list.rows.find(r => r.state == "notified").confirm_mailed_at,
+    notified_at: new Date(notifiedAt).toISOString(),
+  });
 });
 
 test("the leave link asks on GET and deletes every row of the email on POST, the button's or a one-click", async () => {
@@ -432,13 +456,13 @@ test("the daily prune deletes unconfirmed rows 7 days after their confirm mail, 
     ["notified-11m@x.com", "notified", NOW - 500 * DAY, NOW - 500 * DAY, monthsBefore(NOW, 11), true],
   ];
   rows.forEach(([email, state, created, mailed, notified], i) => insert.run(email, state, `token-${i}`.padEnd(43, "x"), created, mailed, notified));
-  db.sqlite.prepare("INSERT INTO waitlist_api_seen (signature, at) VALUES ('old', ?), ('new', ?)").run(NOW - LIMITS.seenMs - 1, NOW);
+  db.sqlite.prepare("INSERT INTO waitlist_api_seen (signed, at) VALUES ('old', ?), ('new', ?)").run(NOW - LIMITS.seenMs - 1, NOW);
   assert.deepEqual(await prune(db, NOW), { unconfirmed: 1, notified: 2 });
   assert.deepEqual(
     db.rows().map(r => r.email).sort(),
     rows.filter(r => r[5]).map(r => r[0]).sort()
   );
-  assert.deepEqual(db.sqlite.prepare("SELECT signature FROM waitlist_api_seen").all().map(r => r.signature), ["new"]);
+  assert.deepEqual(db.sqlite.prepare("SELECT signed FROM waitlist_api_seen").all().map(r => r.signed), ["new"]);
   assert.equal(monthsBefore(Date.parse("2027-03-31T00:00:00Z"), 12), Date.parse("2026-03-31T00:00:00Z"));
 });
 

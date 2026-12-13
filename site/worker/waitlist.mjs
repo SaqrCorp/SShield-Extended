@@ -41,6 +41,7 @@
 
 import FEATURE_FILE from "../../waitlist/features.json" with { type: "json" };
 
+export const APP = FEATURE_FILE.app;
 export const FEATURE_LIST = Object.freeze(FEATURE_FILE.features);
 export const FEATURES = Object.freeze(FEATURE_LIST.map(f => f.id));
 export const LOCALES = Object.freeze(["en", "ar"]);
@@ -69,8 +70,8 @@ export const LIMITS = Object.freeze({
   skewMs: 5 * MINUTE,
   seenMs: 10 * MINUTE,
   keyCacheMs: HOUR,
-  pendingDefault: 20,
-  pendingMax: 100,
+  pendingDefault: 50,
+  pendingMax: 200,
   sentIds: 500,
   unconfirmedMs: 7 * DAY,
   keepMonths: 12,
@@ -298,8 +299,11 @@ export async function signedText(method, url, seconds, body) {
 
 /**
  * True when the request carries Wasl's signature, made in the last 5 minutes
- * and never seen before. A signature that passes is remembered, so the same
- * request a second time is refused.
+ * and never seen before. The signed text that passes is remembered (as its
+ * sha256), so the same request a second time is refused. Ed25519 signs the
+ * same text the same way, so Wasl adds a random query parameter `n` to every
+ * request: it is part of the signed path and query, and no route reads it,
+ * so two alike requests in one second differ.
  */
 export async function verifyWasl(request, body, db, { now, key }) {
   const header = request.headers.get(SIGNATURE_HEADER) ?? "";
@@ -310,7 +314,8 @@ export async function verifyWasl(request, body, db, { now, key }) {
   const publicKey = await key(now);
   const signature = fromBase64url(m[2]);
   if (!publicKey || !signature || signature.length != 64) return false;
-  const data = encoder.encode(await signedText(request.method, request.url, m[1], body));
+  const text = await signedText(request.method, request.url, m[1], body);
+  const data = encoder.encode(text);
   let ok = false;
   try {
     ok = await crypto.subtle.verify({ name: "Ed25519" }, publicKey, signature, data);
@@ -320,28 +325,44 @@ export async function verifyWasl(request, body, db, { now, key }) {
   if (!ok) return false;
   const [, seen] = await db.batch([
     db.prepare("DELETE FROM waitlist_api_seen WHERE at < ?1").bind(now - LIMITS.seenMs),
-    db.prepare("INSERT OR IGNORE INTO waitlist_api_seen (signature, at) VALUES (?1, ?2)").bind(m[2], now),
+    db.prepare("INSERT OR IGNORE INTO waitlist_api_seen (signed, at) VALUES (?1, ?2)").bind(await sha256hex(text), now),
   ]);
   return seen.meta.changes == 1;
 }
 
-const json = value => new Response(JSON.stringify(value), { headers: { "content-type": "application/json; charset=utf-8", ...NO_STORE } });
+const json = (value, status = 200) =>
+  new Response(JSON.stringify(value), { status, headers: { "content-type": "application/json; charset=utf-8", ...NO_STORE } });
 const iso = ms => (ms == null ? null : new Date(ms).toISOString());
 const featureIn = (features, id) => features.find(f => f.id == id);
 const listOf = (names, lang) => new Intl.ListFormat(lang, { type: "conjunction" }).format(names);
 
 /**
- * Up to `limit` emails to send, oldest first. A confirm job covers every
- * unconfirmed, never-mailed row of one email (one mail for one sign-up); an
- * open job is one confirmed row whose feature is open. Each names the feature
- * in the row's language and carries its links.
+ * Up to `limit` emails to send, oldest first, in the jobs' shape every Saqr
+ * Tech app gives Wasl (SaqrCorp/SadimBrowser worker/src/waitlist.js): id
+ * `confirm:<row>` or `open:<row>`, kind, email, lang, feature (its id),
+ * featureName in the row's language, featureLink, confirmUrl, leaveUrl.
+ *
+ * A confirm job covers every unconfirmed, never-mailed row of one email, so a
+ * sign-up for three features gets one confirm email: its id names the first
+ * row, featureName lists the features, and marking it sent marks them all. An
+ * open job is one confirmed row whose feature is open.
  */
 export async function pendingJobs(db, origin, limit, features = FEATURE_LIST) {
   const link = (path, token) => `${origin}/waitlist/${path}?t=${encodeURIComponent(token)}`;
-  const item = (id, lang) => {
-    const f = featureIn(features, id);
-    return { id, name: f?.name[lang] ?? id, link: f?.link ?? null };
-  };
+  const nameOf = (id, lang) => featureIn(features, id)?.name[lang] ?? id;
+  const linkOf = id => featureIn(features, id)?.link ?? `${origin}/`;
+  const job = (kind, row, lang, featureName) => ({
+    at: row.created_at,
+    id: `${kind}:${row.id}`,
+    kind,
+    email: row.email,
+    lang,
+    feature: row.feature,
+    featureName,
+    featureLink: linkOf(row.feature),
+    confirmUrl: link("confirm", row.token),
+    leaveUrl: link("leave", row.token),
+  });
   const open = features.filter(f => f.open).map(f => f.id);
   const confirmRows = await db
     .prepare(
@@ -359,22 +380,10 @@ export async function pendingJobs(db, origin, limit, features = FEATURE_LIST) {
     groups.get(r.email).push(r);
   }
   const jobs = [];
-  for (const [email, rows] of groups) {
-    // The language of the latest sign-up; the first row's token for the links.
+  for (const rows of groups.values()) {
+    // The language of the latest sign-up; the first row's id and token.
     const lang = rows.at(-1).lang;
-    const items = rows.map(r => item(r.feature, lang));
-    jobs.push({
-      at: rows[0].created_at,
-      id: `confirm:${rows.map(r => r.id).join(",")}`,
-      kind: "confirm",
-      email,
-      lang,
-      feature: listOf(items.map(i => i.name), lang),
-      link: items[0].link,
-      features: items,
-      confirmUrl: link("confirm", rows[0].token),
-      leaveUrl: link("leave", rows[0].token),
-    });
+    jobs.push(job("confirm", rows[0], lang, listOf(rows.map(r => nameOf(r.feature, lang)), lang)));
   }
   if (open.length) {
     const openRows = await db
@@ -385,76 +394,65 @@ export async function pendingJobs(db, origin, limit, features = FEATURE_LIST) {
       )
       .bind(JSON.stringify(open), limit)
       .all();
-    for (const r of openRows.results ?? []) {
-      const one = item(r.feature, r.lang);
-      jobs.push({
-        at: r.created_at,
-        id: `open:${r.id}`,
-        kind: "open",
-        email: r.email,
-        lang: r.lang,
-        feature: one.name,
-        link: one.link,
-        features: [one],
-        confirmUrl: null,
-        leaveUrl: link("leave", r.token),
-      });
-    }
+    for (const r of openRows.results ?? []) jobs.push(job("open", r, r.lang, nameOf(r.feature, r.lang)));
   }
   jobs.sort((a, b) => a.at - b.at || (a.kind == b.kind ? 0 : a.kind == "confirm" ? -1 : 1));
-  return jobs.slice(0, limit).map(({ at, ...job }) => job);
+  return jobs.slice(0, limit).map(({ at, ...rest }) => rest);
 }
 
-const JOB_ID = /^(confirm|open):(\d{1,15}(?:,\d{1,15}){0,63})$/;
+export const JOB_ID = /^(confirm|open):(\d{1,15})$/;
 
-/** Marks the jobs Wasl sent: confirm_mailed_at, or the open email's notified_at. Returns the rows changed. */
+/**
+ * Marks the jobs Wasl sent. confirm:<row>: confirm_mailed_at on every
+ * unconfirmed, never-mailed row of that row's email (the one confirm email
+ * covered them). open:<row>: that row is notified. Returns the rows changed;
+ * null when an id is not a job id.
+ */
 export async function markSent(db, ids, now) {
-  const statements = [];
-  for (const id of ids) {
-    const m = JOB_ID.exec(id);
-    if (!m) continue;
-    const rows = JSON.stringify(m[2].split(",").map(Number));
-    statements.push(
-      m[1] == "confirm"
-        ? db
-            .prepare("UPDATE waitlist SET confirm_mailed_at = ?1 WHERE id IN (SELECT value FROM json_each(?2)) AND state = 'unconfirmed' AND confirm_mailed_at IS NULL")
-            .bind(now, rows)
-        : db.prepare("UPDATE waitlist SET state = 'notified', notified_at = ?1 WHERE id IN (SELECT value FROM json_each(?2)) AND state = 'confirmed'").bind(now, rows)
-    );
-  }
+  if (!ids.every(id => typeof id == "string" && JOB_ID.test(id))) return null;
+  const statements = ids.map(id => {
+    const [, kind, row] = JOB_ID.exec(id);
+    return kind == "confirm"
+      ? db
+          .prepare(
+            `UPDATE waitlist SET confirm_mailed_at = ?1 WHERE state = 'unconfirmed' AND confirm_mailed_at IS NULL
+             AND email = (SELECT email FROM waitlist WHERE id = ?2)`
+          )
+          .bind(now, Number(row))
+      : db.prepare("UPDATE waitlist SET state = 'notified', notified_at = ?1 WHERE id = ?2 AND state = 'confirmed'").bind(now, Number(row));
+  });
   if (!statements.length) return 0;
   const results = await db.batch(statements);
   return results.reduce((n, r) => n + (r.meta?.changes ?? 0), 0);
 }
 
-/** Counts per feature and state, and every row, for Wasl's /admin. */
+/**
+ * Counts per feature and state, and every row, for Wasl's /admin, in the
+ * shape every Saqr Tech app gives: app, features (waitlist/features.json's),
+ * counts[feature][state], rows with ISO dates.
+ */
 export async function entries(db, features = FEATURE_LIST) {
   const [counts, rows] = await db.batch([
     db.prepare("SELECT feature, state, COUNT(*) AS n FROM waitlist GROUP BY feature, state"),
-    db.prepare("SELECT email, feature, lang, state, created_at, confirm_mailed_at, notified_at FROM waitlist ORDER BY created_at, email, feature"),
+    db.prepare("SELECT email, feature, state, created_at, confirm_mailed_at, notified_at FROM waitlist ORDER BY created_at, id"),
   ]);
   const zero = () => Object.fromEntries(STATES.map(s => [s, 0]));
-  const byFeature = new Map(features.map(f => [f.id, zero()]));
+  const byFeature = Object.fromEntries(features.map(f => [f.id, zero()]));
   for (const { feature, state, n } of counts.results ?? []) {
-    if (!byFeature.has(feature)) byFeature.set(feature, zero());
-    byFeature.get(feature)[state] = n;
+    byFeature[feature] ??= zero();
+    byFeature[feature][state] = n;
   }
-  const list = rows.results ?? [];
   return {
-    app: "sshield",
-    features: [...byFeature].map(([id, c]) => {
-      const f = featureIn(features, id);
-      return { id, name: f?.name ?? { en: id, ar: id }, link: f?.link ?? null, open: Boolean(f?.open), counts: c };
-    }),
-    people: new Set(list.map(r => r.email)).size,
-    rows: list.map(r => ({
+    app: APP,
+    features,
+    counts: byFeature,
+    rows: (rows.results ?? []).map(r => ({
       email: r.email,
       feature: r.feature,
-      lang: r.lang,
       state: r.state,
-      createdAt: iso(r.created_at),
-      confirmMailedAt: iso(r.confirm_mailed_at),
-      notifiedAt: iso(r.notified_at),
+      created_at: iso(r.created_at),
+      confirm_mailed_at: iso(r.confirm_mailed_at),
+      notified_at: iso(r.notified_at),
     })),
   };
 }
@@ -474,7 +472,7 @@ export async function handleApi(request, env, { now = Date.now(), key = defaultK
   if (route == "GET /waitlist/api/pending") {
     const asked = Number.parseInt(url.searchParams.get("limit") ?? "", 10);
     const limit = Number.isFinite(asked) ? Math.min(Math.max(asked, 1), LIMITS.pendingMax) : LIMITS.pendingDefault;
-    return json({ jobs: await pendingJobs(env.DB, url.origin, limit, features) });
+    return json({ app: APP, jobs: await pendingJobs(env.DB, url.origin, limit, features) });
   }
   if (route == "POST /waitlist/api/sent") {
     let ids;
@@ -483,10 +481,9 @@ export async function handleApi(request, env, { now = Date.now(), key = defaultK
     } catch {
       ids = null;
     }
-    if (!Array.isArray(ids) || ids.length > LIMITS.sentIds || !ids.every(id => typeof id == "string")) {
-      return new Response("Bad request", { status: 400, headers: NO_STORE });
-    }
-    return json({ marked: await markSent(env.DB, ids, now) });
+    const updated = Array.isArray(ids) && ids.length <= LIMITS.sentIds ? await markSent(env.DB, ids, now) : null;
+    if (updated == null) return json({ error: `ids: up to ${LIMITS.sentIds} job ids, each confirm:<row> or open:<row>` }, 400);
+    return json({ updated });
   }
   if (route == "GET /waitlist/api/entries") return json(await entries(env.DB, features));
   return notFound();

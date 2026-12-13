@@ -1,4 +1,5 @@
 {
+  "app": "sshield",
   "features": [
     {
       "id": "hourly",

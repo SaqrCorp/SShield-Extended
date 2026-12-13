@@ -36,9 +36,11 @@ DROP TABLE waitlist_0001;
 
 CREATE INDEX waitlist_state ON waitlist (state, created_at);
 
--- Signatures of Wasl's requests already answered, kept 10 minutes (twice the
--- 5 minutes a signature is valid), so a captured request cannot be sent again.
+-- The sha256 of each signed text of Wasl's requests already answered
+-- ("<method> <path+query> <seconds> <sha256 of body>", the query with Wasl's
+-- random n), kept 10 minutes (twice the 5 minutes a signature is valid), so a
+-- captured request cannot be sent again.
 CREATE TABLE IF NOT EXISTS waitlist_api_seen (
-  signature TEXT PRIMARY KEY,
+  signed TEXT PRIMARY KEY,
   at INTEGER NOT NULL
 ) WITHOUT ROWID;
