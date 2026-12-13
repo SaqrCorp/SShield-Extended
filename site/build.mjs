@@ -4,8 +4,9 @@
 
 // Builds the SShield page (https://secure.sshield.workers.dev/) into
 // site/dist/: index.html in English, ar/index.html in Arabic, 404.html with
-// both, and site/public/ copied as it is. Node 24, no packages, no script on
-// any page. Run: node site/build.mjs [outDir]
+// both, and site/public/ copied as it is. Node 24, no packages; the pages run
+// one same-origin script, /motion.js, and read whole without it. The pictures
+// of SShield in a browser are site/pictures.mjs. Run: node site/build.mjs [outDir]
 //
 // .github/workflows/shield-site-deploy.yml runs it, then
 // `wrangler deploy --config site/wrangler.toml`.
@@ -15,25 +16,12 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { CODE, LINKS, SITE, content } from "./content.mjs";
-import { ICONS } from "./icons.mjs";
+import { esc, icon } from "./html.mjs";
+import { dangerPicture, prefsPicture, stagePicture } from "./pictures.mjs";
+
+export { esc, icon };
 
 const here = dirname(fileURLToPath(import.meta.url));
-
-export function esc(text) {
-  return String(text)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
-
-export function icon(name, cls = "") {
-  const body = ICONS[name];
-  if (!body) {
-    throw new Error(`site/build.mjs: no icon "${name}" in site/icons.mjs`);
-  }
-  return `<svg class="icon${cls ? ` ${cls}` : ""}" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" focusable="false">${body}</svg>`;
-}
 
 const absolute = path => new URL(path, SITE).href;
 
@@ -74,6 +62,7 @@ function header(t, other) {
   <div class="wrap bar">
     <a class="brand" href="${t.path}"><img class="brand-logo" src="/brand/sshield-logo.svg" alt="SShield" width="145" height="44"></a>
     <nav class="nav" aria-label="SShield">
+      <a href="#browser">${esc(n.browser)}</a>
       <a href="#what">${esc(n.what)}</a>
       <a href="#how">${esc(n.how)}</a>
       <a href="#developers">${esc(n.developers)}</a>
@@ -96,32 +85,57 @@ function hero(t) {
       <a class="btn btn-line" href="${LINKS.manifest}"><span>${esc(h.secondary)}</span>${icon("arrow-up-right", "flip")}</a>
     </div>
     <p class="live">${esc(h.live)}</p>
-    ${demo(t.demo)}
   </div>
 </section>`;
 }
 
-// The hero's picture: a page where SShield's lists apply. It plays once on
-// load (styles.css, Motion); its static styles are the last frame, so a reader
-// without motion sees the page with the ads and the tracker already blocked.
-function demo(d) {
-  const bars = n => Array.from({ length: n }, () => `<span class="bar-line"></span>`).join("");
-  const ad = cls => `<div class="slot ${cls}"><div class="ad"><span>${esc(d.ad)}</span></div><p class="gone">${esc(d.blocked)}</p></div>`;
-  const [before, after] = d.count.split("{n}");
-  return `<figure class="demo" role="img" aria-label="${esc(d.label)}">
-      <div class="demo-bar" aria-hidden="true">
-        <span class="demo-url" dir="ltr">${esc(d.address)}</span>
-        <span class="demo-check">${esc(d.check)}</span>
+// SShield in a browser. The first scene is pinned while its three captions
+// pass (styles.css, "Scenes"); the other two play as they cross the screen.
+function scenes(t, lang) {
+  const b = t.browser;
+  const captions = b.steps
+    .map((s, i) => `<li class="cap m a-cap${i + 1}"><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></li>`)
+    .join("\n        ");
+  return `<section class="section band-stage" id="browser" aria-labelledby="browser-title">
+  <div class="wrap">
+    ${sectionHead(b.title, b.lead, "browser")}
+  </div>
+  <div class="scene scene-pin">
+    <div class="wrap scene-grid">
+      <ol class="captions">
+        ${captions}
+      </ol>
+      <div class="pic-frame m a-lift">
+        ${stagePicture(t)}
       </div>
-      <div class="demo-page" aria-hidden="true">
-        ${ad("slot-banner")}
-        <div class="article">${bars(3)}</div>
-        ${ad("slot-inline")}
-        <div class="article">${bars(2)}</div>
-        <div class="slot slot-tracker"><p class="ad tracker" dir="ltr">${esc(d.tracker)}</p><p class="gone">${esc(d.trackerBlocked)}</p></div>
-      </div>
-      <p class="demo-count" aria-hidden="true">${esc(before)}<span data-count="3">3</span>${esc(after)}</p>
-    </figure>`;
+    </div>
+  </div>
+</section>
+
+<section class="section band-muted" id="danger" aria-labelledby="danger-title">
+  <div class="wrap split scene scene-inline">
+    <div class="scene-words" data-reveal>
+      <h2 id="danger-title">${esc(t.danger.title)}</h2>
+      <p class="lead">${esc(t.danger.text)}</p>
+      <p class="note">${esc(t.danger.note)}</p>
+    </div>
+    <div class="pic-frame">
+      ${dangerPicture(t)}
+    </div>
+  </div>
+</section>
+
+<section class="section" id="settings" aria-labelledby="settings-title">
+  <div class="wrap split split-flip scene scene-inline">
+    <div class="scene-words" data-reveal>
+      <h2 id="settings-title">${esc(t.settings.title)}</h2>
+      <p class="lead">${esc(t.settings.text)}</p>
+    </div>
+    <div class="pic-frame">
+      ${prefsPicture(t, lang)}
+    </div>
+  </div>
+</section>`;
 }
 
 function sectionHead(title, lead, id) {
@@ -262,6 +276,7 @@ ${head(t, other)}
 ${header(t, other)}
 <main id="main" tabindex="-1">
 ${hero(t)}
+${scenes(t, lang)}
 ${body(t)}
 </main>
 ${footer(t)}

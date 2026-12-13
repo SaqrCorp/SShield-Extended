@@ -39,6 +39,18 @@ if (!signed) throw new Error("not signed by a pinned key");
 // signed.payload is the manifest: fetch each list by its sha256.
 console.log(signed.payload.issued, signed.payload.lists.map(list => list.id));`;
 
+// What the pictures of the browser show (site/pictures.mjs). The counts are the
+// ads and the tracker on the picture's page; the date is the first signed
+// bundle's; the lists in use at Standard are counted from sources.json at build
+// time, and test/site.test.mjs checks the labels against them.
+export const PICTURES = {
+  host: "news.example",
+  blockedHosts: ["ads.example", "tracker.example"],
+  counts: { ads: 2, trackers: 1 },
+  dangerHost: "account-verify.example",
+  listsDate: "2026-12-12",
+};
+
 export const content = {
   en: {
     lang: "en",
@@ -50,7 +62,7 @@ export const content = {
         "SShield blocks ads, trackers and dangerous sites. Saqr Tech publishes it as open source under MPL-2.0. Its lists are rebuilt every six hours and signed with Ed25519.",
     },
     skip: "Skip to content",
-    nav: { what: "Protection", how: "How it works", developers: "Developers", use: "Licence" },
+    nav: { browser: "In the browser", what: "Protection", how: "How it works", developers: "Developers", use: "Licence" },
     switchLabel: "العربية",
     hero: {
       title: "SShield blocks ads, trackers and dangerous sites.",
@@ -59,15 +71,78 @@ export const content = {
       secondary: "Live manifest",
       live: "Live since 12 December 2026.",
     },
-    demo: {
-      label: "A news page with SShield's lists applied: the signature is checked, then two ads and a tracker are blocked.",
-      address: "news.example",
-      check: "Signature checked",
+    browser: {
+      title: "In the browser",
+      lead: "In a browser, SShield sits at the end of the address bar, in the site panel, in Settings and on the warning page.",
+      steps: [
+        {
+          title: "Ads and trackers stop before they load.",
+          text: "SShield matches every request on the device against the signed lists. A request a list names is not sent.",
+        },
+        {
+          title: "The count sits in the address bar.",
+          text: "SShield's mark at the end of the address shows how many requests it stopped on this page.",
+        },
+        {
+          title: "The panel names what stopped.",
+          text: "A click on the mark opens the site panel: a switch for this site, each kind with its count, and the hosts.",
+        },
+      ],
+      label:
+        "A browser window on a news page. SShield's mark at the end of the address bar shows 3, and its site panel is open: SShield is on for this site, with 2 ads and 1 tracker stopped.",
+    },
+    danger: {
+      title: "A dangerous page stops before it opens.",
+      text: "Each page is checked on the device, by its host and by a hash of its link, against public lists of phishing sites. A page on a list opens a warning first. The address is not sent anywhere to be checked.",
+      note: "A list can be wrong. The warning page has a link to report a mistake, and a person reads each report.",
+      label:
+        "A browser window on account-verify.example showing a red warning page: Dangerous site ahead, with Go back, See details, and the report link.",
+    },
+    settings: {
+      title: "Settings has its own section.",
+      text: "On or off, Standard or Strict, the warning for dangerous sites, the date of the lists in use, a check for new ones, and the sites where SShield is off.",
+      label:
+        "The browser's Settings with the SShield section open: blocking on, level Standard, lists from 12 December 2026 with 12 in use, Check now, and the dangerous-site warning on.",
+    },
+    // The browser's own words for SShield, from SaqrCorp/SadimBrowser's
+    // components/sadimshield/locales/*/shield.ftl and features/locales/*/features.ftl
+    // (pull requests 39 and 41 there). The browser's name is "The browser" here.
+    ui: {
+      tab: "News",
       ad: "Ad",
-      blocked: "Ad blocked",
-      tracker: "tracker.example/pixel.gif",
-      trackerBlocked: "Tracker blocked",
-      count: "{n} blocked on this page",
+      panel: {
+        site: "SShield on this site",
+        siteText: "Blocks ads, trackers and harmful sites.",
+        ads: "Ads",
+        trackers: "Trackers",
+        hosts: "Sites blocked on this page",
+        settings: "SShield settings",
+      },
+      warning: {
+        title: "Dangerous site ahead",
+        text: "The browser stopped this page because it was reported as a phishing site: a site that pretends to be a bank, a shop or an account you use, to take your passwords or card numbers.",
+        back: "Go back",
+        details: "See details",
+        detail: "{host} is on SShield's list of dangerous sites. The list comes from public reports, so it can be wrong, and it can miss new sites.",
+        report: "This site is safe: report a mistake",
+      },
+      prefs: {
+        title: "Settings",
+        rail: ["General", "Search", "SShield", "Privacy and security", "VPN"],
+        enabled: "Block ads, trackers and harmful sites",
+        level: "Level",
+        standard: "Standard",
+        standardText: "Recommended. Blocks ads, trackers and harmful sites.",
+        strict: "Strict",
+        strictText: "Also hides cookie notices, pop-ups and other annoyances. Some sites may break.",
+        lists: "Lists from {date}",
+        inUse: "{n} lists in use",
+        checking: "Checking for new lists",
+        checkNow: "Check now",
+        dangerous: "Warn me about dangerous sites",
+        exceptions: "Sites where SShield is off",
+        none: "No sites yet",
+      },
     },
     what: {
       title: "What it blocks",
@@ -163,7 +238,7 @@ export const content = {
         "يحجب SShield الإعلانات والمتتبّعات والمواقع الخطرة. تنشره صقر تك مفتوح المصدر برخصة MPL-2.0. تُبنى قوائمه من جديد كل ست ساعات وتُوقَّع بمفتاح Ed25519.",
     },
     skip: "انتقل إلى المحتوى",
-    nav: { what: "الحماية", how: "آلية العمل", developers: "للمطوّرين", use: "الرخصة" },
+    nav: { browser: "في المتصفح", what: "الحماية", how: "آلية العمل", developers: "للمطوّرين", use: "الرخصة" },
     switchLabel: "English",
     hero: {
       title: "يحجب SShield الإعلانات والمتتبّعات والمواقع الخطرة.",
@@ -172,15 +247,77 @@ export const content = {
       secondary: "ملف البيان الحالي",
       live: "تعمل منذ 12 ديسمبر 2026.",
     },
-    demo: {
-      label: "صفحة أخبار عليها قوائم SShield: يُفحص التوقيع، ثم يُحجب إعلانان ومتتبّع.",
-      address: "news.example",
-      check: "التوقيع سليم",
+    browser: {
+      title: "في المتصفح",
+      lead: "في المتصفح، يقيم SShield في آخر شريط العنوان، وفي لوحة الموقع، وفي الإعدادات، وعلى صفحة التحذير.",
+      steps: [
+        {
+          title: "تتوقف الإعلانات والمتتبّعات قبل أن تُحمَّل.",
+          text: "يطابق SShield كل طلب على الجهاز بالقوائم الموقّعة، والطلب الذي تذكره قائمةٌ لا يُرسَل.",
+        },
+        {
+          title: "العدد في شريط العنوان.",
+          text: "تُظهر علامة SShield في آخر العنوان عدد الطلبات التي أوقفها في هذه الصفحة.",
+        },
+        {
+          title: "اللوحة تسمّي ما توقّف.",
+          text: "نقرةٌ على العلامة تفتح لوحة الموقع: مفتاحٌ لهذا الموقع، وكل نوعٍ بعدده، والنطاقات.",
+        },
+      ],
+      label:
+        "نافذة متصفح على صفحة أخبار. تُظهر علامة SShield في آخر شريط العنوان العدد 3، ولوحة الموقع مفتوحة: SShield يعمل في هذا الموقع، وأوقف إعلانين ومتتبّعًا واحدًا.",
+    },
+    danger: {
+      title: "تتوقف الصفحة الخطرة قبل أن تُفتح.",
+      text: "تُفحص كل صفحة على الجهاز، بنطاقها وببصمة رابطها، مقابل قوائم عامة لمواقع التصيّد. والصفحة المدرجة في قائمة تفتح صفحة تحذير أولًا. ولا يُرسَل العنوان إلى أي مكان لفحصه.",
+      note: "قد تخطئ القائمة. في صفحة التحذير رابطٌ للإبلاغ عن الخطأ، ويقرأ كلَّ بلاغٍ شخص.",
+      label:
+        "نافذة متصفح على account-verify.example تعرض صفحة تحذير حمراء: أمامك موقع خطِر، مع زرَّي رجوع واعرض التفاصيل، ورابط الإبلاغ.",
+    },
+    settings: {
+      title: "في الإعدادات قسمٌ له وحده.",
+      text: "تشغيلٌ أو إيقاف، قياسيٌّ أو صارم، والتحذير من المواقع الخطرة، وتاريخ القوائم المستخدمة، والتحقق من جديدها، والمواقع التي أوقفته فيها.",
+      label:
+        "إعدادات المتصفح وقسم SShield مفتوح: الحظر مفعّل، والمستوى قياسي، والقوائم بتاريخ 12 ديسمبر 2026 ومنها 12 مستخدمة، وزر تحقّق الآن، والتحذير من المواقع الخطرة مفعّل.",
+    },
+    // كلمات المتصفح نفسها عن SShield، من ملفات shield.ftl وfeatures.ftl في
+    // SaqrCorp/SadimBrowser (طلبا الدمج 39 و41 هناك). اسم المتصفح هنا «المتصفح».
+    ui: {
+      tab: "أخبار",
       ad: "إعلان",
-      blocked: "حُجب إعلان",
-      tracker: "tracker.example/pixel.gif",
-      trackerBlocked: "حُجب متتبّع",
-      count: "حُجب {n} في هذه الصفحة",
+      panel: {
+        site: "SShield في هذا الموقع",
+        siteText: "يحظر الإعلانات وأدوات التتبع والمواقع الضارة.",
+        ads: "الإعلانات",
+        trackers: "أدوات التتبع",
+        hosts: "المواقع المحجوبة في هذه الصفحة",
+        settings: "إعدادات SShield",
+      },
+      warning: {
+        title: "أمامك موقع خطِر",
+        text: "أوقف المتصفح هذه الصفحة لأن بلاغات وصفتها بأنها موقع تصيّد: موقع يتظاهر بأنه بنك أو متجر أو حساب تستعمله، ليأخذ كلمات السر أو أرقام البطاقات.",
+        back: "رجوع",
+        details: "اعرض التفاصيل",
+        detail: "{host} في قائمة SShield للمواقع الخطرة. تأتي القائمة من بلاغات عامة، فقد تخطئ، وقد تفوتها مواقع جديدة.",
+        report: "هذا الموقع آمن: أبلغ عن خطأ",
+      },
+      prefs: {
+        title: "الإعدادات",
+        rail: ["عام", "البحث", "SShield", "الخصوصية والأمان", "VPN"],
+        enabled: "احظر الإعلانات وأدوات التتبع والمواقع الضارة",
+        level: "المستوى",
+        standard: "قياسي",
+        standardText: "موصى به. يحظر الإعلانات وأدوات التتبع والمواقع الضارة.",
+        strict: "صارم",
+        strictText: "يخفي أيضًا إشعارات ملفات تعريف الارتباط والنوافذ المنبثقة وغيرها من المزعجات. قد تتعطل بعض المواقع.",
+        lists: "قوائم بتاريخ {date}",
+        inUse: "{n} قائمة مستخدمة",
+        checking: "جارٍ البحث عن قوائم جديدة",
+        checkNow: "تحقّق الآن",
+        dangerous: "نبّهني إلى المواقع الخطرة",
+        exceptions: "المواقع التي أوقفت فيها SShield",
+        none: "لا مواقع بعد",
+      },
     },
     what: {
       title: "ما يحجبه",
