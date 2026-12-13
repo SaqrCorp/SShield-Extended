@@ -3,8 +3,9 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 // The SShield page (site/): both languages say the same things, the pages load
-// nothing from another origin and run only /motion.js, and the words follow
-// the house rules.
+// nothing from another origin and run only /motion.js, the pictures say what
+// the lists hold, the motion stays behind prefers-reduced-motion, and the
+// words follow the house rules.
 
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -12,8 +13,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { build } from "../site/build.mjs";
-import { content } from "../site/content.mjs";
+import { PICTURES, content } from "../site/content.mjs";
 import { ICONS } from "../site/icons.mjs";
+import { standardLists } from "../site/pictures.mjs";
 
 function shape(value) {
   if (Array.isArray(value)) return value.map(shape);
@@ -36,10 +38,10 @@ test("English and Arabic have the same keys and lists", () => {
   assert.deepEqual(shape(content.ar), shape(content.en));
 });
 
-test("every icon the pages draw is in site/icons.mjs, and no other", () => {
-  const source = readFileSync(new URL("../site/build.mjs", import.meta.url), "utf8");
-  const used = new Set([...source.matchAll(/icon\("([a-z-]+)"/g)].map(m => m[1]));
-  assert.deepEqual([...used].sort(), Object.keys(ICONS).sort());
+test("every icon in site/icons.mjs is drawn on a page", () => {
+  // site/html.mjs throws on a name that is not there, so this finds the unused.
+  const html = pages.en + pages.ar;
+  for (const [name, body] of Object.entries(ICONS)) assert.ok(html.includes(body), name);
 });
 
 test("the pages set their language and direction", () => {
@@ -103,4 +105,60 @@ test("the words keep the house rules", () => {
   assert.doesNotMatch(copy, /\bEgypt|\bCairo\b|مصر|القاهرة/i, "no nationality lead");
   assert.match(content.en.meta.description, /open source/);
   assert.match(content.ar.meta.description, /مفتوح المصدر/);
+});
+
+test("the pictures say what they show, with the lists' own numbers", () => {
+  const { ads, trackers } = PICTURES.counts;
+  const lists = standardLists();
+  assert.ok(lists > 0);
+  for (const lang of ["en", "ar"]) {
+    const t = content[lang];
+    const html = pages[lang];
+    // Three pictures, each one image with a label.
+    assert.equal((html.match(/class="pic pic-[a-z]+" role="img" aria-label="/g) ?? []).length, 3, lang);
+    assert.match(t.browser.label, new RegExp(`\\b${ads + trackers}\\b`), lang);
+    assert.match(t.settings.label, new RegExp(`\\b${lists}\\b`), lang);
+    assert.ok(html.includes(t.ui.prefs.inUse.replace("{n}", lists)), lang);
+    assert.match(html, /<span class="panel-n">2<\/span>/, lang);
+  }
+  assert.equal(ads, 2);
+  assert.equal(trackers, 1);
+});
+
+test("motion only moves opacity and transform, and only without prefers-reduced-motion", () => {
+  const css = readFileSync(join(out, "styles.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  // Walk the blocks, keeping the at-rules and selectors we are inside.
+  const stack = [];
+  let prelude = "";
+  let keyframes = 0;
+  for (const ch of css) {
+    if (ch == "{") {
+      stack.push(prelude.trim());
+      prelude = "";
+    } else if (ch == "}") {
+      stack.pop();
+      prelude = "";
+    } else if (ch == ";") {
+      const decl = prelude.trim();
+      prelude = "";
+      const prop = decl.split(":")[0].trim();
+      if (stack.some(p => p.startsWith("@keyframes"))) {
+        keyframes++;
+        assert.ok(["opacity", "transform"].includes(prop), `${stack.join(" > ")}: ${decl}`);
+      }
+      if (/^(animation|transition)/.test(prop)) {
+        assert.ok(
+          stack.some(p => p == "@media (prefers-reduced-motion: no-preference)"),
+          `${stack.join(" > ")}: ${decl}`
+        );
+      }
+    } else {
+      prelude += ch;
+    }
+  }
+  assert.ok(keyframes > 0);
+  // Nothing is hidden for a reveal unless motion.js has run.
+  for (const [rule] of css.matchAll(/[^{}]*\[data-reveal\][^{}]*\{[^}]*\}/g)) {
+    if (/opacity:\s*0/.test(rule)) assert.match(rule.split("{")[0], /\.js /, rule);
+  }
 });
