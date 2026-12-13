@@ -6,8 +6,10 @@
 // site/dist/: index.html in English, ar/index.html in Arabic, the waitlist
 // for the planned paid terms at waitlist/ and ar/waitlist/ with its answers
 // (thanks, check, busy, confirmed, leaving, left, gone; site/worker/waitlist.mjs
-// sends the reader to them or serves them), 404.html with both, and
-// site/public/ copied as it is. Node 24, no packages; the pages run one
+// sends the reader to them or serves them), 404.html with both, a web app
+// manifest per language, sitemap.xml and robots.txt (every absolute address
+// from content.mjs SITE), and site/public/ copied as it is. The link preview
+// cards and icons in site/public/ are drawn by site/scripts/og.mjs. Node 24, no packages; the pages run one
 // same-origin script, /motion.js, and read whole without it. The pictures
 // of SShield in a browser are site/pictures.mjs; the numbers come from the
 // live signed manifest (site/stats.mjs) and are left out when it cannot be
@@ -21,6 +23,7 @@ import { cp, mkdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { CARD, ICON_FILES, INK, card } from "./cards.mjs";
 import { CODE, EMAIL, LINKS, LIVE_MANIFEST, SITE, content } from "./content.mjs";
 import { esc, icon } from "./html.mjs";
 import { dangerPicture, prefsPicture, stagePicture } from "./pictures.mjs";
@@ -41,36 +44,147 @@ const day = (lang, iso) =>
   new Intl.DateTimeFormat(locale(lang), { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => values[key]);
 
-// where: the page's meta and paths in both languages, and whether search
-// engines may list it (the waitlist's answers are not).
-function head(t, other, where = { meta: t.meta, path: t.path, otherPath: other.path, enPath: content.en.path }) {
-  const { meta, path, otherPath, enPath, noindex } = where;
+// Open Graph's locale for each language, and the other as its alternate.
+const OG_LOCALE = { en: "en_US", ar: "ar_AR" };
+
+// The site icons and the language's web app manifest, on every page.
+function icons(t) {
+  const i = ICON_FILES;
+  return `<link rel="icon" href="/brand/sshield-icon.svg" type="image/svg+xml">
+<link rel="icon" href="${i.favicon48.file}" sizes="48x48" type="image/png">
+<link rel="icon" href="${i.favicon32.file}" sizes="32x32" type="image/png">
+<link rel="icon" href="${i.icon192.file}" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="${i.apple.file}">
+<link rel="manifest" href="${manifestPath(t)}">`;
+}
+
+const manifestPath = t => `${t.path}manifest.webmanifest`;
+
+// Structured data, one <script type="application/ld+json"> a page; "<" is
+// escaped so no string can close the element.
+function jsonLd(graph) {
+  if (!graph.length) return "";
+  const json = JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replaceAll("<", "\\u003c");
+  return `\n<script type="application/ld+json">${json}</script>`;
+}
+
+const ORG_ID = absolute("/#organization");
+
+function organization() {
+  return {
+    "@type": "Organization",
+    "@id": ORG_ID,
+    name: content.en.footer.company.label,
+    alternateName: content.ar.footer.company.label,
+    url: content.en.footer.company.href,
+    email: EMAIL,
+  };
+}
+
+function website(t) {
+  return {
+    "@type": "WebSite",
+    "@id": `${absolute(t.path)}#website`,
+    name: "SShield",
+    url: absolute(t.path),
+    description: t.meta.description,
+    inLanguage: t.lang,
+    publisher: { "@id": ORG_ID },
+  };
+}
+
+// SShield as software: it runs in a browser on the device (docs/SHIELD.md);
+// Linux is the one platform its client is built and tested on today (section
+// 11.2 lists Windows as open). The code and the community terms cost nothing.
+function software(t) {
+  return {
+    "@type": "SoftwareApplication",
+    "@id": `${absolute(t.path)}#software`,
+    name: "SShield",
+    description: t.meta.description,
+    url: absolute(t.path),
+    image: absolute(card(t.lang, "home").file),
+    applicationCategory: "SecurityApplication",
+    operatingSystem: "Linux",
+    inLanguage: t.lang,
+    license: LINKS.licence,
+    publisher: { "@id": ORG_ID },
+    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+  };
+}
+
+// An inner page: the page, and the way back to the main page.
+function innerPage(t, path, title) {
+  const url = absolute(path);
+  return [
+    {
+      "@type": "WebPage",
+      "@id": `${url}#webpage`,
+      url,
+      name: title,
+      inLanguage: t.lang,
+      isPartOf: { "@id": `${absolute(t.path)}#website` },
+      breadcrumb: { "@id": `${url}#breadcrumb` },
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": `${url}#breadcrumb`,
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "SShield", item: absolute(t.path) },
+        { "@type": "ListItem", position: 2, name: t.waitlist.crumb, item: url },
+      ],
+    },
+  ];
+}
+
+// where: the page's meta and paths in both languages, its card (site/cards.mjs),
+// its structured data, and whether search engines may list it (the waitlist's
+// answers are not).
+function head(
+  t,
+  other,
+  where = {
+    meta: t.meta,
+    path: t.path,
+    otherPath: other.path,
+    enPath: content.en.path,
+    graph: [organization(), website(t), software(t)],
+  }
+) {
+  const { meta, path, otherPath, enPath, noindex, kind = "home", graph = [] } = where;
+  const c = card(t.lang, kind);
   return `<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(meta.title)}</title>
 <meta name="description" content="${esc(meta.description)}">${noindex ? `\n<meta name="robots" content="noindex">` : ""}
 <link rel="canonical" href="${absolute(path)}">
-<link rel="alternate" hreflang="${t.lang}" href="${absolute(path)}">
-<link rel="alternate" hreflang="${other.lang}" href="${absolute(otherPath)}">
-<link rel="alternate" hreflang="x-default" href="${absolute(enPath)}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="SShield">
 <meta property="og:title" content="${esc(meta.title)}">
 <meta property="og:description" content="${esc(meta.description)}">
 <meta property="og:url" content="${absolute(path)}">
-<meta property="og:locale" content="${t.lang == "ar" ? "ar_EG" : "en_US"}">
-<meta property="og:image" content="${absolute("/og.png")}">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="600">
-<meta property="og:image:alt" content="SShield">
+<meta property="og:locale" content="${OG_LOCALE[t.lang]}">
+<meta property="og:locale:alternate" content="${OG_LOCALE[other.lang]}">
+<meta property="og:image" content="${absolute(c.file)}">
+<meta property="og:image:type" content="${CARD.type}">
+<meta property="og:image:width" content="${CARD.width}">
+<meta property="og:image:height" content="${CARD.height}">
+<meta property="og:image:alt" content="${esc(c.alt)}">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(meta.title)}">
+<meta name="twitter:description" content="${esc(meta.description)}">
+<meta name="twitter:image" content="${absolute(c.file)}">
+<meta name="twitter:image:alt" content="${esc(c.alt)}">
+<link rel="alternate" hreflang="${t.lang}" href="${absolute(path)}">
+<link rel="alternate" hreflang="${other.lang}" href="${absolute(otherPath)}">
+<link rel="alternate" hreflang="x-default" href="${absolute(enPath)}">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#14171d" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="${INK}" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="/brand/sshield-icon.svg" type="image/svg+xml">
+${icons(t)}
 <link rel="preload" href="${t.lang == "ar" ? "/fonts/plex-arabic-600.woff2" : "/fonts/inter.woff2"}" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/styles.css">${jsonLd(graph)}
 <script src="/motion.js" defer></script>
 </head>`;
 }
@@ -475,7 +589,14 @@ const statePath = (t, state) => `${t.waitlist.path}${state}/`;
 export function waitlistPage(lang) {
   const t = content[lang];
   const other = content[lang == "en" ? "ar" : "en"];
-  const where = { meta: t.waitlist.meta, path: t.waitlist.path, otherPath: other.waitlist.path, enPath: content.en.waitlist.path };
+  const where = {
+    meta: t.waitlist.meta,
+    path: t.waitlist.path,
+    otherPath: other.waitlist.path,
+    enPath: content.en.waitlist.path,
+    kind: "waitlist",
+    graph: [organization(), website(t), ...innerPage(t, t.waitlist.path, t.waitlist.meta.title)],
+  };
   return `<!doctype html>
 <html lang="${t.lang}" dir="${t.dir}">
 ${head(t, other, where)}
@@ -503,6 +624,7 @@ export function statePage(lang, state) {
     path: statePath(t, state),
     otherPath: statePath(other, state),
     enPath: statePath(content.en, state),
+    kind: "waitlist",
     noindex: true,
   };
   const text = esc(s[state].text).split("{email}").join(`<a href="${LINKS.email}">${EMAIL}</a>`);
@@ -549,7 +671,7 @@ export function notFound() {
 <title>${esc(content.ar.notFound.title)} | ${esc(content.en.notFound.title)}</title>
 <meta name="robots" content="noindex">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="/brand/sshield-icon.svg" type="image/svg+xml">
+${icons(content.en)}
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -562,6 +684,57 @@ export function notFound() {
 </html>
 `;
 }
+
+// The web app manifest of a language: its name, words and direction, and the
+// icons from site/cards.mjs on SShield's ink.
+export function manifest(lang) {
+  const t = content[lang];
+  const i = ICON_FILES;
+  const png = ({ file, size }, purpose = "any") => ({ src: file, sizes: `${size}x${size}`, type: "image/png", purpose });
+  return `${JSON.stringify(
+    {
+      id: t.path,
+      name: "SShield",
+      short_name: "SShield",
+      description: t.meta.description,
+      lang: t.lang,
+      dir: t.dir,
+      start_url: t.path,
+      scope: "/",
+      display: "browser",
+      background_color: INK,
+      theme_color: INK,
+      icons: [png(i.icon192), png(i.icon512), png(i.maskable512, "maskable")],
+    },
+    null,
+    2
+  )}
+`;
+}
+
+// The pages search engines may list, each with its other language.
+const INDEXED = [
+  [content.en.path, content.ar.path],
+  [content.en.waitlist.path, content.ar.waitlist.path],
+];
+
+export function sitemap() {
+  const urls = INDEXED.flatMap(([en, ar]) => {
+    const links = [
+      `    <xhtml:link rel="alternate" hreflang="en" href="${absolute(en)}"/>`,
+      `    <xhtml:link rel="alternate" hreflang="ar" href="${absolute(ar)}"/>`,
+      `    <xhtml:link rel="alternate" hreflang="x-default" href="${absolute(en)}"/>`,
+    ].join("\n");
+    return [en, ar].map(path => `  <url>\n    <loc>${absolute(path)}</loc>\n${links}\n  </url>`);
+  });
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${urls.join("\n")}
+</urlset>
+`;
+}
+
+export const robots = () => `User-agent: *\nAllow: /\n\nSitemap: ${absolute("/sitemap.xml")}\n`;
 
 // stats: the figures from site/stats.mjs, or null to leave them out (the
 // tests build without the network).
@@ -586,6 +759,9 @@ export async function build(out = join(here, "dist"), { stats = null } = {}) {
     }
   }
   await writeFile(join(out, "404.html"), notFound());
+  for (const lang of ["en", "ar"]) await writeFile(join(out, manifestPath(content[lang])), manifest(lang));
+  await writeFile(join(out, "sitemap.xml"), sitemap());
+  await writeFile(join(out, "robots.txt"), robots());
   return out;
 }
 
