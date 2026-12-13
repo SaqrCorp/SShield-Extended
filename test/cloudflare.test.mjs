@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { checkAccount, crawlerHost, deploySubdomain, serverSubdomain, turnstileWidget } from "../tools/cloudflare.mjs";
-import { addAllowDomain, addAllowLine, rewrite } from "../tools/set-host.mjs";
+import { addAllowAfter, addAllowDomain, addAllowLine, rewrite } from "../tools/set-host.mjs";
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const ACCOUNT = "0123456789abcdef0123456789abcdef";
@@ -84,7 +84,7 @@ test("the Turnstile widget for the crawler's host is reused, else created for th
   assert.match((await turnstileWidget({ token: "t", account: ACCOUNT, host, fetchImpl: api({}).fetchImpl })).reason, /Turnstile, Edit/);
 });
 
-test("set-host moves only SShield's two Workers, and the allowlists keep both subdomains", () => {
+test("set-host moves only SShield's three Workers, and the allowlists keep both subdomains", () => {
   const text = "https://sadim-shield.sqr.workers.dev/ https://sadim-shield-crawler.sqr.workers.dev/report wasl.sqr.workers.dev sadimbrowser.sqr.workers.dev";
   assert.equal(
     rewrite(text, "sqr", "newsub"),
@@ -99,4 +99,10 @@ test("set-host moves only SShield's two Workers, and the allowlists keep both su
   assert.equal(addAllowLine(allow, "sqr", "newsub"), allow);
   const domains = JSON.parse(addAllowDomain(read("crawler/data/allowlist.json"), "sqr", "newsub")).domains;
   assert.equal(domains[domains.indexOf("sqr.workers.dev") + 1], "newsub.workers.dev");
+  // The page moves with the crawler, and its old host stays allowlisted beside the new one.
+  assert.equal(rewrite("https://secure.sshield.workers.dev/ insecure.sshield.workers.dev", "sshield", "newsub"), "https://secure.newsub.workers.dev/ insecure.sshield.workers.dev");
+  const page = addAllowAfter(read("allowlist.txt"), "secure.sshield.workers.dev", "secure.newsub.workers.dev");
+  assert.ok(page.includes("secure.sshield.workers.dev\nsecure.newsub.workers.dev\n"));
+  assert.equal(addAllowAfter(page, "secure.sshield.workers.dev", "secure.newsub.workers.dev"), page);
+  assert.equal(addAllowAfter(page, "secure.absent.workers.dev", "secure.other.workers.dev"), page);
 });

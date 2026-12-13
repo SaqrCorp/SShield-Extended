@@ -11,7 +11,9 @@ name: Deploy SShield crawler
 # signing key: the signing key stays in shield-publish.yml.
 #
 # The shared crawler files are joined into the Worker's browser script when it
-# is built, so a change to crawler/src or data redeploys it too.
+# is built, so a change to crawler/src or data redeploys it too. The Worker
+# reads its canonical address from server.json (lib/hosts.mjs), so a change to
+# either redeploys it.
 on:
   push:
     branches: [main]
@@ -19,6 +21,8 @@ on:
       - crawler-worker/**
       - crawler/src/**
       - crawler/data/**
+      - lib/hosts.mjs
+      - server.json
       - .github/workflows/shield-crawler-deploy.yml
   workflow_dispatch:
 

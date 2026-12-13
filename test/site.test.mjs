@@ -65,8 +65,9 @@ test("every icon in site/icons.mjs is drawn on a page", () => {
 test("the pages set their language and direction", () => {
   assert.match(pages.en, /<html lang="en" dir="ltr">/);
   assert.match(pages.ar, /<html lang="ar" dir="rtl">/);
-  assert.match(pages.en, /hreflang="ar" href="https:\/\/secure\.sshield\.workers\.dev\/ar\/"/);
-  assert.match(pages.ar, /hreflang="en" href="https:\/\/secure\.sshield\.workers\.dev\/"/);
+  // The page's public address comes from server.json (lib/hosts.mjs).
+  assert.ok(pages.en.includes(`hreflang="ar" href="${SITE}ar/"`));
+  assert.ok(pages.ar.includes(`hreflang="en" href="${SITE}"`));
 });
 
 test("one script, /motion.js, and styles, fonts and icons come from the page's own origin", () => {

@@ -3,22 +3,24 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// Move SShield's two Workers to another Cloudflare account's workers.dev
+// Move SShield's three Workers to another Cloudflare account's workers.dev
 // subdomain. Node 24, no packages.
 //
 //   node tools/set-host.mjs <subdomain>
 //
-// Rewrites sadim-shield.<old>.workers.dev and
-// sadim-shield-crawler.<old>.workers.dev to <subdomain> in every tracked file
-// (server.json, sources.json, the Worker configs, the feed tool, the tests and
-// the workflow comments), where <old> is each subdomain server.json's two
+// Rewrites sadim-shield.<old>.workers.dev, sadim-shield-crawler.<old>.workers.dev
+// and secure.<old>.workers.dev (the page) to <subdomain> in every tracked file
+// (server.json, sources.json, the Worker configs, the tests, the workflow
+// comments and the policies), where <old> is each subdomain server.json's two
 // hosts name now (server and reportURL may differ before the cutover).
 // The allowlists keep the old hosts and gain the new ones, so neither can ever
 // be listed, and lib/brands.mjs is made again from them. Documents that say
 // where the lists are live today (README.md, docs/)
 // are left for a person: clients keep reading the old host until they change.
-// So is the page in site/, which links the bundle that is live today, and this
-// tool's own test, whose fixtures name the first host on purpose.
+// The page in site/ reads its addresses from server.json (lib/hosts.mjs), and
+// this tool's own test names the first host on purpose. A move between
+// accounts is not the move to Saqr Tech's own domain: that is server.json's
+// canonical block (docs/LAUNCH-RUNBOOK.md).
 
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -27,7 +29,7 @@ import { deploySubdomain, serverSubdomain } from "./cloudflare.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const SKIP = [/^README\.md$/, /^docs\//, /^allowlist\.txt$/, /^crawler\/data\/allowlist\.json$/, /^lib\/brands\.mjs$/, /^site\//, /^test\/cloudflare\.test\.mjs$/];
-const WORKERS = ["sadim-shield", "sadim-shield-crawler"];
+const WORKERS = ["sadim-shield", "sadim-shield-crawler", "secure"];
 
 /** Rewrites the served hosts in one file's text. */
 export function rewrite(text, from, to) {
@@ -45,6 +47,15 @@ export function addAllowLine(text, from, to) {
   const at = lines.indexOf(`sadim-shield.${from}.workers.dev`);
   if (at < 0) throw new Error(`allowlist.txt has no line sadim-shield.${from}.workers.dev to add ${host} after.`);
   lines.splice(at + 1, 0, host);
+  return lines.join("\n");
+}
+
+/** Adds `newHost` after `oldHost` in allowlist.txt, once; nothing when `oldHost` is not there. */
+export function addAllowAfter(text, oldHost, newHost) {
+  const lines = text.split("\n");
+  const at = lines.indexOf(oldHost);
+  if (at < 0 || lines.includes(newHost)) return text;
+  lines.splice(at + 1, 0, newHost);
   return lines.join("\n");
 }
 
@@ -88,7 +99,8 @@ function main([to]) {
   }
   const allowJson = `${root}crawler/data/allowlist.json`;
   for (const from of froms) {
-    writeFileSync(`${root}allowlist.txt`, addAllowLine(readFileSync(`${root}allowlist.txt`, "utf8"), from, to));
+    const allow = addAllowLine(readFileSync(`${root}allowlist.txt`, "utf8"), from, to);
+    writeFileSync(`${root}allowlist.txt`, addAllowAfter(allow, `secure.${from}.workers.dev`, `secure.${to}.workers.dev`));
     writeFileSync(allowJson, addAllowDomain(readFileSync(allowJson, "utf8"), from, to));
   }
   execFileSync(process.execPath, ["tools/brands.mjs"], { cwd: root, stdio: "inherit" });
