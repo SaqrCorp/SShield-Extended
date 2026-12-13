@@ -30,10 +30,13 @@ import { fileURLToPath } from "node:url";
 import { CT } from "../../crawler/src/config.mjs";
 import { candidatesFromNames, fetchJson, pickLogs, scanLog, selectLogs } from "../../crawler/src/ct.mjs";
 import { fetchText, newEntries, parseFeed } from "../../crawler/src/feeds.mjs";
+import { CRAWLER_WORKER } from "../../lib/hosts.mjs";
 import { QUEUE } from "../src/limits.mjs";
 
 const LOG_LIST = "https://www.gstatic.com/ct/log_list/v3/log_list.json";
-const DEFAULT_URL = "https://sadim-shield-crawler.sshield.workers.dev";
+// The crawler Worker's deploy address, from server.json's reportURL: its token
+// endpoints answer there whatever its public address is.
+const DEFAULT_URL = CRAWLER_WORKER;
 const CT_PER_RUN = 60;
 // A feed of what is new today is visited in full (it is short); a feed of every active host is only a cross-check.
 const NEW_PER_RUN = 40;

@@ -1,7 +1,7 @@
 name: Deploy the SShield page
 
 # Builds site/ (node site/build.mjs, no packages) and deploys it as the Worker
-# `secure` (site/wrangler.toml), https://secure.sshield.workers.dev/, on the
+# `secure` (site/wrangler.toml), at server.json's site, on the
 # Cloudflare account in CLOUDFLARE_ACCOUNT_ID (a variable or a secret):
 # static assets, and one small script for the waitlist (site/worker/).
 # tools/cloudflare.mjs check stops the deploy when that account's workers.dev
@@ -23,6 +23,7 @@ on:
       - "waitlist/**"
       - "brand/**"
       - "server.json"
+      - "lib/hosts.mjs"
       - "tools/cloudflare.mjs"
       - ".github/workflows/shield-site-deploy.yml"
   workflow_dispatch:

@@ -1,0 +1,137 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+// server.json is the one place for Saqr Tech's public addresses, contact and
+// operator (lib/hosts.mjs, docs/LAUNCH-RUNBOOK.md): code reads them from there,
+// a canonical address moves pages with a 301 and never lists or endpoints,
+// each canonical address has its route on its Worker while the old host stays
+// on, Saqr Tech's own hosts are never blocked whole, and no file claims a
+// registered company.
+
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { CONTACT, CRAWLER_WORKER, LIST_SERVER, LIVE_MANIFEST, OPERATOR, REPORT_URL, SETTINGS, SITE, canonicalOrigin, canonicalRedirect, linkOrigin, publicAddresses } from "../lib/hosts.mjs";
+import { allowlisted, parseAllowlist } from "../tools/dangerous.mjs";
+
+const read = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+const tracked = () => execFileSync("git", ["ls-files"], { cwd: fileURLToPath(new URL("../", import.meta.url)), encoding: "utf8" }).split("\n").filter(Boolean);
+
+// The Worker config that serves each canonical address.
+const CONFIGS = { site: "site/wrangler.toml", server: "wrangler.toml", reportURL: "crawler-worker/wrangler.toml" };
+const TODAY = { ...SETTINGS, canonical: { site: "", server: "", reportURL: "" } };
+const DOMAIN = {
+  ...SETTINGS,
+  canonical: { site: "https://sshield.saqr.example/", server: "https://shield.saqr.example/", reportURL: "https://shield-report.saqr.example/report?site=" },
+};
+const hostOf = address => new URL(address).hostname;
+
+test("server.json holds the addresses, the contact and the operator in both languages", () => {
+  for (const key of ["server", "site", "wasl", "company", "nour"]) {
+    assert.match(SETTINGS[key], /^https:\/\/[a-z0-9.-]+\/$/, key);
+  }
+  assert.match(SETTINGS.reportURL, /^https:\/\/[a-z0-9.-]+\/report\?site=$/);
+  assert.match(CONTACT, /^[^\s@]+@[a-z0-9.-]+\.[a-z]{2,}$/);
+  assert.ok(OPERATOR.en.trim() && OPERATOR.ar.trim());
+  assert.match(OPERATOR.ar, /[\u0600-\u06ff]/, "the Arabic operator name is written in Arabic");
+  assert.deepEqual(Object.keys(SETTINGS.canonical).sort(), ["reportURL", "server", "site"]);
+  for (const [kind, address] of Object.entries(SETTINGS.canonical)) {
+    if (!address) continue;
+    assert.doesNotMatch(hostOf(address), /\.workers\.dev$/, `canonical.${kind} is Saqr Tech's own domain`);
+    if (kind == "reportURL") assert.match(address, /^https:\/\/[a-z0-9.-]+\/report\?site=$/, kind);
+    else assert.match(address, /^https:\/\/[a-z0-9.-]+\/$/, kind);
+  }
+});
+
+test("the public addresses are the workers.dev ones until a canonical one is set", () => {
+  assert.deepEqual({ ...publicAddresses(TODAY) }, { site: SETTINGS.site, server: SETTINGS.server, reportURL: SETTINGS.reportURL });
+  assert.deepEqual({ ...publicAddresses(DOMAIN) }, DOMAIN.canonical);
+  assert.deepEqual({ ...publicAddresses() }, { site: SITE, server: LIST_SERVER, reportURL: REPORT_URL });
+  assert.equal(LIVE_MANIFEST, `${LIST_SERVER}manifest.json`);
+  // The crawler's token endpoints are always called at its deploy host, by the feed job and the publish job.
+  assert.equal(CRAWLER_WORKER, new URL(SETTINGS.reportURL).origin);
+  assert.match(CRAWLER_WORKER, /\.workers\.dev$/);
+  const verdicts = JSON.parse(read("sources.json")).lists.find(list => list.id == "crawler-dangerous");
+  assert.equal(new URL(verdicts.url).origin, CRAWLER_WORKER, "sources.json reads the verdicts at server.json's reportURL host");
+  assert.equal(canonicalOrigin("site", TODAY), "");
+  assert.equal(canonicalOrigin("site", DOMAIN), "https://sshield.saqr.example");
+  assert.equal(linkOrigin("https://secure.one.workers.dev/waitlist/api/pending", "site", TODAY), "https://secure.one.workers.dev");
+  assert.equal(linkOrigin("https://secure.one.workers.dev/waitlist/api/pending", "site", DOMAIN), "https://sshield.saqr.example");
+});
+
+test("a page moves with a 301 only once its canonical host is set; posts and kept paths never move", () => {
+  const old = "https://secure.one.workers.dev";
+  const get = (url, method = "GET") => new Request(url, { method });
+  assert.equal(canonicalRedirect(get(`${old}/ar/`), "site", { settings: TODAY }), null);
+  const moved = canonicalRedirect(get(`${old}/ar/waitlist/?x=1`), "site", { settings: DOMAIN });
+  assert.equal(moved.status, 301);
+  assert.equal(moved.headers.get("location"), "https://sshield.saqr.example/ar/waitlist/?x=1");
+  assert.equal(canonicalRedirect(get(`${old}/`, "HEAD"), "site", { settings: DOMAIN }).status, 301);
+  assert.equal(canonicalRedirect(get(`${old}/waitlist/join`, "POST"), "site", { settings: DOMAIN }), null);
+  assert.equal(canonicalRedirect(get(`${old}/waitlist/api/pending`), "site", { settings: DOMAIN, keep: ["/waitlist/api/"] }), null);
+  assert.equal(canonicalRedirect(get("https://sshield.saqr.example/ar/"), "site", { settings: DOMAIN }), null);
+  const report = canonicalRedirect(get("https://sadim-shield-crawler.one.workers.dev/report?site=a.example"), "reportURL", { settings: DOMAIN });
+  assert.equal(report.headers.get("location"), "https://shield-report.saqr.example/report?site=a.example");
+  // The list Worker has no script, so the lists can never be redirected.
+  assert.doesNotMatch(read("wrangler.toml"), /^\s*main\s*=/m);
+});
+
+test("each canonical address has its route on its Worker, and the old workers.dev host stays on", () => {
+  for (const [kind, file] of Object.entries(CONFIGS)) {
+    const config = read(file);
+    assert.match(config, /^workers_dev = true$/m, `${file} keeps the old host answering`);
+    const address = SETTINGS.canonical[kind];
+    // A route may come first, so the new host answers before anything sends people to it.
+    if (!address) continue;
+    assert.ok(config.includes(`pattern = "${hostOf(address)}"`), `${file} routes ${hostOf(address)}`);
+    assert.match(config, /custom_domain = true/, file);
+  }
+  // The page's script must see page views to send the old host's to the new one.
+  const site = read(CONFIGS.site);
+  if (SETTINGS.canonical.site) assert.match(site, /^run_worker_first = true$/m);
+  else assert.match(site, /^run_worker_first = \[/m);
+});
+
+test("Saqr Tech's own hosts are never blocked whole, nor crawled", () => {
+  const allow = parseAllowlist(read("allowlist.txt"));
+  const crawlerNever = JSON.parse(read("crawler/data/allowlist.json")).domains;
+  const own = [SETTINGS.site, SETTINGS.server, SETTINGS.wasl, ...Object.values(SETTINGS.canonical).filter(Boolean)].map(hostOf);
+  for (const host of own) {
+    assert.ok(allowlisted(host, allow), `allowlist.txt keeps ${host}`);
+  }
+  for (const host of [...own, hostOf(SETTINGS.reportURL)]) {
+    assert.ok(
+      crawlerNever.some(domain => host == domain || host.endsWith(`.${domain}`)),
+      `crawler/data/allowlist.json keeps ${host}`,
+    );
+  }
+});
+
+test("code reads the addresses and the contact from server.json", () => {
+  const literals = [CONTACT, ...["server", "site", "wasl", "company", "nour", "reportURL"].map(key => hostOf(SETTINGS[key]))];
+  // lib/brands.mjs is made from the allowlists; tests use the hosts as sample data.
+  const code = tracked().filter(f => f.endsWith(".mjs") && !/(^|\/)test\//.test(f) && f != "lib/brands.mjs");
+  for (const file of code) {
+    const text = read(file);
+    for (const literal of literals) assert.ok(!text.includes(literal), `${file} writes ${literal}; read it from lib/hosts.mjs`);
+  }
+});
+
+test("no file claims a registered company: Saqr Tech is the trade name until the operator is set", () => {
+  const claims = [
+    /Software and Technology Development/i,
+    /لتطوير البرمجيات/,
+    /\b(LLC|Ltd|S\.A\.E)\b/,
+    /registered (company|in)\b|commercial regist/i,
+    /السجل التجاري|شركة مسجلة/,
+  ];
+  const binary = /\.(png|woff2|der\.b64)$/;
+  for (const file of tracked().filter(f => !binary.test(f) && f != "test/hosts.test.mjs")) {
+    const text = read(file);
+    for (const claim of claims) assert.doesNotMatch(text, claim, file);
+  }
+  assert.match(read("NOTICE"), /^Copyright 2026 Saqr Tech\.$/m);
+});

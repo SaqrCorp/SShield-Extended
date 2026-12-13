@@ -39,6 +39,7 @@
 // tries the network address is counted under a keyed hash whose key is made
 // each hour, and the key and the counts are deleted within two hours.
 
+import { linkOrigin, WASL } from "../../lib/hosts.mjs";
 import FEATURE_FILE from "../../waitlist/features.json" with { type: "json" };
 
 export const APP = FEATURE_FILE.app;
@@ -48,8 +49,8 @@ export const LOCALES = Object.freeze(["en", "ar"]);
 export const STATES = Object.freeze(["unconfirmed", "confirmed", "notified"]);
 
 // Wasl publishes its waitlist key here: the raw 32-byte Ed25519 public key in
-// base64url.
-export const WASL_KEY_URL = "https://wasl.sqr.workers.dev/.well-known/saqr-waitlist-key";
+// base64url. Wasl's address is server.json's wasl (lib/hosts.mjs).
+export const WASL_KEY_URL = new URL(".well-known/saqr-waitlist-key", WASL).href;
 export const SIGNATURE_HEADER = "x-saqr-waitlist";
 
 const MINUTE = 60_000;
@@ -472,7 +473,8 @@ export async function handleApi(request, env, { now = Date.now(), key = defaultK
   if (route == "GET /waitlist/api/pending") {
     const asked = Number.parseInt(url.searchParams.get("limit") ?? "", 10);
     const limit = Number.isFinite(asked) ? Math.min(Math.max(asked, 1), LIMITS.pendingMax) : LIMITS.pendingDefault;
-    return json({ app: APP, jobs: await pendingJobs(env.DB, url.origin, limit, features) });
+    // The emails' links name the page's canonical host once server.json has one.
+    return json({ app: APP, jobs: await pendingJobs(env.DB, linkOrigin(url, "site"), limit, features) });
   }
   if (route == "POST /waitlist/api/sent") {
     let ids;

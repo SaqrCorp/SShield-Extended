@@ -17,6 +17,8 @@ on:
       - sources.json
       - tools/emergency.mjs
       - lib/rules.mjs
+      - lib/hosts.mjs
+      - server.json
       - .github/workflows/shield-crawler-tests.yml
       - .github/workflows/shield-crawler-deploy.yml
       - .github/workflows/shield-crawler-feed.yml

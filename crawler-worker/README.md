@@ -49,6 +49,10 @@ flowchart LR
 
 Token endpoints compare `SHIELD_CRAWLER_TOKEN` in constant time. With no token set they answer 401.
 
+Once `server.json` names the form's address on Saqr Tech's own domain (`canonical.reportURL`), `GET /report` on any other
+host answers 301 there with the same `?site=`. Every other path answers on every host, with no redirect: installed
+browsers and the GitHub jobs call them at the workers.dev host (`docs/LAUNCH-RUNBOOK.md`).
+
 ### Reports
 
 - A report names a **bare host** (`example.com`). A scheme, path, query, fragment, user name, port or space is refused,

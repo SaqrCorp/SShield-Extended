@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// Builds the SShield page (https://secure.sshield.workers.dev/) into
+// Builds the SShield page (server.json's site, or canonical.site once set) into
 // site/dist/: index.html in English, ar/index.html in Arabic, the waitlist
 // for the planned paid terms at waitlist/ and ar/waitlist/ with its answers
 // (thanks, check, busy, confirmed, leaving, left, gone; site/worker/waitlist.mjs

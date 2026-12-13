@@ -475,7 +475,7 @@ repository on the Cloudflare account whose workers.dev subdomain is `sqr`. This 
    check `node tools/check-live.mjs`.
 4. Keep the browser repository publishing until a browser release reads the new host, then turn its
    `SHIELD_PUBLISH_ENABLED` and `SHIELD_CRAWLER_ENABLED` off. Never leave both off: the browser's release gate needs a
-   bundle issued in the last 7 days. A custom domain on the server would end host moves.
+   bundle issued in the last 7 days. A custom domain on the server would end host moves (`docs/LAUNCH-RUNBOOK.md`).
 
 Publishing from this repository failed at "Sign the manifest" on 2026-12-12 and 2026-12-13 because the secret did not
 decode as a PEM key; `tools/sign.mjs` now says what is wrong with a key without printing it.

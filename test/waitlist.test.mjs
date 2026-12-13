@@ -16,6 +16,7 @@ import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { statePage, waitlistPage, WAITLIST_STATES, page } from "../site/build.mjs";
 import { content } from "../site/content.mjs";
+import { SETTINGS, SITE } from "../lib/hosts.mjs";
 import worker from "../site/worker/index.mjs";
 import {
   APP,
@@ -42,7 +43,8 @@ const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const MIGRATIONS = ["0001_waitlist.sql", "0002_waitlist_automatic.sql"].map(f => read(`../site/migrations/${f}`));
 const NOW = Date.parse("2026-12-13T12:00:00Z");
 const DAY = 86_400_000;
-const ORIGIN = "https://secure.sshield.workers.dev";
+// The page's public origin (server.json through lib/hosts.mjs), where its pages answer without a redirect.
+const ORIGIN = new URL(SITE).origin;
 
 // A D1-shaped database over node:sqlite: run, first, all and batch.
 function makeDb({ migrations = MIGRATIONS } = {}) {
@@ -500,7 +502,9 @@ test("the Worker runs the waitlist's paths and the daily prune, and leaves the r
   assert.equal(waits.length, 1);
   await waits[0];
   const wrangler = read("../site/wrangler.toml");
-  assert.match(wrangler, /run_worker_first = \["\/waitlist\/join", "\/waitlist\/confirm", "\/waitlist\/leave", "\/waitlist\/api\/\*"\]/);
+  // Once the page has a canonical address the script sees every path, to send the old host's page views there.
+  if (SETTINGS.canonical.site) assert.match(wrangler, /^run_worker_first = true$/m);
+  else assert.match(wrangler, /run_worker_first = \["\/waitlist\/join", "\/waitlist\/confirm", "\/waitlist\/leave", "\/waitlist\/api\/\*"\]/);
   assert.match(wrangler, /\[triggers\]\ncrons = \["\d+ \d+ \* \* \*"\]/);
   assert.doesNotMatch(wrangler, /send_email|RESEND|WAITLIST_READ_TOKEN/);
   // The pages this script answers with carry the assets' policy.

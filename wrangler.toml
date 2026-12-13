@@ -7,6 +7,10 @@
 # 6 hours.
 name = "sadim-shield"
 compatibility_date = "2026-12-01"
+# Stays true after the move to Saqr Tech's own domain: installed clients read
+# the lists on this host, with no redirect. The domain's route for
+# server.json's canonical.server goes right after workers_dev then
+# (docs/LAUNCH-RUNBOOK.md).
 workers_dev = true
 
 # A request that matches a file is served without a Worker and is not counted

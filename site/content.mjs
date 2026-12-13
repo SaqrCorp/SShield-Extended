@@ -9,14 +9,15 @@
 // sources.json, server.json, lib/rules.mjs and crawler/data/brands.json;
 // update them together. {placeholders} are filled in by site/build.mjs.
 
-// The page's one origin. Every absolute address the pages, the sitemap,
-// robots.txt and the link previews write is built from it (site/build.mjs).
-export const SITE = "https://secure.sshield.workers.dev/";
+import { COMPANY, CONTACT, LIVE_MANIFEST, NOUR, OPERATOR, SITE, WASL } from "../lib/hosts.mjs";
+
+// The page's address, the contact address and the live bundle's manifest come
+// from server.json through lib/hosts.mjs (docs/LAUNCH-RUNBOOK.md): the
+// canonical address once Saqr Tech has its own domain, today's workers.dev
+// one until then.
+export { LIVE_MANIFEST, SITE };
 export const REPO = "https://github.com/SaqrCorp/SShield-Extended";
-export const EMAIL = "saqrcorp@gmail.com";
-// The bundle that is live today. Publishing moves to the host in server.json
-// once this repository signs the bundles (docs/SHIELD.md section 11).
-export const LIVE_MANIFEST = "https://sadim-shield.sqr.workers.dev/manifest.json";
+export const EMAIL = CONTACT;
 
 const file = path => `${REPO}/blob/main/${path}`;
 
@@ -351,9 +352,10 @@ export const content = {
     footer: {
       made: "SShield is an open source tool published by {company}.",
       family: "More from Saqr Tech",
-      company: { label: "Saqr Tech", href: "https://saqrtech.sqr.workers.dev/en/" },
-      wasl: { label: "Wasl, our assistant", href: "https://wasl.sqr.workers.dev/welcome" },
-      nour: { label: "Nour, our search", href: "https://search.nourengine.workers.dev/?hl=en" },
+      // The publisher is the operator in server.json: the trade name until the company is registered.
+      company: { label: OPERATOR.en, href: `${COMPANY}en/` },
+      wasl: { label: "Wasl, our assistant", href: `${WASL}welcome` },
+      nour: { label: "Nour, our search", href: `${NOUR}?hl=en` },
       project: "SShield",
       code: "Code",
       security: "Report a security problem",
@@ -654,9 +656,9 @@ export const content = {
     footer: {
       made: "SShield أداة مفتوحة المصدر تنشرها {company}.",
       family: "المزيد من صقر تك",
-      company: { label: "صقر تك", href: "https://saqrtech.sqr.workers.dev/ar/" },
-      wasl: { label: "وصل، مساعدنا", href: "https://wasl.sqr.workers.dev/welcome?lang=ar" },
-      nour: { label: "نور، محرّك بحثنا", href: "https://search.nourengine.workers.dev/?hl=ar" },
+      company: { label: OPERATOR.ar, href: `${COMPANY}ar/` },
+      wasl: { label: "وصل، مساعدنا", href: `${WASL}welcome?lang=ar` },
+      nour: { label: "نور، محرّك بحثنا", href: `${NOUR}?hl=ar` },
       project: "SShield",
       code: "الشيفرة",
       security: "الإبلاغ عن مشكلة أمنية",
