@@ -26,3 +26,7 @@ Research and measurements: `docs/research/2026-12-13-product-site-motion.md`.
 - Numbers in the pictures come from the repository (`standardLists()`, `PICTURES` in `site/content.mjs`); no
   benchmark is quoted until SadimBrowser's `docs/SHIELD.md` section 9.2 is repeated on an optimised build.
 - Budget: at most 180 KB transferred for each language's page.
+- Redesign, 2026-12-13 (`docs/research/2026-12-13-site-redesign.md`): a large left-aligned headline with the product
+  picture right under it, figures from the live signed manifest (`site/stats.mjs`, verified with `PINNED_KEYS`, left
+  out when it does not verify), a table of every list with its licence, hairline rows, one gold accent. The deploy
+  runs daily so the figures stay current. Never state a figure the signed bundle does not carry.

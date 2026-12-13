@@ -5,8 +5,11 @@ name: Deploy the SShield page
 # on the Cloudflare account in CLOUDFLARE_ACCOUNT_ID (a variable or a secret).
 # tools/cloudflare.mjs check stops the deploy when that account's workers.dev
 # subdomain is not the one server.json names. Without CLOUDFLARE_API_TOKEN in
-# the shield environment it builds and stops with a notice.
+# the shield environment it builds and stops with a notice. The page states the
+# live bundle's numbers (site/stats.mjs), so it is rebuilt once a day.
 on:
+  schedule:
+    - cron: "41 7 * * *"
   push:
     branches: [main]
     paths:
