@@ -64,7 +64,7 @@ Token endpoints compare `SHIELD_CRAWLER_TOKEN` in constant time. With no token s
 
 ## Set it up once
 
-`AGENTS.md` section 7 lists the steps. The secrets `CLOUDFLARE_API_TOKEN` and `SHIELD_CRAWLER_TOKEN` (random), the
+`docs/SHIELD.md` section 11 lists the steps. The secrets `CLOUDFLARE_API_TOKEN` and `SHIELD_CRAWLER_TOKEN` (random), the
 account ID `CLOUDFLARE_ACCOUNT_ID` (a secret or a variable) and the repository variable `SHIELD_CRAWLER_ENABLED`
 (`true`) are needed; repository secrets work, and a `shield` environment secret of the same name wins.
 `TURNSTILE_SECRET_KEY` and `SHIELD_TURNSTILE_SITE_KEY` are optional: without them "Deploy SShield crawler" finds or

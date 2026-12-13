@@ -1,19 +1,15 @@
 # SShield
 
-> Moved here from SaqrCorp/SadimBrowser on 2026-12-12. Paths are this repository's. Sections about the browser
-> (the classifier hook, the site panel, Settings, `sadim.shield.*` preferences, patches) describe the Sadim client,
-> whose code stays in SaqrCorp/SadimBrowser `components/sadimshield/`.
+SShield is a content blocker. It blocks ads, trackers and harmful sites before they load, hides what is left, and gets
+its lists as signed bundles that take effect with no app update and no restart. This file describes how it works: the
+engine, the lists and their licences, the bundle format and signing, publishing, measurements and the dangerous-site
+lists. Claims are labelled **verified** (run or read, with where), **reported** (someone else's number or statement,
+with its source) or **UNVERIFIED**.
 
-SShield is the content blocker built into Sadim: part of the browser, not an add-on. It blocks ads, trackers and
-harmful sites before they load, hides what is left, and gets its lists as signed bundles that take effect with no app
-update and no restart. This file is its design and its record: what is built, how it works, what was measured, and
-what is still open. Claims are labelled **verified** (run or read in this repository, with where), **reported**
-(someone else's number or statement, with its source) or **UNVERIFIED**.
-
-Status (2026-12-11): built on branch `iiGreenFOXYT/sadim-shield`, on top of the combined pull request #31. It builds and
-passes its end-to-end test on Linux x64 (verified, section 10). Windows is not compiled yet (UNVERIFIED). It ships no
-lists until the owner makes the signing key (section 11): with no pinned key, nothing verifies, so nothing is fetched
-and SShield says it has no lists yet.
+The first client is the Sadim browser. Sections about the browser (the classifier hook, the site panel, Settings, the
+`sadim.shield.*` preferences, patches, `SadimShield*.sys.mjs`, `scripts/check-protection.mjs`, `release.yml`) describe
+code in the browser's repository; every other path is in this repository. `lib/rules.mjs` here is the same module as
+the browser's `SadimShieldRules.sys.mjs`.
 
 ## 1. What it does
 
@@ -30,22 +26,14 @@ and SShield says it has no lists yet.
 | Site panel | Firefox's trust panel | One switch for the site, what was stopped by category, and the hosts |
 | Settings | Privacy and Security | On or off, Standard or Strict, "Warn me about dangerous sites", list status, "Check now", the sites where SShield is off |
 
-## 2. Decision
+## 2. Why it is built in
 
-The owner decided on 2026-12-11 to build SShield into Sadim as a browser feature (relayed by the parent session; the
-dated entry is in `.agents/memory/decisions-2026-12-11.md`). It replaces two earlier positions:
-
-- "The blocker stays a design" and "uBlock Origin is not bundled" (`docs/design/protection.md`, same day). SShield is not
-  uBlock Origin and bundles no add-on; it reuses the uAssets lists and resources as data (section 4.2).
-- The site panel's "Block more ads with an add-on" link (`privacy/chrome/sitePanel.js`), removed by this change.
-
-Why built in rather than an add-on: the request check runs inside Gecko's classifier on the same thread pool as
-Firefox's tracking protection, with no extension process round trip and no start-up wait for an add-on to load its
-filters (`docs/research/protection-benchmark.md` section 3 measured uBlock Origin holding the first page while it
-rebuilds its engine). The engine is the adblock crate Firefox ESR 153 already ships for its own content classifier, so
-SShield adds no third-party code to the build (section 4).
-
-Still decided by `docs/design/protection.md`: no shield icon in the address bar, no count badge, no time-saved figure.
+SShield is part of the browser, not an add-on. The request check runs inside Gecko's classifier on the same thread
+pool as Firefox's tracking protection, with no extension process round trip and no start-up wait for an add-on to load
+its filters. The engine is the adblock crate Firefox ESR 153 already ships for its own content classifier, so SShield
+adds no third-party code to the build (section 4). It is not uBlock Origin and bundles no add-on; it reuses the uAssets
+lists and resources as data (section 4.2). There is no shield icon in the address bar, no count badge and no
+time-saved figure.
 
 ## 3. Levels
 
@@ -72,12 +60,12 @@ in section 9 counts breakage per site.
 `license = "MPL-2.0"`). SShield links the same copy with the same features (`full-regex-handling`, `single-thread`), so
 `Cargo.lock` gains only SShield's own two crates.
 
-**Layout.** `components/sadimshield/` in this repository, copied to `browser/components/sadimshield/` in the engine
-tree by `scripts/apply.sh`:
+**Layout.** The engine is `engine/` in this repository (the browser's `components/sadimshield/rust/core`); the rest of
+the table is the browser's `components/sadimshield/`, copied to `browser/components/sadimshield/` in the Firefox tree:
 
 | Path | Role |
 | --- | --- |
-| `rust/core/` | `sadim_shield_core`: the engine set (bundle layer and emergency layer), the dangerous-site lookup (`src/danger.rs`, section 12), the list index, verdicts, cosmetic work. No XPCOM; 39 `cargo test` tests |
+| `engine/` | `sadim_shield_core`: the engine set (bundle layer and emergency layer), the dangerous-site lookup (`src/danger.rs`, section 12), the list index, verdicts, cosmetic work. No XPCOM |
 | `rust/ffi/` | C functions over the core for C++, headers by cbindgen; one lock per engine, because `single-thread` engines are not `Sync` |
 | `SadimShield.cpp`, `.h`, `nsISadimShield.idl`, `components.conf` | The service `@saqrtech/sadim-shield;1`: holds the engine in use, builds new ones off the main thread, and the classifier hook |
 | `SadimShield.sys.mjs` | Start-up, schedule, preferences, the per-site permission, counts for the panel |
@@ -129,7 +117,7 @@ own licence page (verified: the URLs in the file).
 | `phishing-links` | Phishing.Database links | dangerous | no | MIT |
 
 "Trusted" lists may use scriptlets marked as needing trust. Liste AR is on for every interface language, because
-Arabic pages are read in English interfaces too (`docs/design/protection.md` section 12).
+Arabic pages are read in English interfaces too.
 
 The harmful category is two lists, uAssets badware risks and uAssets resource abuse, plus emergency rules (section 4.3
 explains why the Online Malicious URL Blocklist is not one of them).
@@ -138,7 +126,7 @@ Phishing.Database's MIT notice ("Copyright (c) 2018-2025 Mitchell Krog, Nissar C
 Contributors" with the permission notice) is kept in `sources.json` (`notice`) and at the top of each cleaned
 list file Sadim downloads, as MIT asks (section 12.1).
 
-Left out until the owner settles them (section 11): Peter Lowe's list (its licence allows non-commercial use only
+Left out until their terms allow it (section 11): Peter Lowe's list (its licence allows non-commercial use only
 without permission), OpenPhish (needs permission), and Disconnect, whose list Firefox's own tracking protection
 already uses under its own terms. `tools/fetch.mjs` refuses any list whose address is on abuse.ch (and its
 subdomains), openphish.com (and its subdomains) or safebrowsing.googleapis.com (`REFUSED_HOSTS`, matched on the
@@ -170,7 +158,7 @@ and a source offer is a question for a lawyer (section 11).
 Checked: every `http`, `https`, `ws` and `wss` request, in normal and private windows, including the page itself.
 Each request is matched against the emergency layer first, then the bundle layer. A block in the emergency layer wins
 over every exception in the lists; an exception in the emergency layer undoes a block in the lists, so a false
-positive can be undone in minutes too (`rust/core/src/lib.rs`, `Shield::check`).
+positive can be undone in minutes too (`engine/src/lib.rs`, `Shield::check`).
 
 A subresource block goes through `ChannelClassifierUtils::MaybeBlockChannel` with `NS_ERROR_TRACKING_URI`, the path
 Firefox's tracking protection uses. So the tab's content blocking log and Firefox's web compatibility shims see it,
@@ -187,7 +175,7 @@ refuse a `data:` stand-in is UNVERIFIED.
 
 `$removeparam` rewrites the address and redirects to it. A rule with no type applies to pages, frames and
 `fetch`/XHR only, as uBlock Origin does (verified in the adblock source and by `removeparam_types` in
-`rust/core/src/tests.rs`); images and scripts keep their parameters. Only `http` and `https` results are accepted.
+`engine/src/tests.rs`); images and scripts keep their parameters. Only `http` and `https` results are accepted.
 
 ### 5.3 Page loads
 
@@ -211,7 +199,7 @@ Generic hiding rules follow the classes and ids the page uses, unless the page h
 Scriptlets run in the page's own world: `ChromeUtils.compileScript` once per script text per content process, then
 `executeInGlobal` on the page's window. Each layer's scriptlets are wrapped in their own scope with a
 `scriptletGlobals` object, which uAssets scriptlets expect from uBlock Origin's wrapper (verified:
-`each_layer_runs_its_scriptlets_in_its_own_scope` in `rust/core/src/tests.rs`, and `smoke.py` runs both a plain
+`each_layer_runs_its_scriptlets_in_its_own_scope` in `engine/src/tests.rs`, and `smoke.py` runs both a plain
 scriptlet and a function-style one with a `.fn` dependency).
 
 Scriptlets meant for uBlock Origin's isolated world are left out of the resources (`resources.mjs`); whether any list
@@ -302,11 +290,11 @@ Schedule: the first check runs when the browser is idle after start-up; then eve
 
 ### 6.2 Keys
 
-`PINNED_KEYS` in `SadimShieldRules.sys.mjs` lists the Ed25519 public keys Sadim accepts. It is empty until the owner
-makes the production key with `sign.mjs keygen` (section 11). The private half lives only in the `shield`
+`PINNED_KEYS` in `SadimShieldRules.sys.mjs` lists the Ed25519 public keys Sadim accepts. The production key, made
+with `sign.mjs keygen`, is pinned there and in `lib/rules.mjs`. The private half lives only in the `shield`
 environment of this repository (main only) as the secret `SADIM_SHIELD_SIGNING_KEY`, and only
 `shield-publish.yml` reads it: never a file in the repository, never another workflow, never the server that serves
-the bundles (`tests/security` checks the workflows).
+the bundles (the browser's `tests/security` checks the workflows).
 
 The **TEST key** is public on purpose: its private half is SHA-256 of a seed written in the source, so anyone can sign
 test bundles (`sign.mjs sign --test`). Sadim accepts it only when `sadim.shield.testKey` is true, and a build on the `release` update channel
@@ -357,9 +345,8 @@ from <date>", with "The last check failed" or "These lists are old" when so), "C
 off", which opens Firefox's permissions dialog filtered to `sadim-shield`. `openPreferences("privacy-sadimShield")`
 opens it.
 
-Screenshots, English and Arabic, are in the pull request (the repository keeps images out of git,
-`docs/GALLERY.md`). Arabic writes the name as the Latin «SShield» between Unicode isolates, with no translation (owner, 2026-12-11; the
-Arabic form is [CONFIRM] with the owner), and «التتبع» for tracking, and the layout mirrors right to left.
+Arabic writes the name as the Latin «SShield» between Unicode isolates, with no translation, and «التتبع» for
+tracking, and the layout mirrors right to left.
 
 No shield in the address bar, no count badge, no animation beyond Firefox's own panel opening, Saqr Icons only.
 
@@ -380,7 +367,7 @@ The website page that shows the feed is not in this repository, and which reposi
 
 ### 9.1 Engine alone
 
-`rust/core/examples/measure.rs`, release build, on this session's machine (8 vCPU AMD EPYC, Linux), with 9 lists
+`engine/examples/measure.rs`, release build, on this session's machine (8 vCPU AMD EPYC, Linux), with 9 lists
 (6.30 MB of rule text, the Standard lists without the resources) and the 242,945 requests of the request log that
 adblock-rust's own benchmarks use (reported provenance; not rechecked). Time per request includes parsing both
 addresses, which Gecko does not repeat, so it is an upper bound (verified, measured 2026-12-11; the JSON output is
@@ -407,7 +394,7 @@ Brave blog, 2019-06-26); the figures are not comparable beyond order of magnitud
 
 ### 9.2 Browsers on real sites
 
-Verified: one run of `tests/bench/protection_bench.py` (`tests/bench/PROTECTION.md`), 2026-12-11 14:35 to 15:12
+Verified: one run of the browser's `tests/bench/protection_bench.py`, 2026-12-11 14:35 to 15:12
 UTC, 2 rounds, 22 of the 50 sites in `tests/bench/sites.json` (12 international, 10 Arabic), no video. Five setups:
 
 - `shield`: a local Sadim build with this branch, SShield at Standard, fed a TEST-signed bundle the script serves.
@@ -453,66 +440,62 @@ Limits: one datacenter machine with a US address, Xvfb and no GPU; two rounds, s
 (the SShield-off median load moved from 0.86 to 3.36 s between rounds; SShield's from 0.78 to 0.79 s); 22 sites,
 not 50; one bundle (section 4's Standard lists at the time of the run). Repeat it on a CI build with PGO and LTO,
 on a laptop, before quoting any number in public. The raw `results.json`, `summary.md`, chart and screenshots are
-not committed (images stay out of git, `docs/GALLERY.md`).
+not committed.
 
 ## 10. Tests and checks
 
-| Check | Runs | Covers |
+| Check | Where | Covers |
 | --- | --- | --- |
-| `cargo test` in `rust/core` | CI (`shield-tests.yml`) and locally | 42 tests: blocking, exceptions, emergency precedence, page loads, stand-ins, `$removeparam` types, hiding, scriptlet scopes, list index, bad input, dangerous hosts and links, URL expressions (the vectors shared with the Node suite), the link hash, the switch, emergency dangerous sites and their exceptions |
-| `cargo fmt --check`, `rustfmt --check rust/ffi/src/lib.rs`, `cargo build --examples` | Same | Formatting, the measurement tools build (`examples/danger.rs`, section 12.4) |
-| `node --test test/*.test.mjs` | Same | 91 tests: envelopes and keys, every manifest and emergency check, limits, drop guard, canaries, rollout, notes, procedural selectors, the resources tool, the publish tool and the server's address, repository rules (prefs, strings in both languages, no competitor names in strings, no pinned key, the TEST key off in releases); dangerous sites (parsing, deduplication, allowlist and IP drops, link hashes equal to Rust's, signing and freshness, emergency entries, refused hosts); URL expressions and the cleaner's directory rule; the look-alike matcher and the brand data (`lookalike.test.mjs`: homoglyphs, punycode, embedded domains, typosquats, the quiet cases, the verified and unverified lists, the generated brand file in step with its generator); the release gate (`protection.test.mjs`: key set, key unset with a fresh list, stale, expired, empty, unsigned, altered, unreadable) |
-| `test/smoke.py` | Locally, against a built Sadim | End to end in a real build with a local web and a TEST-signed server: install with no restart, blocking, stand-ins, address cleaning, hiding, scriptlets, page loads, the panel, pause and "Keep off", bundle 2, emergency rules and their withdrawal, three refusals, the history, Settings, and the dangerous-site fixture `phish.test` (the page, a subresource with no page, "Continue anyway" for the session, the switch off) |
-| `scripts/check-patches.py` and the patch dry run | CI (`upstream-check.yml`) and locally | 0160 and 0163 apply on ESR 153.9.0 with the other patches |
-| `tests/bench/protection_bench.py --shield-bundle` | By hand | Section 9.2 |
+| `cargo fmt --check`, `cargo test --locked`, `cargo build --examples` in `engine/` | CI (`shield-tests.yml`) and locally | Blocking, exceptions, emergency precedence, page loads, stand-ins, `$removeparam` types, hiding, scriptlet scopes, bad input, dangerous hosts and links, URL expressions (the vectors in `test/vectors/`, shared with the Node suite), the link hash; the measurement tools build (`examples/danger.rs`, section 12.4) |
+| `node --test test/*.test.mjs` | Same | Envelopes and keys, every manifest and emergency check, limits, the drop guard, canaries, rollout, procedural selectors, the resources and publish tools, dangerous-site cleaning and link hashes equal to Rust's, refused hosts, the look-alike matcher and brand data, signing keys, the Cloudflare account check, the page and its waitlist |
+| `node tools/brands.mjs --check` | Same | `lib/brands.mjs` is in step with `crawler/data/brands.json` |
+| `npm test` in `crawler/` and `crawler-worker/` | CI (`shield-crawler-tests.yml`) | The crawler and its Worker (`docs/DETECTION.md` section 13) |
+| The browser's `tests/shield/smoke.py` | By hand, against a built Sadim | End to end with a local web and a TEST-signed server: install with no restart, blocking, stand-ins, address cleaning, hiding, scriptlets, the panel, emergency rules, refusals, Settings and the dangerous-site page |
 
-`smoke.py` needs a Linux build, geckodriver 0.37.1, Node 24, openssl and Xvfb; it does not run in CI yet, because CI
-does not build the browser on pull requests that only change SShield's tests.
+## 11. Publishing: setup and open items
 
-## 11. Open, for the owner
+### 11.1 Moving publishing to this repository
 
-1. **Publish SShield's list** (once, about 15 minutes, one command; it also makes the update signing keys):
-   1. Cloudflare, account `kimo`: My Profile, API Tokens, Create Token, template "Edit Cloudflare Workers". Add the
-      permissions Account, D1, Edit; Account, Browser Rendering, Edit; Account, Turnstile, Edit. Account Resources:
-      only `kimo`. Copy the token.
-   2. On this repository's GitHub page: Code, Codespaces, Create codespace on main. In its terminal:
+The signed lists are live at `server.json`'s `server`, published by a copy of these workflows in the Sadim browser's
+repository on the Cloudflare account whose workers.dev subdomain is `sqr`. This repository's other files name the
+`sshield` account. To publish from here (any Cloudflare account works):
 
-      ```sh
-      unset GITHUB_TOKEN && gh auth login -h github.com -s admin:org
-      scripts/setup-release.sh
-      ```
+1. Add these as repository secrets, or as secrets of the `shield` environment (an environment secret wins):
+   `CLOUDFLARE_API_TOKEN` (the "Edit Cloudflare Workers" template plus Account, D1, Edit; Account, Browser Rendering,
+   Edit; Account, Turnstile, Edit), `CLOUDFLARE_ACCOUNT_ID` (a secret or a variable), `SADIM_SHIELD_SIGNING_KEY` and
+   `SHIELD_CRAWLER_TOKEN` (`openssl rand -hex 32`). `SADIM_SHIELD_SIGNING_KEY` is the existing key file, whole, from
+   `-----BEGIN PRIVATE KEY-----` to `-----END PRIVATE KEY-----`, whose public half is in `PINNED_KEYS`; never a new key,
+   which clients would refuse until a browser release pins it. `TURNSTILE_SECRET_KEY` and
+   `SHIELD_TURNSTILE_SITE_KEY` are optional: without them the crawler deploy finds or creates the widget.
+2. Add the repository variables `SHIELD_CRAWLER_ENABLED=true` and `SHIELD_PUBLISH_ENABLED=true`. They must be
+   variables: a job's `if:` cannot read secrets.
+3. Run "Deploy SShield crawler" by hand. On an account whose subdomain is not that of `server.json`'s `reportURL`
+   (`sshield`), its first step fails and names the subdomain: run `node tools/set-host.mjs <subdomain>` (it also moves
+   `server`), merge, and run it again. Then run "Publish SShield bundle" and "Deploy the SShield page" by hand and
+   check `node tools/check-live.mjs`.
+4. Keep the browser repository publishing until a browser release reads the new host, then turn its
+   `SHIELD_PUBLISH_ENABLED` and `SHIELD_CRAWLER_ENABLED` off. Never leave both off: the browser's release gate needs a
+   bundle issued in the last 7 days. A custom domain on the server would end host moves.
 
-      Paste the token when it asks. The script creates the `shield` environment (main only) and the `release`
-      environment (you as reviewer), makes SShield's signing key and the update (MAR) keys, sets every secret and
-      variable (`SADIM_SHIELD_SIGNING_KEY`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, the Turnstile widget and
-      its secret, `SHIELD_CRAWLER_TOKEN`, `SHIELD_PUBLISH_ENABLED`, `SHIELD_CRAWLER_ENABLED`), deploys the crawler,
-      and opens one pull request that pins the public keys.
-   3. Merge that pull request, then Actions, Publish SShield bundle, Run workflow on `main`. It then runs every 6
-      hours. (Runs before the merge stop at "not signed by a pinned key": nothing is deployed.)
-   4. Download the `~/sadim-keys` folder from the Codespace (right-click, Download) to two encrypted places, then
-      delete the Codespace.
+Publishing from this repository failed at "Sign the manifest" on 2026-12-12 and 2026-12-13 because the secret did not
+decode as a PEM key; `tools/sign.mjs` now says what is wrong with a key without printing it.
 
-   Until then SShield ships no lists. Rotating the key: add the new key to `PINNED_KEYS` first, replace the secret,
-   and remove the old key after a bundle signed with the new one is live.
-2. **Server.** Built: the Worker `sadim-shield` (`wrangler.toml`), deployed by the workflow above. Open: a way
-   to publish emergency rules through the job, `updates.json` (section 8) and the resources file.
-3. **Lawyer review** of bundling GPL-3.0 and CC BY-SA lists and the GPL-3.0 uBlock Origin resources as data beside an
+Rotating the key: add the new public key to `PINNED_KEYS` and ship it in a browser release first, then replace the
+secret, and remove the old key after a bundle signed with the new one is live.
+
+### 11.2 Open
+
+1. **Server.** A way to publish emergency rules through the job, `updates.json` (section 8) and the resources file.
+2. **Legal review** of bundling GPL-3.0 and CC BY-SA lists and the GPL-3.0 uBlock Origin resources as data beside an
    MPL-2.0 browser.
-4. **Peter Lowe's list, OpenPhish and URLhaus**: ask for permission, or leave them out. URLhaus (abuse.ch) is out since
-   2026-12-11 (section 4.3); abuse.ch would have to grant commercial use before it returns.
-5. **Disconnect**: Firefox's tracking protection already uses it; adding it to SShield needs its licence for this use.
-6. **The website page** that shows the "SShield updates" feed: which repository.
-7. **Windows**: compile and run `smoke.py` there.
-8. Close the UNVERIFIED items above: CSP against `data:` stand-ins (5.2), origin attributes for containers (5.6),
-   the scriptlet timing gap (5.5), isolated-world scriptlets (5.5), and the tracking protection exception side effect
+3. **Peter Lowe's list, OpenPhish and URLhaus**: permission for commercial use, or they stay out (section 4.3).
+4. **Disconnect**: Firefox's tracking protection already uses it; adding it to SShield needs its licence for this use.
+5. **Windows**: compile the browser client and run the smoke test there.
+6. The UNVERIFIED items above: CSP against `data:` stand-ins (5.2), origin attributes for containers (5.6), the
+   scriptlet timing gap (5.5), isolated-world scriptlets (5.5), and the tracking protection exception side effect
    (5.1).
-9. **Dangerous sites** (section 12). Decided conservatively until a person changes it: the dangerous lists ship as
-   the compact hashed files of section 12.2 and travel the existing signed update path, rebuilt every 6 hours;
-   the package carries no seed list, so a new profile is protected after its first update; the report form is the
-   crawler Worker's page (`crawler-worker`, no account, a Turnstile check, host only), with the GitHub issue
-   form kept as a second way. Open: a smaller 12-digit link hash, diffs instead of whole files, a native reading of
-   the Arabic words of the warning page,
-   and the Tor window on a build.
+7. **Dangerous sites** (section 12): a smaller 12-digit link hash, diffs instead of whole files, and a native reading
+   of the Arabic words of the warning page.
 
 ## 12. Dangerous sites
 
@@ -560,7 +543,7 @@ The server job cleans the two files with `tools/dangerous.mjs` before they enter
   allowlisted host the root and a top-level directory (`a.example/view/`), because the browser matches a listed
   directory for everything under it (12.3; the reason is still counted as `allowlistedRoot`), duplicates. Each kept
   link is written as `=` and the first 16 hex digits of SHA-256 of its key, so the list carries no address and is a
-  third the size. `rust/core/src/danger.rs` makes the same key and hash from the page being opened (`787dfc968ff5bde6`
+  third the size. `engine/src/danger.rs` makes the same key and hash from the page being opened (`787dfc968ff5bde6`
   for `a.example/x` in both test suites). The key's format did not change; the port and the repeated slashes are the
   only differences from the first version, which no list has shipped with.
 - **Allowlist**: `allowlist.txt`, kept by hand. A plain host (google.com, microsoft.com and other large sites)
@@ -643,8 +626,7 @@ and a shorter link hash are open (section 11).
 list is live (SShield and its warning on in `settings/prefs.js`; the bundle on SShield's server signed by a key in
 `PINNED_KEYS`, issued in the last 7 days, not expired, with a dangerous list with entries whose file matches its
 hash), or when Google Safe Browsing is built in (`SADIM_SAFEBROWSING_KEY` set and `mozconfigs/common` passing the key
-file). Otherwise it prints every reason and fails. Today neither holds: no key is pinned and no bundle is published,
-so no release can start until section 11, item 1, is done. Tests: `test/protection.test.mjs`.
+file). Otherwise it prints every reason and fails. Its tests are in the browser's repository.
 
 ### 12.6 Limits
 
