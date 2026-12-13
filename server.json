@@ -1,6 +1,6 @@
 {
-  "comment": "Where SShield's signed bundles are served and how often a client checks. Every client (the Sadim browser first) reads its defaults from here; tools/previous.mjs and the tests do too. docs/SHIELD.md section 6.",
-  "server": "https://sadim-shield.sshield.workers.dev/",
+  "comment": "Where SShield's signed bundles are served and how often a client checks. Every client (the Sadim browser first) reads its defaults from here; tools/previous.mjs and the tests do too. docs/SHIELD.md section 6. server is where the signed bundle is live (published from SaqrCorp/SadimBrowser until the cutover in AGENTS.md section 7); reportURL is the crawler Worker this repository deploys, whose subdomain names the account the crawler and the page deploy to.",
+  "server": "https://sadim-shield.sqr.workers.dev/",
   "checkHours": 6,
   "emergencyMinutes": 30,
   "reportURL": "https://sadim-shield-crawler.sshield.workers.dev/report?site="

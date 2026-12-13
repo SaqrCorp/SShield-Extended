@@ -10,8 +10,9 @@ may be used. It does not limit what the code licence allows you to do with the c
 
 - Saying, in plain words, that your product uses, includes or is built on SShield.
 - Linking to this repository or to Saqr Tech's SShield page, https://secure.sshield.workers.dev/.
-- Showing the "Secured by SShield" badge, unchanged, when your product uses Saqr Tech's hosted SShield lists or
-  services under their free terms. The free terms require it (`COMMERCIAL.md`).
+- Showing the "Secured by SShield" badge, unchanged, when your product uses Saqr Tech's hosted SShield services under
+  their free terms. The free terms require it (`COMMERCIAL.md`); it is never a condition on the third-party lists a
+  bundle carries, which stay under their own licences.
 - Naming SShield in articles, research, tests and comparisons, as long as you are accurate.
 
 ## Not allowed without a written agreement

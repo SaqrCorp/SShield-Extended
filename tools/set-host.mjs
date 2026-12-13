@@ -11,7 +11,8 @@
 // Rewrites sadim-shield.<old>.workers.dev and
 // sadim-shield-crawler.<old>.workers.dev to <subdomain> in every tracked file
 // (server.json, sources.json, the Worker configs, the feed tool, the tests and
-// the workflow comments), where <old> is the subdomain server.json names now.
+// the workflow comments), where <old> is each subdomain server.json's two
+// hosts name now (server and reportURL may differ before the cutover).
 // The allowlists keep the old hosts and gain the new ones, so neither can ever
 // be listed, and lib/brands.mjs is made again from them. Documents that say
 // where the lists are live today (README.md, AGENTS.md, CHANGELOG.md, docs/)
@@ -22,7 +23,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { serverSubdomain } from "./cloudflare.mjs";
+import { deploySubdomain, serverSubdomain } from "./cloudflare.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const SKIP = [/^README\.md$/, /^AGENTS\.md$/, /^CHANGELOG\.md$/, /^docs\//, /^allowlist\.txt$/, /^crawler\/data\/allowlist\.json$/, /^lib\/brands\.mjs$/, /^site\//, /^test\/cloudflare\.test\.mjs$/];
@@ -63,8 +64,8 @@ function main([to]) {
     console.error("usage: node tools/set-host.mjs <workers.dev subdomain>");
     return 2;
   }
-  const from = serverSubdomain();
-  if (from === to) {
+  const froms = [...new Set([serverSubdomain(), deploySubdomain()])].filter(from => from !== to);
+  if (froms.length === 0) {
     console.log(`server.json already names ${to}.workers.dev.`);
     return 0;
   }
@@ -78,18 +79,21 @@ function main([to]) {
     } catch {
       continue;
     }
-    const next = rewrite(text, from, to);
+    const next = froms.reduce((acc, from) => rewrite(acc, from, to), text);
     if (next !== text) {
       writeFileSync(`${root}${file}`, next);
       console.log(`rewrote ${file}`);
       changed++;
     }
   }
-  writeFileSync(`${root}allowlist.txt`, addAllowLine(readFileSync(`${root}allowlist.txt`, "utf8"), from, to));
   const allowJson = `${root}crawler/data/allowlist.json`;
-  writeFileSync(allowJson, addAllowDomain(readFileSync(allowJson, "utf8"), from, to));
+  for (const from of froms) {
+    writeFileSync(`${root}allowlist.txt`, addAllowLine(readFileSync(`${root}allowlist.txt`, "utf8"), from, to));
+    writeFileSync(allowJson, addAllowDomain(readFileSync(allowJson, "utf8"), from, to));
+  }
   execFileSync(process.execPath, ["tools/brands.mjs"], { cwd: root, stdio: "inherit" });
-  console.log(`${changed} files now name ${to}.workers.dev; the allowlists keep ${from}.workers.dev beside it.`);
+  const kept = froms.map(from => `${from}.workers.dev`).join(" and ");
+  console.log(`${changed} files now name ${to}.workers.dev; the allowlists keep ${kept} beside it.`);
   return 0;
 }
 

@@ -24,9 +24,9 @@ const KEYS = [TEST_PUBLIC_KEY];
 const NOW = Date.parse("2026-12-11T12:00:00Z");
 const ALLOW = { whole: new Set(), shared: new Set(), above: new Set() };
 
-test("the server every client reads is the shield Worker", () => {
+test("the server every client reads is the shield Worker, at the host where the signed bundle is live", () => {
   const { server } = JSON.parse(read("server.json"));
-  assert.equal(server, "https://sadim-shield.sshield.workers.dev/");
+  assert.equal(server, "https://sadim-shield.sqr.workers.dev/");
   const config = read("wrangler.toml");
   assert.match(config, /^name = "sadim-shield"$/m);
   assert.match(config, /^workers_dev = true$/m);

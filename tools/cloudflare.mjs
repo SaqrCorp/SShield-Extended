@@ -6,7 +6,7 @@
 // Check the Cloudflare account the deploy workflows use, before anything is
 // deployed. Node 24, no packages.
 //
-//   node tools/cloudflare.mjs check
+//   node tools/cloudflare.mjs check [bundle]
 //   node tools/cloudflare.mjs turnstile <file>
 //
 // Both read CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID from the
@@ -14,9 +14,12 @@
 // the account ID).
 //
 // `check` fails when either is missing, when the token cannot reach the
-// account, or when the account's workers.dev subdomain is not the one the hosts
-// in server.json name: a deploy there would serve SShield at an address no
-// client reads. It then says which command makes them match
+// account, or when the account's workers.dev subdomain is not the one the
+// deployed Worker is read at: a deploy there would serve SShield at an address
+// no client reads. `check` (the crawler and the page) compares it with the
+// subdomain of server.json's reportURL, the crawler Worker; `check bundle`
+// (the publish workflow) with the subdomain of server.json's server, where
+// clients read the signed bundle. It then says which command makes them match
 // (`node tools/set-host.mjs <subdomain>`).
 //
 // `turnstile` finds the Turnstile widget for the crawler Worker's host, or
@@ -30,16 +33,27 @@ import { fileURLToPath } from "node:url";
 const API = "https://api.cloudflare.com/client/v4";
 const root = new URL("../", import.meta.url);
 
-/** The workers.dev subdomain both served hosts in server.json share. */
-export function serverSubdomain(server = JSON.parse(readFileSync(new URL("server.json", root), "utf8"))) {
-  const subs = new Set();
-  for (const address of [server.server, server.reportURL]) {
-    const match = /^([a-z0-9-]+)\.([a-z0-9-]+)\.workers\.dev$/.exec(new URL(address).hostname);
-    if (!match) throw new Error(`${address} in server.json is not a workers.dev address.`);
-    subs.add(match[2]);
-  }
-  if (subs.size !== 1) throw new Error("server.json's server and reportURL name different workers.dev subdomains.");
-  return [...subs][0];
+function subdomainOf(address, field) {
+  const match = /^([a-z0-9-]+)\.([a-z0-9-]+)\.workers\.dev$/.exec(new URL(address).hostname);
+  if (!match) throw new Error(`${address} (${field} in server.json) is not a workers.dev address.`);
+  return match[2];
+}
+
+const readServer = () => JSON.parse(readFileSync(new URL("server.json", root), "utf8"));
+
+/** The workers.dev subdomain of server.json's server: where clients read the signed bundle. */
+export function serverSubdomain(server = readServer()) {
+  return subdomainOf(server.server, "server");
+}
+
+/**
+ * The workers.dev subdomain of server.json's reportURL: the crawler Worker,
+ * and so the account this repository's crawler and page deploy to. It differs
+ * from serverSubdomain while the bundle is still published from
+ * SaqrCorp/SadimBrowser on another account (AGENTS.md section 7).
+ */
+export function deploySubdomain(server = readServer()) {
+  return subdomainOf(server.reportURL, "reportURL");
 }
 
 /** The crawler Worker's host, from server.json's reportURL. */
@@ -63,7 +77,7 @@ async function call(fetchImpl, token, method, path, body) {
 }
 
 /** Returns `{ ok, subdomain?, reason? }`. */
-export async function checkAccount({ token, account, expected, fetchImpl = fetch }) {
+export async function checkAccount({ token, account, expected, bundle = false, fetchImpl = fetch }) {
   if (!token) return { ok: false, reason: "CLOUDFLARE_API_TOKEN is empty. Add it as a repository secret (or a secret of the shield environment)." };
   if (!account) {
     return { ok: false, reason: "CLOUDFLARE_ACCOUNT_ID is empty. Add it as a repository variable or secret (or one of the shield environment)." };
@@ -79,6 +93,16 @@ export async function checkAccount({ token, account, expected, fetchImpl = fetch
     return {
       ok: false,
       reason: `The account's workers.dev subdomain could not be read (HTTP ${sub.status}). Open Workers & Pages once in the dashboard to pick one, and give the token Workers Scripts, Edit.`,
+    };
+  }
+  if (subdomain !== expected && bundle) {
+    return {
+      ok: false,
+      subdomain,
+      reason:
+        `This account's workers.dev subdomain is "${subdomain}", but server.json's server, where clients read the bundle, names "${expected}". ` +
+        "Publishing here would put the lists where no client reads them, so nothing was deployed. Until the cutover in AGENTS.md section 7 " +
+        `the lists are published from SaqrCorp/SadimBrowser; at the cutover run node tools/set-host.mjs ${subdomain} and merge it.`,
     };
   }
   if (subdomain !== expected) {
@@ -108,13 +132,14 @@ export async function turnstileWidget({ token, account, host, fetchImpl = fetch 
 async function main(args) {
   const token = process.env.CLOUDFLARE_API_TOKEN ?? "";
   const account = process.env.CLOUDFLARE_ACCOUNT_ID ?? "";
-  if (args[0] === "check") {
-    const got = await checkAccount({ token, account, expected: serverSubdomain() });
+  if (args[0] === "check" && (args[1] === undefined || args[1] === "bundle")) {
+    const bundle = args[1] === "bundle";
+    const got = await checkAccount({ token, account, expected: bundle ? serverSubdomain() : deploySubdomain(), bundle });
     if (!got.ok) {
       console.log(`::error title=Cloudflare account::${got.reason}`);
       return 1;
     }
-    console.log(`Cloudflare account reachable; workers.dev subdomain ${got.subdomain} matches server.json.`);
+    console.log(`Cloudflare account reachable; workers.dev subdomain ${got.subdomain} matches server.json's ${bundle ? "server" : "reportURL"}.`);
     return 0;
   }
   if (args[0] === "turnstile" && args[1]) {
@@ -129,7 +154,7 @@ async function main(args) {
     console.log(`Turnstile widget for ${host} ${got.created ? "created" : "found"}.`);
     return 0;
   }
-  console.error("usage: node tools/cloudflare.mjs check | turnstile <file>");
+  console.error("usage: node tools/cloudflare.mjs check [bundle] | turnstile <file>");
   return 2;
 }
 

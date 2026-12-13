@@ -5,7 +5,7 @@ name: Deploy the SShield page
 # Cloudflare account in CLOUDFLARE_ACCOUNT_ID (a variable or a secret):
 # static assets, and one small script for the waitlist (site/worker/).
 # tools/cloudflare.mjs check stops the deploy when that account's workers.dev
-# subdomain is not the one server.json names. It creates the waitlist's D1
+# subdomain is not the one server.json's reportURL names. It creates the waitlist's D1
 # database sshield-waitlist if it is missing, applies site/migrations and
 # deploys, with the waitlist's daily Cron Trigger. The waitlist needs no
 # secret: Wasl signs its API requests. A push that changes

@@ -2,12 +2,13 @@ name: Publish SShield bundle
 
 # Every 6 hours, as often as a client checks (checkHours in server.json), and
 # by hand, on main only: fetches SShield's lists, builds the bundle, signs its
-# manifest and emergency file and deploys them to
-# https://sadim-shield.sshield.workers.dev/ (wrangler.toml), a
-# static-assets Worker on Cloudflare's free plan that does not depend on the
-# site Worker. Clients (the Sadim browser and its release gate) read it from
-# there (docs/SHIELD.md sections 6
-# and 11).
+# manifest and emergency file and deploys them as the Worker `sadim-shield`
+# (wrangler.toml), a static-assets Worker on Cloudflare's free plan that does
+# not depend on the site Worker, but only when the account's workers.dev host
+# is server.json's server, today https://sadim-shield.sqr.workers.dev/ (still
+# published from SaqrCorp/SadimBrowser until the cutover in AGENTS.md section
+# 7). Clients (the Sadim browser and its release gate) read it from there
+# (docs/SHIELD.md sections 6 and 11).
 #
 # The first job holds no secret: it only downloads public lists and builds. The
 # second runs in the `shield` environment, which holds the signing key
@@ -156,11 +157,14 @@ jobs:
         # Only the signed manifest, the emergency file and the list files go
         # to the server; the unsigned payloads stay here. The key file is readable by this user
         # only and is deleted when the step ends, and again by the step below.
+        # tools/sign.mjs stops with a reason, without printing the key, when
+        # the secret is not the PEM file `sign.mjs keygen` wrote or its public
+        # half is not in PINNED_KEYS.
         env:
           KEY: ${{ secrets.SADIM_SHIELD_SIGNING_KEY }}
         run: |
           if [ -z "$KEY" ]; then
-            echo "::error title=No signing key::SADIM_SHIELD_SIGNING_KEY is not set in the shield environment (docs/SHIELD.md section 11)."
+            echo "::error title=No signing key::SADIM_SHIELD_SIGNING_KEY is not set in the shield environment or the repository. It must hold the private key file whose public half is in PINNED_KEYS in lib/rules.mjs, from -----BEGIN PRIVATE KEY----- to -----END PRIVATE KEY----- (AGENTS.md section 7)."
             exit 1
           fi
           key="$RUNNER_TEMP/shield-key.pem"
@@ -211,10 +215,11 @@ jobs:
       - name: Deploy
         # The account ID may be a variable or a secret. tools/cloudflare.mjs
         # stops the deploy when the account's workers.dev subdomain is not
-        # server.json's, so the bundle never goes where no client reads.
+        # that of server.json's server, so the bundle never goes where no
+        # client reads.
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          node tools/cloudflare.mjs check
+          node tools/cloudflare.mjs check bundle
           npx --yes wrangler@4.173.1 deploy
