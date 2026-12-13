@@ -6,12 +6,13 @@ name: Deploy the SShield page
 # static assets, and one small script for the waitlist (site/worker/).
 # tools/cloudflare.mjs check stops the deploy when that account's workers.dev
 # subdomain is not the one server.json names. It creates the waitlist's D1
-# database sshield-waitlist if it is missing, applies site/migrations, deploys,
-# and sets the Worker secret WAITLIST_READ_TOKEN from this repository's secret
-# of that name (repository or `shield` environment); without it the owner's
-# read route answers 404. Without CLOUDFLARE_API_TOKEN in the shield
-# environment it builds and stops with a notice. The page states the live
-# bundle's numbers (site/stats.mjs), so it is rebuilt once a day.
+# database sshield-waitlist if it is missing, applies site/migrations and
+# deploys, with the waitlist's daily Cron Trigger. The waitlist needs no
+# secret: Wasl signs its API requests. A push that changes
+# waitlist/features.json (a feature set open) deploys too, so Wasl's next run
+# mails it. Without CLOUDFLARE_API_TOKEN in the shield environment it builds
+# and stops with a notice. The page states the live bundle's numbers
+# (site/stats.mjs), so it is rebuilt once a day.
 on:
   schedule:
     - cron: "41 7 * * *"
@@ -19,6 +20,7 @@ on:
     branches: [main]
     paths:
       - "site/**"
+      - "waitlist/**"
       - "brand/**"
       - "server.json"
       - "tools/cloudflare.mjs"
@@ -94,18 +96,3 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx --yes wrangler@4.173.1 deploy
-      - name: Read secret
-        # After the deploy, so the Worker exists. Never printed.
-        if: steps.account.outputs.deploy == 'true'
-        working-directory: site
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
-          WAITLIST_READ_TOKEN: ${{ secrets.WAITLIST_READ_TOKEN }}
-        run: |
-          set -euo pipefail
-          if [ -z "$WAITLIST_READ_TOKEN" ]; then
-            echo "::warning title=WAITLIST_READ_TOKEN is empty::Not set on the Worker; GET /waitlist/entries answers 404."
-            exit 0
-          fi
-          printf '%s' "$WAITLIST_READ_TOKEN" | npx --yes wrangler@4.173.1 secret put WAITLIST_READ_TOKEN > /dev/null

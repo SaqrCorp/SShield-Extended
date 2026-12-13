@@ -45,11 +45,11 @@ These terms cover Saqr Tech's service and its own data. Third-party lists in a b
 
 ## Waitlist
 
-https://secure.sshield.workers.dev/waitlist/ (and `/ar/waitlist/`) collects a work email, an optional company name or
-domain, a tier and the features above that a visitor wants. It sells nothing, takes no payment and shows no price.
-Saqr Tech writes to each address once, by hand, when a chosen feature opens; nothing else is sent, and nothing is sent
-automatically. To leave, write to saqrcorp@gmail.com. Rows are deleted 12 months after their feature opens. The
-waitlist stores an email only to write to it once. It is not a paid service: the licence in the next section still
+https://secure.sshield.workers.dev/waitlist/ (and `/ar/waitlist/`) collects a work email and the features above that a
+visitor wants. It sells nothing, takes no payment and shows no price. Two emails are sent, from saqrcorp@gmail.com:
+one to confirm the address, then one when a chosen feature opens. Every email has a link to leave, which deletes the
+address at once. An address not confirmed within 7 days is deleted, and every row 12 months after its feature opens.
+The waitlist stores an email only to send those two. It is not a paid service: the licence in the next section still
 comes before any paid service processes personal data.
 
 ## Data protection in Egypt

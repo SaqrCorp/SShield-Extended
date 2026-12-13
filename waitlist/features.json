@@ -1,0 +1,41 @@
+{
+  "app": "sshield",
+  "features": [
+    {
+      "id": "hourly",
+      "name": { "en": "Hourly bundles", "ar": "حزمة كل ساعة" },
+      "link": "https://github.com/SaqrCorp/SShield-Extended/blob/main/COMMERCIAL.md",
+      "open": false
+    },
+    {
+      "id": "feed",
+      "name": { "en": "Crawler feed", "ar": "موجز الزاحف" },
+      "link": "https://github.com/SaqrCorp/SShield-Extended/blob/main/COMMERCIAL.md",
+      "open": false
+    },
+    {
+      "id": "limits",
+      "name": { "en": "Higher limits", "ar": "حدود أعلى" },
+      "link": "https://github.com/SaqrCorp/SShield-Extended/blob/main/COMMERCIAL.md",
+      "open": false
+    },
+    {
+      "id": "badge",
+      "name": { "en": "Without the badge", "ar": "بلا شارة" },
+      "link": "https://github.com/SaqrCorp/SShield-Extended/blob/main/COMMERCIAL.md",
+      "open": false
+    },
+    {
+      "id": "support",
+      "name": { "en": "Email support", "ar": "دعم بالبريد" },
+      "link": "https://github.com/SaqrCorp/SShield-Extended/blob/main/COMMERCIAL.md",
+      "open": false
+    },
+    {
+      "id": "dpa",
+      "name": { "en": "Data processing addendum", "ar": "ملحق معالجة البيانات" },
+      "link": "https://github.com/SaqrCorp/SShield-Extended/blob/main/COMMERCIAL.md",
+      "open": false
+    }
+  ]
+}

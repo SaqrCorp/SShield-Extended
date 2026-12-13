@@ -8,22 +8,29 @@ main = "worker/index.mjs"
 compatibility_date = "2026-12-01"
 workers_dev = true
 
-# Static assets answer every path but the waitlist's two, so a page view never
-# runs the script and never counts against the 100,000 Worker requests a day.
+# Static assets answer every path but the waitlist's, so a page view never runs
+# the script and never counts against the 100,000 Worker requests a day.
 [assets]
 directory = "./dist"
 binding = "ASSETS"
 not_found_handling = "404-page"
-run_worker_first = ["/waitlist/join", "/waitlist/entries"]
+run_worker_first = ["/waitlist/join", "/waitlist/confirm", "/waitlist/leave", "/waitlist/api/*"]
 
 # The waitlist (site/migrations). The workflow creates the database if it is
 # missing and writes its id here before it deploys (the id is not a secret).
-# The owner's read secret, WAITLIST_READ_TOKEN, is a Worker secret.
+# No secret: Wasl signs its API requests and this Worker checks them with
+# Wasl's public key (site/worker/waitlist.mjs).
 [[d1_databases]]
 binding = "DB"
 database_name = "sshield-waitlist"
 database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"
+
+# Once a day: unconfirmed rows after 7 days, and rows 12 months after their
+# open email (prune in site/worker/waitlist.mjs). The account's free plan
+# allows five Cron Triggers; the crawler Worker uses one.
+[triggers]
+crons = ["23 3 * * *"]
 
 [observability]
 enabled = false

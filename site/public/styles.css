@@ -2278,8 +2278,7 @@ main:focus {
   }
 }
 
-.wl-form input[type="checkbox"],
-.wl-form input[type="radio"] {
+.wl-form input[type="checkbox"] {
   inline-size: 1.25rem;
   block-size: 1.25rem;
   margin: 0.2rem 0 0;
@@ -2296,37 +2295,9 @@ main:focus {
   font-size: 1.5rem;
 }
 
-.wl-tier {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1.5rem;
-}
-
-.wl-tier legend {
-  inline-size: 100%;
-  margin-block-end: 0.5rem;
-}
-
-.wl-choice {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  min-block-size: 2.75rem;
-  cursor: pointer;
-}
-
-.wl-choice input {
-  margin: 0;
-}
-
 .wl-field {
   display: grid;
   gap: 0.4rem;
-}
-
-.wl-opt {
-  color: var(--text-muted);
-  font-weight: 400;
 }
 
 .wl-field input {

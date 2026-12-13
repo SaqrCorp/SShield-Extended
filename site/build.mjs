@@ -4,9 +4,9 @@
 
 // Builds the SShield page (https://secure.sshield.workers.dev/) into
 // site/dist/: index.html in English, ar/index.html in Arabic, the waitlist
-// for the planned paid terms at waitlist/ and ar/waitlist/ with its three
-// answers (thanks, check, busy; site/worker/waitlist.mjs sends the reader to
-// them), 404.html with both, and site/public/ copied as it is. Node 24, no packages; the pages run
+// for the planned paid terms at waitlist/ and ar/waitlist/ with its answers
+// (thanks, check, busy, confirmed, leaving, left, gone; site/worker/waitlist.mjs
+// sends the reader to them or serves them), 404.html with both, and site/public/ copied as it is. Node 24, no packages; the pages run
 // one same-origin script, /motion.js, and read whole without it. The pictures
 // of SShield in a browser are site/pictures.mjs; the numbers come from the
 // live signed manifest (site/stats.mjs) and are left out when it cannot be
@@ -24,7 +24,7 @@ import { CODE, EMAIL, LINKS, LIVE_MANIFEST, SITE, content } from "./content.mjs"
 import { esc, icon } from "./html.mjs";
 import { dangerPicture, prefsPicture, stagePicture } from "./pictures.mjs";
 import { fetchStats, sourceLists } from "./stats.mjs";
-import { FEATURES } from "./worker/waitlist.mjs";
+import { FEATURE_LIST, FEATURES, TOKEN_SLOT } from "./worker/waitlist.mjs";
 
 export { esc, icon };
 
@@ -412,22 +412,24 @@ ${footer(t)}
 }
 
 // The waitlist for the planned paid terms: each feature with its status, as a
-// checkbox, the tier, the email and the company, and what Saqr Tech promises.
+// checkbox, and the email, and what is sent. The features' names are
+// waitlist/features.json's, the same names the emails use.
 // A plain form post: site/worker/waitlist.mjs answers 303 to one of the
 // pages statePage() writes.
 function waitlist(t) {
   const w = t.waitlist;
   const f = w.form;
   if (w.features.map(x => x.id).join() != FEATURES.join()) {
-    throw new Error("site: the waitlist's features in content.mjs must be FEATURES in site/worker/waitlist.mjs, in order");
+    throw new Error("site: the waitlist's features in content.mjs must be waitlist/features.json's, in order");
   }
+  const name = id => FEATURE_LIST.find(x => x.id == id).name[t.lang];
   const fill1 = text => esc(text).split("{email}").join(`<a href="${LINKS.email}">${EMAIL}</a>`);
   const items = w.features
     .map(
       x => `<li>
           <label class="wl-item">
             <input type="checkbox" name="feature" value="${x.id}">
-            <span class="wl-text"><span class="wl-name">${esc(x.title)}</span><span class="wl-desc">${esc(x.text)}</span></span>
+            <span class="wl-text"><span class="wl-name">${esc(name(x.id))}</span><span class="wl-desc">${esc(x.text)}</span></span>
             <span class="wl-status">${esc(w.status)}</span>
           </label>
         </li>`
@@ -450,18 +452,9 @@ function waitlist(t) {
       </fieldset>
       <div class="wl-side">
         <h2 class="wl-join" id="join-title">${esc(f.title)}</h2>
-        <fieldset class="wl-tier">
-          <legend class="wl-label">${esc(f.tier)}</legend>
-          <label class="wl-choice"><input type="radio" name="tier" value="business" required><span>${esc(f.business)}</span></label>
-          <label class="wl-choice"><input type="radio" name="tier" value="enterprise"><span>${esc(f.enterprise)}</span></label>
-        </fieldset>
         <label class="wl-field">
           <span class="wl-label">${esc(f.email)}</span>
           <input type="email" name="email" required maxlength="254" autocomplete="email" inputmode="email" dir="ltr" spellcheck="false">
-        </label>
-        <label class="wl-field">
-          <span class="wl-label">${esc(f.company)} <span class="wl-opt">${esc(f.optional)}</span></span>
-          <input type="text" name="company" maxlength="120" autocomplete="organization">
         </label>
         <div class="wl-trap" aria-hidden="true">
           <label>${esc(f.trap)} <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
@@ -498,7 +491,10 @@ ${footer(t)}
 `;
 }
 
-// One of the waitlist's three answers: thanks, check or busy.
+// One of the waitlist's answers: thanks, check or busy after the form;
+// confirmed, leaving, left or gone after an email's link. leaving asks before
+// anything is deleted: its one button posts the row's token, which the Worker
+// writes into TOKEN_SLOT.
 export function statePage(lang, state) {
   const t = content[lang];
   const other = content[lang == "en" ? "ar" : "en"];
@@ -520,10 +516,14 @@ ${header(t, other, { home: t.path, otherPath: statePath(other, state) })}
 <section class="section wl-state" aria-labelledby="state-title">
   <div class="wrap">
     <div class="nf">
-      ${icon(state == "thanks" ? "shield-check" : "triangle-exclamation-point", "wl-state-icon")}
+      ${icon(["check", "busy", "leaving", "gone"].includes(state) ? "triangle-exclamation-point" : "shield-check", "wl-state-icon")}
       <h1 id="state-title">${esc(s[state].title)}</h1>
       <p>${text}</p>
-      ${more(t.waitlist.path, s.back)}
+      ${
+        state == "leaving"
+          ? `<form class="wl-leave" method="post" action="/waitlist/leave?t=${TOKEN_SLOT}"><button class="btn btn-gold" type="submit"><span>${esc(s.leaving.button)}</span></button></form>\n      `
+          : ""
+      }${more(t.waitlist.path, s.back)}
     </div>
   </div>
 </section>
@@ -534,7 +534,7 @@ ${footer(t)}
 `;
 }
 
-export const WAITLIST_STATES = ["thanks", "check", "busy"];
+export const WAITLIST_STATES = ["thanks", "check", "busy", "confirmed", "leaving", "left", "gone"];
 
 export function notFound() {
   const block = t => `<section class="nf" lang="${t.lang}" dir="${t.dir}">
