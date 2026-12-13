@@ -15,7 +15,7 @@
 // hosts name now (server and reportURL may differ before the cutover).
 // The allowlists keep the old hosts and gain the new ones, so neither can ever
 // be listed, and lib/brands.mjs is made again from them. Documents that say
-// where the lists are live today (README.md, AGENTS.md, CHANGELOG.md, docs/)
+// where the lists are live today (README.md, docs/)
 // are left for a person: clients keep reading the old host until they change.
 // So is the page in site/, which links the bundle that is live today, and this
 // tool's own test, whose fixtures name the first host on purpose.
@@ -26,7 +26,7 @@ import { fileURLToPath } from "node:url";
 import { deploySubdomain, serverSubdomain } from "./cloudflare.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const SKIP = [/^README\.md$/, /^AGENTS\.md$/, /^CHANGELOG\.md$/, /^docs\//, /^allowlist\.txt$/, /^crawler\/data\/allowlist\.json$/, /^lib\/brands\.mjs$/, /^site\//, /^test\/cloudflare\.test\.mjs$/];
+const SKIP = [/^README\.md$/, /^docs\//, /^allowlist\.txt$/, /^crawler\/data\/allowlist\.json$/, /^lib\/brands\.mjs$/, /^site\//, /^test\/cloudflare\.test\.mjs$/];
 const WORKERS = ["sadim-shield", "sadim-shield-crawler"];
 
 /** Rewrites the served hosts in one file's text. */

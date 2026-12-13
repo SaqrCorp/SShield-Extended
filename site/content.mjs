@@ -13,7 +13,7 @@ export const SITE = "https://secure.sshield.workers.dev/";
 export const REPO = "https://github.com/SaqrCorp/SShield-Extended";
 export const EMAIL = "saqrcorp@gmail.com";
 // The bundle that is live today. Publishing moves to the host in server.json
-// once this repository signs the bundles (AGENTS.md section 7).
+// once this repository signs the bundles (docs/SHIELD.md section 11).
 export const LIVE_MANIFEST = "https://sadim-shield.sqr.workers.dev/manifest.json";
 
 const file = path => `${REPO}/blob/main/${path}`;

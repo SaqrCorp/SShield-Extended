@@ -14,7 +14,7 @@ were written and are run by CI (`.github/workflows/shield-crawler-tests.yml`), n
 section 10 about hosting is reported from the provider's own page. Section 11 says plainly what this cannot match.
 
 Related: `docs/SHIELD.md` (the blocker and the signed lists), `docs/SHIELD.md` section 12 (the dangerous lists the
-browser already reads), `crawler/README.md` (how to run it by hand), `crawler-worker/README.md` (the Worker, and what the owner
+browser already reads), `crawler/README.md` (how to run it by hand), `crawler-worker/README.md` (the Worker, and what a maintainer
 sets up once).
 
 ## 1. What this is, and what it is not
@@ -35,7 +35,7 @@ What it is:
 What it is not:
 
 - Not a replacement for Google Safe Browsing's scale. Section 11 lists what a free crawler cannot match.
-- Not a block on its own. The crawler never signs or ships a list. It writes files; the owner reads the evidence and
+- Not a block on its own. The crawler never signs or ships a list. It writes files; a maintainer reads the evidence and
   signs with `tools/sign.mjs` on the machine that holds the key (section 8.3).
 - Not machine learning. There is no model and no training data. Each signal is a rule with a stated reason, so a person
   can read why a site was listed. A model is a possible later step (section 12), not part of this.
@@ -234,7 +234,7 @@ Not used, on purpose:
 
 - **CertStream.** The public server is not dependable (its own issue 114 says "only for demo or testing" and reports that
   the data stopped on 2025-03-15; its `/latest.json` newest entry was from 2025-10-31 when tested on 2026-12-11). `certstream-server-go` and `certstream-server-rust` are self-hosted alternatives; running a server is
-  a decision for the owner (section 12).
+  an open question (section 12).
 - **OpenPhish.** Its terms forbid commercial use, including security operations. **abuse.ch (URLhaus)**: its API terms
   allow free use for not-for-profit work only (`docs/SHIELD.md` section 4.3, added by pull request 2). The crawler refuses both
   (`REFUSED_HOSTS` in `feeds.mjs`), as the list tools do. PhishTank is free, including commercial use of its API, with
@@ -330,7 +330,7 @@ Written to the run's folder (`out/`), uploaded as the artifact `crawler-output`:
 | `results.jsonl` | Every visit: verdict, score, signals, the redirect chain, the privacy readout |
 | `state.json` | What the next run needs |
 
-It signs nothing and publishes nothing. The owner reads `crawler-evidence.json`, then builds and signs with the tools
+It signs nothing and publishes nothing. A maintainer reads `crawler-evidence.json`, then builds and signs with the tools
 that already exist (section 10.3).
 
 ## 9. The numbers in one place
@@ -388,7 +388,7 @@ a gray area, not a clear yes or no. So the workflow:
 - runs only when someone starts it (`workflow_dispatch`), with no schedule;
 - visits small batches (20 by default, 100 at most) at a pace of a few seconds a site;
 - identifies itself in the user agent and links to this repository;
-- has the owner decide whether to schedule it, move it to a runner the owner controls, or use another provider.
+- leaves it to a maintainer to schedule it, move it to a runner the maintainers control, or use another provider.
 
 Cloudflare's self-serve terms (cloudflare.com/terms, 2025-09-12) bar undue burden and facilitating phishing; its
 Developer Platform terms (2026-09-28) bar volumetric attacks. I found no rule against scanning, but the crawler's
@@ -402,7 +402,7 @@ visits to third-party sites would come from Cloudflare's addresses and be marked
 2. It downloads the previous successful run's `crawler-output` artifact to keep the state (`gh run download`, so the
    artifact has to be there: it is kept 30 days; after longer the crawler starts fresh).
 3. It fetches SShield's tracker lists (for the privacy readout), runs the crawl and uploads `crawler-output`.
-4. The owner downloads the artifact and reads `crawler-evidence.json`. For each host: does the evidence show an attack?
+4. A maintainer downloads the artifact and reads `crawler-evidence.json`. For each host: does the evidence show an attack?
    Open the site in a throwaway browser profile if in doubt. Anything wrong goes in the allowlist.
 5. Add `crawler-dangerous.txt` as a source of `sources.json` (`"category": "dangerous", "entries": "hosts"`), or
    hand `emergency-entries.json` to `tools/emergency.mjs`, then build and sign with `tools/build.mjs` and
@@ -440,7 +440,7 @@ which stays as the by-hand tool.
   hosts is added too, from 5 to 60, larger when the Worker's queue has room (`GET /status`). It visits no site. It
   pushes to `POST /candidates`; the Worker checks each host again with the same guard. The job keeps the logs'
   positions and, for a log that answered `429`, when it may be read again (3 hours later) in the Worker (`/state`).
-  The job fails, so GitHub mails the owner, when the Worker's last run is over 7 hours old or failed.
+  The job fails, so GitHub mails the repository's admins, when the Worker's last run is over 7 hours old or failed.
 - **Reports** (`POST /report`, section 12 decision 7). Turnstile and an Origin check guard it; it fails closed. Host
   only; 5 reports a day for an address (kept as a keyed hash for two days) and 300 for the form.
 - **Output.** `GET /verdicts.txt` and `/verdicts.json` with a bearer token (`SHIELD_CRAWLER_TOKEN`): only hosts that
@@ -474,17 +474,18 @@ What this means in practice: the crawler's best catches are the slower, broader 
 days, ClickFix pages, fake updates, miners, skimmers on shops) and the new ones nobody has listed. It will miss short
 phishing pages, cloaked pages and anything behind a login. Run beside the list, it narrows the gap; it does not close it.
 
-## 12. Decisions left for the owner
+## 12. Open questions
 
 1. **Where to run.** Built for both: the Worker on Cloudflare (section 10.4, the automatic one, 10 browser minutes a day,
-   bot-labelled) and the by-hand GitHub workflow (gray area, section 10.2). A runner the owner controls would lift both
+   bot-labelled) and the by-hand GitHub workflow (gray area, section 10.2). A runner the maintainers control would lift both
    limits.
 2. **Whether to schedule it.** The by-hand workflow has no schedule. The Worker is the scheduled one, and its feed job
    on GitHub is a schedule too (it reads public CT logs and one feed and visits no site). A schedule on a public
    repository is paused after 60 days without repository activity (reported).
-3. **The signing key**, which is still not made (`docs/SHIELD.md` section 11). Nothing here ships until it is.
+3. **Publishing.** The signing key exists; the crawler's list ships once publishing runs from this repository
+   (`docs/SHIELD.md` section 11).
 4. **One allowlist.** Merge `crawler/data/allowlist.json` and `allowlist.txt` into one file and one
-   reader after pull request 3 lands.
+   reader.
 5. **Brand domains.** On 2026-12-11 each domain in `data/brands.json` was checked against Wikidata, the site's TLS
    certificate and the site itself, from one data-centre address. 150 are `verified`; 27 stay `unverified` (the site
    blocks that address or no second source names it) and need a person to confirm them against the brand's own site,

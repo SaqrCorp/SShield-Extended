@@ -4,8 +4,7 @@ Draft of 2026-12-12, pending legal review `[CONFIRM]`. Nothing here is on sale y
 these terms, and the site and account protection is planned (`docs/ROADMAP.md`). Prices are not set `[CONFIRM]`.
 
 The code stays under MPL-2.0 for everyone, paid or not. What Saqr Tech offers on top is what MPL-2.0 section 3.5 lets
-it offer on its own behalf: hosting, its own services, support, a service level, warranty and indemnity. The model
-follows research in `docs/research/2026-12-12-site-and-account-protection.md`, sections 4 and 5.
+it offer on its own behalf: hosting, its own services, support, a service level, warranty and indemnity.
 
 ## Third-party lists
 

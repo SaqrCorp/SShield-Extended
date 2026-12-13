@@ -1,35 +1,60 @@
 # SShield
 
-SShield blocks ads, trackers and dangerous sites. Saqr Tech publishes it as open source under the Mozilla Public
-License 2.0. Its crawler finds new dangerous sites. This repository holds the parts any product can use: the list
-engine, the rules for signed list bundles, the crawler that judges suspicious sites, and the tools that publish the
-lists. Sadim, Saqr Tech's browser, uses it.
+SShield blocks ads, trackers and dangerous sites. This repository holds the parts any product can use: the list
+engine, the format and signatures of the list bundles, the tools that build and publish them, a crawler that finds new
+dangerous sites, and the product page. The Sadim browser is the first client. Code is under the Mozilla Public License
+2.0.
 
-Status: the browser blocker and the crawler are built and tested, and signed lists are published every six hours at
-`https://sadim-shield.sqr.workers.dev/manifest.json` (from SaqrCorp/SadimBrowser's workflows until publishing moves
-here). Protection for sites, APIs and accounts is planned (`docs/ROADMAP.md`).
+Signed lists are published every six hours at `https://sadim-shield.sqr.workers.dev/manifest.json`, today from a copy
+of these workflows in the browser's repository (`docs/SHIELD.md` section 11 moves publishing here). The product page is
+https://secure.sshield.workers.dev/.
 
-The product page is https://secure.sshield.workers.dev/ (built from `site/`).
-
-## What is here
+## Where things live
 
 | Path | What it is |
 | --- | --- |
-| `engine/` | The engine set over Brave's adblock-rust (MPL-2.0), and the dangerous-site lookup by host and link hash. `cargo test` |
-| `lib/` | The bundle format, signature checks and limits (`rules.mjs`), look-alike address checks (`lookalike.mjs`, `brands.mjs`), procedural selectors (`procedural.mjs`). Plain JavaScript modules, no packages |
-| `sources.json`, `allowlist.txt`, `canaries.json` | The lists a bundle is built from, with each list's licence; the hosts the dangerous lists never block whole; the checks every bundle must pass |
-| `tools/` | Fetch, clean, build, sign and check a bundle; the emergency file; the update feed |
-| `crawler/` | Renders suspicious sites in a headless browser and scores them (`docs/DETECTION.md`) |
-| `crawler-worker/` | The crawler on a Cloudflare Worker's free plan, with the public report form |
-| `server.json` | Where bundles are served and how often a client checks |
-| `test/` | `node --test test/*.test.mjs` |
+| `engine/` | Rust: the engine set over Brave's adblock crate, and the dangerous-site lookup by host and link hash |
+| `lib/` | The bundle format, signature checks and limits (`rules.mjs`), look-alike address checks (`lookalike.mjs`, `brands.mjs`, generated), procedural selectors (`procedural.mjs`). Plain modules, no packages |
+| `tools/` | Fetch, clean, build, sign and check a bundle; the emergency file; the update feed; the deploys' Cloudflare account check (`cloudflare.mjs`) and host move (`set-host.mjs`). Each tool's header says how to run it |
+| `sources.json`, `allowlist.txt`, `canaries.json` | The lists a bundle is built from, with each licence; hosts the dangerous lists never block whole; requests every bundle must block or allow |
+| `server.json` | Where bundles are served, how often clients check, and the report form's address |
+| `crawler/` | Renders suspicious sites in a locked-down headless Chromium and scores them (`docs/DETECTION.md`) |
+| `crawler-worker/` | The crawler on a free Cloudflare Worker, with the public report form (`crawler-worker/README.md`) |
+| `site/` | The product page (`build.mjs` writes `site/dist/`) and its Worker for the waitlist (`site/worker/`, D1 migrations in `site/migrations/`) |
+| `waitlist/features.json` | The waitlist's features; setting `open: true` makes the waitlist mail its confirmed sign-ups |
+| `test/` | Node tests for all of the above; `test/vectors/` is shared with the Rust tests |
+| `.github/workflows/` | Tests, publishing, the crawler and the page deploys |
+| `docs/` | `SHIELD.md` (how the blocker, bundles and signing work), `DETECTION.md` (the crawler), `DEPENDENCIES.md`, `ROADMAP.md` |
 
-## Use it
+## Set up and test
 
-- **Read the lists in a product.** Download `manifest.json` from the server in `server.json`, check its signature
-  against `PINNED_KEYS` with `verifyEnvelope` from `lib/rules.mjs`, then fetch each list by its hash.
-- **Build a bundle yourself.** `node tools/fetch.mjs lists`, then `node tools/build.mjs` (see the header of each tool).
-- **Run the tests.** Node 24: `node --test test/*.test.mjs`. Rust 1.94: `cargo test` in `engine/`.
+Node 24 and Rust 1.94.1. The root has no npm packages.
+
+```sh
+node --test test/*.test.mjs        # rules, tools, site, waitlist
+node tools/brands.mjs --check      # lib/brands.mjs matches crawler/data/brands.json
+(cd engine && cargo test --locked)
+(cd crawler && npm ci && npm test)
+(cd crawler-worker && npm test)
+```
+
+Build a bundle by hand: `node tools/fetch.mjs lists`, then `node tools/build.mjs --lists lists --out dist`. Build the
+page: `node site/build.mjs`.
+
+## Deploy
+
+Everything deploys from GitHub Actions on Cloudflare's free plan, and every deploy first checks that the account is
+the one `server.json` names (`tools/cloudflare.mjs`):
+
+- `shield-publish.yml`: every six hours, fetches and builds the bundle with no secret, signs it in the `shield`
+  environment and deploys the static Worker `sadim-shield` (`wrangler.toml`). Off until `SHIELD_PUBLISH_ENABLED`.
+- `shield-site-deploy.yml`: the page and its waitlist Worker `secure` (`site/wrangler.toml`), daily and on a push
+  that changes `site/`, `brand/` or `waitlist/`.
+- `shield-crawler-deploy.yml` and `shield-crawler-feed.yml`: the crawler Worker and its feed. Off until
+  `SHIELD_CRAWLER_ENABLED`.
+
+Secrets, variables and the steps that move publishing here are in `docs/SHIELD.md` section 11. The private signing key
+is never in this repository; its public half is `PINNED_KEYS` in `lib/rules.mjs`.
 
 ## Licence and the name
 

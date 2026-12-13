@@ -6,8 +6,8 @@ name: Publish SShield bundle
 # (wrangler.toml), a static-assets Worker on Cloudflare's free plan that does
 # not depend on the site Worker, but only when the account's workers.dev host
 # is server.json's server, today https://sadim-shield.sqr.workers.dev/ (still
-# published from SaqrCorp/SadimBrowser until the cutover in AGENTS.md section
-# 7). Clients (the Sadim browser and its release gate) read it from there
+# published from SaqrCorp/SadimBrowser until the cutover in docs/SHIELD.md
+# section 11). Clients (the Sadim browser and its release gate) read it from there
 # (docs/SHIELD.md sections 6 and 11).
 #
 # The first job holds no secret: it only downloads public lists and builds. The
@@ -164,7 +164,7 @@ jobs:
           KEY: ${{ secrets.SADIM_SHIELD_SIGNING_KEY }}
         run: |
           if [ -z "$KEY" ]; then
-            echo "::error title=No signing key::SADIM_SHIELD_SIGNING_KEY is not set in the shield environment or the repository. It must hold the private key file whose public half is in PINNED_KEYS in lib/rules.mjs, from -----BEGIN PRIVATE KEY----- to -----END PRIVATE KEY----- (AGENTS.md section 7)."
+            echo "::error title=No signing key::SADIM_SHIELD_SIGNING_KEY is not set in the shield environment or the repository. It must hold the private key file whose public half is in PINNED_KEYS in lib/rules.mjs, from -----BEGIN PRIVATE KEY----- to -----END PRIVATE KEY----- (docs/SHIELD.md section 11)."
             exit 1
           fi
           key="$RUNNER_TEMP/shield-key.pem"

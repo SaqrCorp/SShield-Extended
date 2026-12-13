@@ -50,7 +50,7 @@ export function serverSubdomain(server = readServer()) {
  * The workers.dev subdomain of server.json's reportURL: the crawler Worker,
  * and so the account this repository's crawler and page deploy to. It differs
  * from serverSubdomain while the bundle is still published from
- * SaqrCorp/SadimBrowser on another account (AGENTS.md section 7).
+ * SaqrCorp/SadimBrowser on another account (docs/SHIELD.md section 11).
  */
 export function deploySubdomain(server = readServer()) {
   return subdomainOf(server.reportURL, "reportURL");
@@ -101,7 +101,7 @@ export async function checkAccount({ token, account, expected, bundle = false, f
       subdomain,
       reason:
         `This account's workers.dev subdomain is "${subdomain}", but server.json's server, where clients read the bundle, names "${expected}". ` +
-        "Publishing here would put the lists where no client reads them, so nothing was deployed. Until the cutover in AGENTS.md section 7 " +
+        "Publishing here would put the lists where no client reads them, so nothing was deployed. Until the cutover in docs/SHIELD.md section 11 " +
         `the lists are published from SaqrCorp/SadimBrowser; at the cutover run node tools/set-host.mjs ${subdomain} and merge it.`,
     };
   }
