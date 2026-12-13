@@ -43,6 +43,15 @@ These terms cover Saqr Tech's service and its own data. Third-party lists in a b
 - A data processing addendum where personal data is processed, with standard contractual clauses for transfers.
 - Egyptian law and courts `[CONFIRM]`.
 
+## Waitlist
+
+https://secure.sshield.workers.dev/waitlist/ (and `/ar/waitlist/`) collects a work email, an optional company name or
+domain, a tier and the features above that a visitor wants. It sells nothing, takes no payment and shows no price.
+Saqr Tech writes to each address once, by hand, when a chosen feature opens; nothing else is sent, and nothing is sent
+automatically. To leave, write to saqrcorp@gmail.com. Rows are deleted 12 months after their feature opens. The
+waitlist stores an email only to write to it once. It is not a paid service: the licence in the next section still
+comes before any paid service processes personal data.
+
 ## Data protection in Egypt
 
 Egypt's Personal Data Protection Law (Law 151 of 2020) and its Executive Regulations (Decree 816 of 2025) need a licence
