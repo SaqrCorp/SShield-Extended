@@ -57,7 +57,7 @@ export function deploySubdomain(server = readServer()) {
 }
 
 /** The crawler Worker's host, from server.json's reportURL. */
-export function crawlerHost(server = JSON.parse(readFileSync(new URL("server.json", root), "utf8"))) {
+export function crawlerHost(server = readServer()) {
   return new URL(server.reportURL).hostname;
 }
 

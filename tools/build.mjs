@@ -30,6 +30,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   FORMAT,
   LIMITS,
@@ -277,7 +278,7 @@ function main(argv) {
   console.log(`bundle ${manifest.serial}: ${manifest.lists.length} lists`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
     main(process.argv.slice(2));
   } catch (e) {

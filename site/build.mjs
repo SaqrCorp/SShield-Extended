@@ -6,8 +6,9 @@
 // site/dist/: index.html in English, ar/index.html in Arabic, the waitlist
 // for the planned paid terms at waitlist/ and ar/waitlist/ with its answers
 // (thanks, check, busy, confirmed, leaving, left, gone; site/worker/waitlist.mjs
-// sends the reader to them or serves them), 404.html with both, and site/public/ copied as it is. Node 24, no packages; the pages run
-// one same-origin script, /motion.js, and read whole without it. The pictures
+// sends the reader to them or serves them), 404.html with both, and
+// site/public/ copied as it is. Node 24, no packages; the pages run one
+// same-origin script, /motion.js, and read whole without it. The pictures
 // of SShield in a browser are site/pictures.mjs; the numbers come from the
 // live signed manifest (site/stats.mjs) and are left out when it cannot be
 // verified. Run: node site/build.mjs [outDir]
@@ -25,8 +26,6 @@ import { esc, icon } from "./html.mjs";
 import { dangerPicture, prefsPicture, stagePicture } from "./pictures.mjs";
 import { fetchStats, sourceLists } from "./stats.mjs";
 import { FEATURE_LIST, FEATURES, TOKEN_SLOT } from "./worker/waitlist.mjs";
-
-export { esc, icon };
 
 const here = dirname(fileURLToPath(import.meta.url));
 const SERVER = JSON.parse(readFileSync(join(here, "..", "server.json"), "utf8"));

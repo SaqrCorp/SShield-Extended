@@ -18,7 +18,7 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 // The adblock crate's MIME names (adblock src/resources/mod.rs).
 const MIME = {
@@ -77,9 +77,15 @@ export function scriptlets(builtin) {
       permission: s.requiresTrust ? TRUSTED : 0,
     });
   }
-  // A scriptlet whose helper was left out could never run.
-  const names = new Set(out.map(r => r.name));
-  return out.filter(r => r.dependencies.every(d => names.has(d)));
+  // A scriptlet whose helper was left out could never run. Dropping one can
+  // strand another that needs it, so repeat until nothing more drops.
+  let kept = out;
+  for (;;) {
+    const names = new Set(kept.map(r => r.name));
+    const next = kept.filter(r => r.dependencies.every(d => names.has(d)));
+    if (next.length == kept.length) return next;
+    kept = next;
+  }
 }
 
 export async function buildResources(checkout) {
@@ -99,7 +105,7 @@ async function main(argv) {
   console.log(`${resources.length} resources written to ${argv[1]}`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   main(process.argv.slice(2)).catch(e => {
     console.error(e.message);
     process.exit(1);

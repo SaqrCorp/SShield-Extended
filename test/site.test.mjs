@@ -92,15 +92,14 @@ test("the words keep the house rules", () => {
   // Sadim stays off public pages until its beta is out.
   assert.doesNotMatch(text, /\bSadim\b|سديم/);
   assert.doesNotMatch(text, /\b(revolutionary|world-class|next-generation|game-changing|cutting-edge|unparalleled)\b/i);
-  // The owner's voice rules (SaqrCorp/Wasl SAQR_AGENT_INSTRUCTIONS.md section 1.5):
-  // no regional pitch, no claim of a first, no lifeless corporate words, no exclamation marks.
+  // Voice rules for the page: no regional pitch, no claim of a first, no lifeless corporate words, no exclamation marks.
   // The language switch says العربية; that names a language, not a market.
   const copy = JSON.stringify(content, (key, value) => (key == "switchLabel" ? undefined : value));
   assert.doesNotMatch(copy, /\bArab|\bregion|\bMENA\b|عرب|المنطقة/i, "no regional pitch");
   assert.doesNotMatch(copy, /\b(the first|first to|the only)\b/i, "no claim of a first");
   assert.doesNotMatch(copy, /\b(solutions?|seamless(ly)?|robust|empower\w*|leverage|innovative)\b/i);
   assert.doesNotMatch(copy, /[!\u061f]\s*"|!/, "no exclamation marks");
-  // Owner decision, 2026-12-12: an open source tool published by Saqr Tech, stated flatly.
+  // An open source tool published by Saqr Tech, stated flatly.
   assert.doesNotMatch(copy, /\bfree\b|no cost|for nothing|out now|مجان|بلا مقابل/i, "no price as a selling point");
   assert.doesNotMatch(copy, /\bindependent\b|مستقل/i, "no 'independent'");
   assert.doesNotMatch(copy, /\bEgypt|\bCairo\b|مصر|القاهرة/i, "no nationality lead");

@@ -11,3 +11,8 @@ dist/
 .wrangler/
 crawler-worker/.wrangler/
 crawler-worker/src/generated/
+
+# Working folders of the bundle tools (README.md, shield-publish.yml)
+/lists/
+/bundle/
+/previous/

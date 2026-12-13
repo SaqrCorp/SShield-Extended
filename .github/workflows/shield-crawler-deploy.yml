@@ -6,7 +6,7 @@ name: Deploy SShield crawler
 # tools/cloudflare.mjs, creates the D1 database if it is missing, applies the
 # migrations, deploys, and sets the Worker's secrets from this repository's
 # secrets (repository or `shield` environment; an environment secret wins).
-# Off until the owner sets the repository variable SHIELD_CRAWLER_ENABLED to
+# Off until a maintainer sets the repository variable SHIELD_CRAWLER_ENABLED to
 # true. The Worker never signs anything and holds no
 # signing key: the signing key stays in shield-publish.yml.
 #

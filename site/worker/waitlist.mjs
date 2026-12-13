@@ -499,8 +499,7 @@ export function monthsBefore(now, months) {
 /**
  * The daily Cron Trigger: unconfirmed rows 7 days after their confirm mail
  * (never before it went, however long Wasl takes), notified rows 12 months
- * after the open
- * email, and the API's and the join limit's old records.
+ * after the open email, and the API's and the join limit's old records.
  */
 export async function prune(db, now) {
   const hour = Math.floor(now / HOUR);

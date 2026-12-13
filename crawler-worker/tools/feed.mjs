@@ -26,6 +26,7 @@
 // continues where the last one stopped.
 
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { CT } from "../../crawler/src/config.mjs";
 import { candidatesFromNames, fetchJson, pickLogs, scanLog, selectLogs } from "../../crawler/src/ct.mjs";
 import { fetchText, newEntries, parseFeed } from "../../crawler/src/feeds.mjs";
@@ -214,7 +215,7 @@ export async function main(argv, env = process.env) {
   console.log(`crawler Worker: last run ${status.lastRun.outcome} at ${status.lastRun.at}, ${status.queued} queued, ${Math.round(status.budget.leftMs / 1000)} s of browser time left today`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   main(process.argv.slice(2)).catch(e => {
     console.error(`error: ${e.message}`);
     process.exit(1);

@@ -24,6 +24,7 @@
 
 import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, sign } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import {
   LIMITS,
   PINNED_KEYS,
@@ -213,6 +214,6 @@ async function main([command, ...args]) {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   await main(process.argv.slice(2));
 }

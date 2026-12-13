@@ -446,8 +446,8 @@ which stays as the by-hand tool.
 - **Output.** `GET /verdicts.txt` and `/verdicts.json` with a bearer token (`SHIELD_CRAWLER_TOKEN`): only hosts that
   passed two checks from two runs at least 30 minutes apart and have not expired, still passing the guard. The export is
   built once a run and stored, so a request reads one row. The Worker never signs and holds no signing key.
-- **Using it.** `shield-publish.yml` needs a source in `sources.json` and the token in the fetch step; the exact
-  lines are in `crawler-worker/README.md`. It was not edited here.
+- **Using it.** The list is the optional source `crawler-dangerous` in `sources.json`; `shield-publish.yml`'s `crawler`
+  job reads it with the token (`crawler-worker/README.md`).
 
 What the limits give (**inference**, not measured, since nothing has run): about 8 minutes a day over 6 runs is 80 s a
 run; a run spends about 12 s on start and overhead, and a live host takes 5 to 8 s with 3 open at once, so roughly 8 to
@@ -504,8 +504,8 @@ phishing pages, cloaked pages and anything behind a login. Run beside the list, 
 8. **Machine learning.** Not started. If it is wanted, the evidence files this crawler writes are the labelled set.
 9. **A CT server.** Self-hosting `certstream-server-go` or `-rust` would give a live stream; it needs a machine that
    runs all day.
-10. **Publishing the Worker's list.** The one-time setup and the lines `shield-publish.yml` needs are in
-    `crawler-worker/README.md`. Until they are added, the Worker's verdicts reach nobody.
+10. **Publishing the Worker's list.** `shield-publish.yml` reads it in its `crawler` job (`crawler-worker/README.md`);
+    it reaches clients once publishing runs from this repository (`docs/SHIELD.md` section 11).
 
 ## 13. Tests and what was not verified
 
