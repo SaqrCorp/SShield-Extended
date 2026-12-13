@@ -2181,3 +2181,236 @@ main:focus {
 .nf p {
   color: var(--text-muted);
 }
+
+/* The waitlist (/waitlist/): the features as hairline rows, each a checkbox
+ * with its status in words, and beside them the tier, the email, the company
+ * and what Saqr Tech promises. No cards. */
+
+.wl h1 {
+  font-size: clamp(2.125rem, 4.6vw, 3.5rem);
+  letter-spacing: -0.03em;
+}
+
+:lang(ar) .wl h1 {
+  font-size: clamp(1.875rem, 4vw, 3rem);
+  letter-spacing: 0;
+}
+
+.wl-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: clamp(2rem, 6vw, 5rem);
+  align-items: start;
+}
+
+@media (max-width: 56rem) {
+  .wl-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.wl-form fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.wl-legend,
+.wl-label {
+  padding: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.wl-legend {
+  margin-block-end: 0.75rem;
+  color: var(--text-muted);
+}
+
+.wl-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: 1px solid var(--line);
+}
+
+.wl-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.35rem 1rem;
+  align-items: start;
+  padding-block: 1.15rem;
+  border-block-end: 1px solid var(--line);
+  cursor: pointer;
+}
+
+.wl-item:hover .wl-name {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.wl-text {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.wl-name {
+  font-weight: 600;
+}
+
+.wl-desc {
+  color: var(--text-muted);
+}
+
+.wl-status {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+@media (max-width: 36rem) {
+  .wl-item {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .wl-status {
+    grid-column: 2;
+  }
+}
+
+.wl-form input[type="checkbox"],
+.wl-form input[type="radio"] {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  margin: 0.2rem 0 0;
+  accent-color: var(--gold);
+}
+
+.wl-side {
+  display: grid;
+  gap: 1.25rem;
+  align-content: start;
+}
+
+.wl-join {
+  font-size: 1.5rem;
+}
+
+.wl-tier {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+}
+
+.wl-tier legend {
+  inline-size: 100%;
+  margin-block-end: 0.5rem;
+}
+
+.wl-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-block-size: 2.75rem;
+  cursor: pointer;
+}
+
+.wl-choice input {
+  margin: 0;
+}
+
+.wl-field {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.wl-opt {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.wl-field input {
+  min-block-size: 2.75rem;
+  padding-inline: 0.85rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.55rem;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+
+.wl-field input:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 1px;
+}
+
+.wl-field input[dir="ltr"] {
+  text-align: start;
+}
+
+:lang(ar) .wl-field input[dir="ltr"] {
+  text-align: end;
+}
+
+.wl-trap {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.wl-submit {
+  justify-self: start;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+
+.wl-promise {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 1.25rem 0 0;
+  border-block-start: 1px solid var(--line);
+  list-style: none;
+  font-size: 0.9375rem;
+}
+
+.wl-promise li {
+  padding-inline-start: 1rem;
+  border-inline-start: 2px solid var(--gold);
+}
+
+.wl-promise a,
+.wl-state a:not(.arrow-link) {
+  color: var(--accent-text);
+}
+
+.wl-kept {
+  display: flex;
+  gap: 0.6rem;
+  align-items: start;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.wl-kept .icon {
+  margin-block-start: 0.2rem;
+}
+
+.wl-kept + .arrow-link {
+  margin-block-start: 0;
+}
+
+.wl-state .nf {
+  max-inline-size: 40rem;
+  border-block-start: 0;
+  padding-block-start: 0;
+}
+
+.wl-state-icon {
+  inline-size: 2rem;
+  block-size: 2rem;
+  color: var(--accent-text);
+}

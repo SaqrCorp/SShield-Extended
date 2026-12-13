@@ -3,8 +3,10 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 // Builds the SShield page (https://secure.sshield.workers.dev/) into
-// site/dist/: index.html in English, ar/index.html in Arabic, 404.html with
-// both, and site/public/ copied as it is. Node 24, no packages; the pages run
+// site/dist/: index.html in English, ar/index.html in Arabic, the waitlist
+// for the planned paid terms at waitlist/ and ar/waitlist/ with its three
+// answers (thanks, check, busy; site/worker/waitlist.mjs sends the reader to
+// them), 404.html with both, and site/public/ copied as it is. Node 24, no packages; the pages run
 // one same-origin script, /motion.js, and read whole without it. The pictures
 // of SShield in a browser are site/pictures.mjs; the numbers come from the
 // live signed manifest (site/stats.mjs) and are left out when it cannot be
@@ -18,10 +20,11 @@ import { cp, mkdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { CODE, LINKS, LIVE_MANIFEST, SITE, content } from "./content.mjs";
+import { CODE, EMAIL, LINKS, LIVE_MANIFEST, SITE, content } from "./content.mjs";
 import { esc, icon } from "./html.mjs";
 import { dangerPicture, prefsPicture, stagePicture } from "./pictures.mjs";
 import { fetchStats, sourceLists } from "./stats.mjs";
+import { FEATURES } from "./worker/waitlist.mjs";
 
 export { esc, icon };
 
@@ -39,21 +42,24 @@ const day = (lang, iso) =>
   new Intl.DateTimeFormat(locale(lang), { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => values[key]);
 
-function head(t, other) {
+// where: the page's meta and paths in both languages, and whether search
+// engines may list it (the waitlist's answers are not).
+function head(t, other, where = { meta: t.meta, path: t.path, otherPath: other.path, enPath: content.en.path }) {
+  const { meta, path, otherPath, enPath, noindex } = where;
   return `<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(t.meta.title)}</title>
-<meta name="description" content="${esc(t.meta.description)}">
-<link rel="canonical" href="${absolute(t.path)}">
-<link rel="alternate" hreflang="${t.lang}" href="${absolute(t.path)}">
-<link rel="alternate" hreflang="${other.lang}" href="${absolute(other.path)}">
-<link rel="alternate" hreflang="x-default" href="${absolute(content.en.path)}">
+<title>${esc(meta.title)}</title>
+<meta name="description" content="${esc(meta.description)}">${noindex ? `\n<meta name="robots" content="noindex">` : ""}
+<link rel="canonical" href="${absolute(path)}">
+<link rel="alternate" hreflang="${t.lang}" href="${absolute(path)}">
+<link rel="alternate" hreflang="${other.lang}" href="${absolute(otherPath)}">
+<link rel="alternate" hreflang="x-default" href="${absolute(enPath)}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="SShield">
-<meta property="og:title" content="${esc(t.meta.title)}">
-<meta property="og:description" content="${esc(t.meta.description)}">
-<meta property="og:url" content="${absolute(t.path)}">
+<meta property="og:title" content="${esc(meta.title)}">
+<meta property="og:description" content="${esc(meta.description)}">
+<meta property="og:url" content="${absolute(path)}">
 <meta property="og:locale" content="${t.lang == "ar" ? "ar_EG" : "en_US"}">
 <meta property="og:image" content="${absolute("/og.png")}">
 <meta property="og:image:width" content="1200">
@@ -75,20 +81,22 @@ function logo(cls = "brand-logo") {
   return `<picture><source srcset="/brand/sshield-logo.svg" media="(prefers-color-scheme: dark)"><img class="${cls}" src="/brand/sshield-logo-light.svg" alt="SShield" width="145" height="44"></picture>`;
 }
 
-function header(t, other) {
+// home: the main page's path when this page is another one, so the nav's
+// links lead back to its sections.
+function header(t, other, { home = "", otherPath = other.path } = {}) {
   const n = t.nav;
   return `<a class="skip" href="#main">${esc(t.skip)}</a>
 <header class="top">
   <div class="wrap bar">
     <a class="brand" href="${t.path}">${logo()}</a>
     <nav class="nav" aria-label="SShield">
-      <a href="#browser">${esc(n.browser)}</a>
-      <a href="#lists">${esc(n.lists)}</a>
-      <a href="#crawler">${esc(n.crawler)}</a>
-      <a href="#developers">${esc(n.developers)}</a>
-      <a href="#use">${esc(n.use)}</a>
+      <a href="${home}#browser">${esc(n.browser)}</a>
+      <a href="${home}#lists">${esc(n.lists)}</a>
+      <a href="${home}#crawler">${esc(n.crawler)}</a>
+      <a href="${home}#developers">${esc(n.developers)}</a>
+      <a href="${home}#use">${esc(n.use)}</a>
     </nav>
-    <a class="lang" href="${other.path}" hreflang="${other.lang}" lang="${other.lang}">${icon("languages")}<span>${esc(t.switchLabel)}</span></a>
+    <a class="lang" href="${otherPath}" hreflang="${other.lang}" lang="${other.lang}">${icon("languages")}<span>${esc(t.switchLabel)}</span></a>
   </div>
 </header>`;
 }
@@ -274,6 +282,7 @@ function body(t) {
     <div data-reveal>
       <p class="lead">${esc(p.text)}</p>
       <p class="note">${esc(p.note)}</p>
+      <p class="note">${esc(p.waitlist)}</p>
     </div>
   </div>
 </section>
@@ -322,6 +331,7 @@ function body(t) {
         <li>${more(LINKS.trademark, u.badgeRules)}</li>
         <li>${more(LINKS.licence, u.code)}</li>
         <li>${more(LINKS.commercial, u.draft)}</li>
+        <li>${more(t.waitlist.path, u.waitlist)}</li>
       </ul>
     </div>
     <div class="badge-demo" data-reveal>
@@ -337,7 +347,10 @@ function body(t) {
     <dl class="rows">
       ${n.items.map(i => `<div class="row" data-reveal><dt>${esc(i.title)}</dt><dd>${esc(i.text)}</dd></div>`).join("\n      ")}
     </dl>
-    ${more(LINKS.roadmap, n.link)}
+    <ul class="links">
+      <li>${more(t.waitlist.path, n.waitlist)}</li>
+      <li>${more(LINKS.roadmap, n.link)}</li>
+    </ul>
   </div>
 </section>`;
 }
@@ -398,6 +411,131 @@ ${footer(t)}
 `;
 }
 
+// The waitlist for the planned paid terms: each feature with its status, as a
+// checkbox, the tier, the email and the company, and what Saqr Tech promises.
+// A plain form post: site/worker/waitlist.mjs answers 303 to one of the
+// pages statePage() writes.
+function waitlist(t) {
+  const w = t.waitlist;
+  const f = w.form;
+  if (w.features.map(x => x.id).join() != FEATURES.join()) {
+    throw new Error("site: the waitlist's features in content.mjs must be FEATURES in site/worker/waitlist.mjs, in order");
+  }
+  const fill1 = text => esc(text).split("{email}").join(`<a href="${LINKS.email}">${EMAIL}</a>`);
+  const items = w.features
+    .map(
+      x => `<li>
+          <label class="wl-item">
+            <input type="checkbox" name="feature" value="${x.id}">
+            <span class="wl-text"><span class="wl-name">${esc(x.title)}</span><span class="wl-desc">${esc(x.text)}</span></span>
+            <span class="wl-status">${esc(w.status)}</span>
+          </label>
+        </li>`
+    )
+    .join("\n        ");
+  return `<section class="section wl" aria-labelledby="waitlist-title">
+  <div class="wrap">
+    <div class="section-head">
+      ${eyebrow(w.eyebrow)}
+      <h1 id="waitlist-title">${esc(w.title)}</h1>
+      <p class="lead">${esc(w.lead)}</p>
+    </div>
+    <form class="wl-form" method="post" action="/waitlist/join" aria-labelledby="join-title">
+      <input type="hidden" name="lang" value="${t.lang}">
+      <fieldset class="wl-features">
+        <legend class="wl-legend">${esc(f.features)}</legend>
+        <ul class="wl-list">
+        ${items}
+        </ul>
+      </fieldset>
+      <div class="wl-side">
+        <h2 class="wl-join" id="join-title">${esc(f.title)}</h2>
+        <fieldset class="wl-tier">
+          <legend class="wl-label">${esc(f.tier)}</legend>
+          <label class="wl-choice"><input type="radio" name="tier" value="business" required><span>${esc(f.business)}</span></label>
+          <label class="wl-choice"><input type="radio" name="tier" value="enterprise"><span>${esc(f.enterprise)}</span></label>
+        </fieldset>
+        <label class="wl-field">
+          <span class="wl-label">${esc(f.email)}</span>
+          <input type="email" name="email" required maxlength="254" autocomplete="email" inputmode="email" dir="ltr" spellcheck="false">
+        </label>
+        <label class="wl-field">
+          <span class="wl-label">${esc(f.company)} <span class="wl-opt">${esc(f.optional)}</span></span>
+          <input type="text" name="company" maxlength="120" autocomplete="organization">
+        </label>
+        <div class="wl-trap" aria-hidden="true">
+          <label>${esc(f.trap)} <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+        </div>
+        <button class="btn btn-gold wl-submit" type="submit"><span>${esc(f.submit)}</span>${icon("arrow-right", "flip")}</button>
+        <ul class="wl-promise">
+          ${w.promise.map(line => `<li>${fill1(line)}</li>`).join("\n          ")}
+        </ul>
+        <p class="note wl-kept">${icon("lock")}<span>${esc(w.kept)}</span></p>
+        ${more(LINKS.commercial, w.terms)}
+      </div>
+    </form>
+  </div>
+</section>`;
+}
+
+const statePath = (t, state) => `${t.waitlist.path}${state}/`;
+
+export function waitlistPage(lang) {
+  const t = content[lang];
+  const other = content[lang == "en" ? "ar" : "en"];
+  const where = { meta: t.waitlist.meta, path: t.waitlist.path, otherPath: other.waitlist.path, enPath: content.en.waitlist.path };
+  return `<!doctype html>
+<html lang="${t.lang}" dir="${t.dir}">
+${head(t, other, where)}
+<body>
+${header(t, other, { home: t.path, otherPath: other.waitlist.path })}
+<main id="main" tabindex="-1">
+${waitlist(t)}
+</main>
+${footer(t)}
+</body>
+</html>
+`;
+}
+
+// One of the waitlist's three answers: thanks, check or busy.
+export function statePage(lang, state) {
+  const t = content[lang];
+  const other = content[lang == "en" ? "ar" : "en"];
+  const s = t.waitlist.states;
+  const where = {
+    meta: { title: `${s[state].title} | SShield`, description: t.waitlist.meta.description },
+    path: statePath(t, state),
+    otherPath: statePath(other, state),
+    enPath: statePath(content.en, state),
+    noindex: true,
+  };
+  const text = esc(s[state].text).split("{email}").join(`<a href="${LINKS.email}">${EMAIL}</a>`);
+  return `<!doctype html>
+<html lang="${t.lang}" dir="${t.dir}">
+${head(t, other, where)}
+<body>
+${header(t, other, { home: t.path, otherPath: statePath(other, state) })}
+<main id="main" tabindex="-1">
+<section class="section wl-state" aria-labelledby="state-title">
+  <div class="wrap">
+    <div class="nf">
+      ${icon(state == "thanks" ? "shield-check" : "triangle-exclamation-point", "wl-state-icon")}
+      <h1 id="state-title">${esc(s[state].title)}</h1>
+      <p>${text}</p>
+      ${more(t.waitlist.path, s.back)}
+    </div>
+  </div>
+</section>
+</main>
+${footer(t)}
+</body>
+</html>
+`;
+}
+
+export const WAITLIST_STATES = ["thanks", "check", "busy"];
+
 export function notFound() {
   const block = t => `<section class="nf" lang="${t.lang}" dir="${t.dir}">
     <h1>${esc(t.notFound.title)}</h1>
@@ -439,6 +577,15 @@ export async function build(out = join(here, "dist"), { stats = null } = {}) {
   }
   await writeFile(join(out, "index.html"), page("en", stats));
   await writeFile(join(out, "ar", "index.html"), page("ar", stats));
+  for (const lang of ["en", "ar"]) {
+    const dir = join(out, content[lang].waitlist.path);
+    await mkdir(dir, { recursive: true });
+    await writeFile(join(dir, "index.html"), waitlistPage(lang));
+    for (const state of WAITLIST_STATES) {
+      await mkdir(join(dir, state), { recursive: true });
+      await writeFile(join(dir, state, "index.html"), statePage(lang, state));
+    }
+  }
   await writeFile(join(out, "404.html"), notFound());
   return out;
 }

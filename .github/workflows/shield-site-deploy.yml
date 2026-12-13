@@ -1,12 +1,17 @@
 name: Deploy the SShield page
 
-# Builds site/ (node site/build.mjs, no packages) and deploys it as the static
-# assets Worker `secure` (site/wrangler.toml), https://secure.sshield.workers.dev/,
-# on the Cloudflare account in CLOUDFLARE_ACCOUNT_ID (a variable or a secret).
+# Builds site/ (node site/build.mjs, no packages) and deploys it as the Worker
+# `secure` (site/wrangler.toml), https://secure.sshield.workers.dev/, on the
+# Cloudflare account in CLOUDFLARE_ACCOUNT_ID (a variable or a secret):
+# static assets, and one small script for the waitlist (site/worker/).
 # tools/cloudflare.mjs check stops the deploy when that account's workers.dev
-# subdomain is not the one server.json names. Without CLOUDFLARE_API_TOKEN in
-# the shield environment it builds and stops with a notice. The page states the
-# live bundle's numbers (site/stats.mjs), so it is rebuilt once a day.
+# subdomain is not the one server.json names. It creates the waitlist's D1
+# database sshield-waitlist if it is missing, applies site/migrations, deploys,
+# and sets the Worker secret WAITLIST_READ_TOKEN from this repository's secret
+# of that name (repository or `shield` environment); without it the owner's
+# read route answers 404. Without CLOUDFLARE_API_TOKEN in the shield
+# environment it builds and stops with a notice. The page states the live
+# bundle's numbers (site/stats.mjs), so it is rebuilt once a day.
 on:
   schedule:
     - cron: "41 7 * * *"
@@ -43,14 +48,64 @@ jobs:
           node-version: 24
       - name: Build
         run: node site/build.mjs
-      - name: Deploy
+      - name: Cloudflare account
+        id: account
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
             echo "::notice::CLOUDFLARE_API_TOKEN is not set in the shield environment; the page was built and not deployed."
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           node tools/cloudflare.mjs check
-          npx --yes wrangler@4.173.1 deploy --config site/wrangler.toml
+          echo "deploy=true" >> "$GITHUB_OUTPUT"
+      - name: Waitlist database
+        # Idempotent: looked up by name, created only when missing. Its id goes
+        # into wrangler.toml on this runner only (the id is not a secret).
+        if: steps.account.outputs.deploy == 'true'
+        working-directory: site
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          name=sshield-waitlist
+          find_id() {
+            npx --yes wrangler@4.173.1 d1 list --json | jq -r --arg n "$name" '[.[] | select(.name == $n)][0] | (.uuid // .id // .database_id // empty)'
+          }
+          id="$(find_id)"
+          if [ -z "$id" ]; then
+            npx --yes wrangler@4.173.1 d1 create "$name"
+            id="$(find_id)"
+          fi
+          if ! printf '%s' "$id" | grep -Eq '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'; then
+            echo "::error title=No waitlist database::Could not read the id of the D1 database $name from wrangler d1 list --json."
+            exit 1
+          fi
+          sed -i "s/^database_id = \".*\"/database_id = \"$id\"/" wrangler.toml
+          grep -q "^database_id = \"$id\"" wrangler.toml
+          npx --yes wrangler@4.173.1 d1 migrations apply "$name" --remote
+      - name: Deploy
+        if: steps.account.outputs.deploy == 'true'
+        working-directory: site
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4.173.1 deploy
+      - name: Read secret
+        # After the deploy, so the Worker exists. Never printed.
+        if: steps.account.outputs.deploy == 'true'
+        working-directory: site
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WAITLIST_READ_TOKEN: ${{ secrets.WAITLIST_READ_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "$WAITLIST_READ_TOKEN" ]; then
+            echo "::warning title=WAITLIST_READ_TOKEN is empty::Not set on the Worker; GET /waitlist/entries answers 404."
+            exit 0
+          fi
+          printf '%s' "$WAITLIST_READ_TOKEN" | npx --yes wrangler@4.173.1 secret put WAITLIST_READ_TOKEN > /dev/null

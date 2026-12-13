@@ -1,13 +1,29 @@
-# The SShield page, https://secure.sshield.workers.dev/, as static assets on
-# Cloudflare Workers' free plan: no Worker script, so a page view is never
-# counted against the 100,000 Worker requests a day. site/build.mjs fills
-# ./dist; .github/workflows/shield-site-deploy.yml builds and deploys it on
-# the account in CLOUDFLARE_ACCOUNT_ID, whose workers.dev subdomain must be
-# the one in server.json (tools/cloudflare.mjs check).
+# The SShield page, https://secure.sshield.workers.dev/, on Cloudflare
+# Workers' free plan. site/build.mjs fills ./dist;
+# .github/workflows/shield-site-deploy.yml builds and deploys it on the account
+# in CLOUDFLARE_ACCOUNT_ID, whose workers.dev subdomain must be the one in
+# server.json (tools/cloudflare.mjs check).
 name = "secure"
+main = "worker/index.mjs"
 compatibility_date = "2026-12-01"
 workers_dev = true
 
+# Static assets answer every path but the waitlist's two, so a page view never
+# runs the script and never counts against the 100,000 Worker requests a day.
 [assets]
 directory = "./dist"
+binding = "ASSETS"
 not_found_handling = "404-page"
+run_worker_first = ["/waitlist/join", "/waitlist/entries"]
+
+# The waitlist (site/migrations). The workflow creates the database if it is
+# missing and writes its id here before it deploys (the id is not a secret).
+# The owner's read secret, WAITLIST_READ_TOKEN, is a Worker secret.
+[[d1_databases]]
+binding = "DB"
+database_name = "sshield-waitlist"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[observability]
+enabled = false
