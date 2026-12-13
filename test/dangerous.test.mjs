@@ -257,6 +257,7 @@ test("an urgent dangerous site travels in the emergency file", () => {
   assert.equal(emergencyDangerousList(e, { dangerous: false }), null);
   assert.equal(emergencyDangerousList(buildEmergency([], { serial: 3, now: NOW })), null);
   assert.throws(() => buildEmergency([{ dangerous: "localhost", reason }], { serial: 4, now: NOW }), /not a host/);
+  assert.throws(() => buildEmergency([{ reason }], { serial: 4, now: NOW }), /entry 1 needs a "rule" or a "dangerous" string/);
   assert.throws(
     () => parseEmergency({ ...e, entries: [{ dangerous: "other.example", reason }] }, { now: NOW }),
     /does not have/

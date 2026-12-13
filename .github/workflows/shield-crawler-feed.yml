@@ -9,7 +9,7 @@ name: SShield crawler feed
 # (every 2 hours) never waits long for hosts; a log that answers 429 rests for
 # 3 hours, and the job fails when the Worker stopped running or its runs fail.
 #
-# Off until the owner sets the repository variable SHIELD_CRAWLER_ENABLED to
+# Off until a maintainer sets the repository variable SHIELD_CRAWLER_ENABLED to
 # true and adds SHIELD_CRAWLER_TOKEN to the `shield` environment. A scheduled
 # workflow in a public repository is paused after 60 days without repository
 # activity (GitHub's documentation).

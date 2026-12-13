@@ -89,3 +89,14 @@ test("isolated-world scriptlets and what needs them are left out", async () => {
 test("a scriptlet with no function is refused", () => {
   assert.throws(() => scriptlets([{ name: "broken.js" }]), /broken\.js has no function/);
 });
+
+test("a scriptlet whose helper needs a dropped helper is left out too", () => {
+  const fn = () => {};
+  const names = scriptlets([
+    { name: "isolated.fn", fn, world: "ISOLATED" },
+    { name: "middle.fn", fn, dependencies: ["isolated.fn"] },
+    { name: "top.js", fn, dependencies: ["middle.fn"] },
+    { name: "plain.js", fn },
+  ]).map(r => r.name);
+  assert.deepEqual(names, ["plain.js"]);
+});

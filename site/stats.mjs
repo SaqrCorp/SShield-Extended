@@ -35,7 +35,8 @@ export function statsFrom(manifest) {
 // Verified figures, or null with a warning.
 export async function fetchStats(url, { fetchImpl = fetch, keys = PINNED_KEYS, now = Date.now() } = {}) {
   try {
-    const res = await fetchImpl(url, { headers: { "user-agent": "sshield-site-build" } });
+    // A stalled server must not hold the deploy until its job times out.
+    const res = await fetchImpl(url, { headers: { "user-agent": "sshield-site-build" }, signal: AbortSignal.timeout(30_000) });
     if (!res.ok) throw new Error(`the server answered ${res.status}`);
     const verified = await verifyEnvelope((await res.text()).trim(), keys, LIMITS.manifestBytes);
     if (!verified) throw new Error("no pinned key verifies the manifest");
