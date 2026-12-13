@@ -523,7 +523,8 @@ test("both languages show every feature, not on sale, with a form that works wit
     const boxes = [...html.matchAll(/name="feature" value="([a-z]+)"/g)].map(m => m[1]);
     assert.deepEqual(boxes, [...FEATURES]);
     for (const f of FEATURE_LIST) assert.ok(html.includes(`<span class="wl-name">${f.name[lang]}</span>`), f.id);
-    assert.equal(html.split(t.waitlist.status).length - 1, FEATURES.length);
+    // Once a feature; the card's alt text in <head> names it too.
+    assert.equal(html.split("<body>")[1].split(t.waitlist.status).length - 1, FEATURES.length);
     assert.match(html, /type="email" name="email" required maxlength="254"/);
     assert.doesNotMatch(html, /name="(tier|company)"/);
     assert.match(html, /<div class="wl-trap" aria-hidden="true">[\s\S]*name="website" tabindex="-1"/);

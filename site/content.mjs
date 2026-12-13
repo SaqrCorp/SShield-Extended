@@ -9,6 +9,8 @@
 // sources.json, server.json, lib/rules.mjs and crawler/data/brands.json;
 // update them together. {placeholders} are filled in by site/build.mjs.
 
+// The page's one origin. Every absolute address the pages, the sitemap,
+// robots.txt and the link previews write is built from it (site/build.mjs).
 export const SITE = "https://secure.sshield.workers.dev/";
 export const REPO = "https://github.com/SaqrCorp/SShield-Extended";
 export const EMAIL = "saqrcorp@gmail.com";
@@ -67,6 +69,8 @@ export const content = {
       title: "SShield: blocks ads, trackers and dangerous sites",
       description:
         "SShield blocks ads, trackers and dangerous sites on the device, with lists rebuilt every six hours and signed with Ed25519. Saqr Tech publishes it as open source under MPL-2.0.",
+      imageAlt:
+        "SShield's gold shield mark and name on a dark ground, with the lines: SShield blocks ads, trackers and dangerous sites. Checks run on the device. Open source, MPL-2.0. Saqr Tech.",
     },
     skip: "Skip to content",
     nav: { browser: "In the browser", lists: "Lists", crawler: "Crawler", developers: "Developers", use: "Licence" },
@@ -280,7 +284,10 @@ export const content = {
         title: "SShield: waitlist for Business and Enterprise",
         description:
           "Join the waitlist for SShield's planned Business and Enterprise terms. Nothing is on sale yet. We send one email to confirm, then one when a feature opens.",
+        imageAlt:
+          "SShield's gold shield mark and name on a dark ground, with the lines: Business and Enterprise. A waitlist for the paid terms. Not on sale yet. Open source, MPL-2.0. Saqr Tech.",
       },
+      crumb: "Waitlist",
       eyebrow: "Business and Enterprise",
       title: "A waitlist for the paid terms.",
       lead: "Saqr Tech plans two contract tiers on top of the open source code and the community terms. Nothing is on sale yet, and no price is set.",
@@ -366,6 +373,8 @@ export const content = {
       title: "SShield: يحجب الإعلانات والمتتبّعات والمواقع الخطرة",
       description:
         "يحجب SShield الإعلانات والمتتبّعات والمواقع الخطرة على الجهاز نفسه، بقوائم تُبنى كل ست ساعات وتُوقَّع بمفتاح Ed25519. مفتوح المصدر برخصة MPL-2.0، وتنشره صقر تك.",
+      imageAlt:
+        "علامة SShield، الدرع الذهبي واسمه، على خلفية داكنة، ومعها السطور: يحجب SShield الإعلانات والمتتبّعات والمواقع الخطرة. يجري الفحص على الجهاز. مفتوح المصدر، برخصة MPL-2.0. صقر تك.",
     },
     skip: "انتقل إلى المحتوى",
     nav: { browser: "في المتصفح", lists: "القوائم", crawler: "الزاحف", developers: "للمطوّرين", use: "الرخصة" },
@@ -578,7 +587,10 @@ export const content = {
         title: "SShield: قائمة انتظار الأعمال والمؤسسات",
         description:
           "انضم إلى قائمة انتظار فئتَي الأعمال والمؤسسات المخطّط لهما في SShield. لا شيء معروض للبيع بعد. نرسل رسالةً واحدة للتأكيد، ثم رسالةً حين تُتاح الميزة.",
+        imageAlt:
+          "علامة SShield، الدرع الذهبي واسمه، على خلفية داكنة، ومعها السطور: الأعمال والمؤسسات. قائمة انتظار للخطط المدفوعة. غير معروضة للبيع بعد. مفتوح المصدر، برخصة MPL-2.0. صقر تك.",
       },
+      crumb: "قائمة الانتظار",
       eyebrow: "الأعمال والمؤسسات",
       title: "قائمة انتظار للخطط المدفوعة.",
       lead: "تخطط صقر تك لفئتين بعقد، فوق الشيفرة المفتوحة المصدر وشروط المجتمع. لا شيء منهما معروض للبيع بعد، ولم يُحدَّد سعر.",

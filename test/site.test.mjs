@@ -8,12 +8,13 @@
 // words follow the house rules.
 
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { build, page } from "../site/build.mjs";
-import { PICTURES, content } from "../site/content.mjs";
+import { CARD, CARDS, ICON_FILES, cardLines } from "../site/cards.mjs";
+import { PICTURES, SITE, content } from "../site/content.mjs";
 import { ICONS } from "../site/icons.mjs";
 import { standardLists } from "../site/pictures.mjs";
 import { fetchStats, sourceLists, statsFrom } from "../site/stats.mjs";
@@ -34,6 +35,22 @@ const pages = {
   ar: readFileSync(join(out, "ar", "index.html"), "utf8"),
   notFound: readFileSync(join(out, "404.html"), "utf8"),
 };
+const read = path => readFileSync(join(out, path), "utf8");
+const abs = path => new URL(path, SITE).href;
+
+// A PNG's width and height, from its IHDR chunk.
+function pngSize(file) {
+  const data = readFileSync(file);
+  assert.equal(data.toString("latin1", 1, 4), "PNG", file);
+  return { width: data.readUInt32BE(16), height: data.readUInt32BE(20) };
+}
+
+const meta = (html, key) => {
+  const found = [...html.matchAll(/<meta (?:property|name)="([^"]+)" content="([^"]*)"/g)].filter(m => m[1] == key);
+  return found.map(m => m[2].replaceAll("&quot;", '"').replaceAll("&amp;", "&"));
+};
+const jsonLd = html =>
+  [...html.matchAll(/<script type="application\/ld\+json">([^<]*)<\/script>/g)].flatMap(m => JSON.parse(m[1])["@graph"]);
 
 test("English and Arabic have the same keys and lists", () => {
   assert.deepEqual(shape(content.ar), shape(content.en));
@@ -54,11 +71,13 @@ test("the pages set their language and direction", () => {
 
 test("one script, /motion.js, and styles, fonts and icons come from the page's own origin", () => {
   for (const [name, html] of Object.entries(pages)) {
-    // The 404 page runs nothing; the two pages run only /motion.js.
+    // The 404 page runs nothing; the two pages run only /motion.js. Structured
+    // data is not run.
+    const data = /^<script type="application\/ld\+json">/;
     const scripts = [...html.matchAll(/<script\b[^>]*>[^<]*<\/script>/gi)].map(([tag]) => tag);
     const want = name == "notFound" ? [] : ['<script src="/motion.js" defer></script>'];
-    assert.deepEqual(scripts, want, name);
-    assert.equal((html.match(/<script/gi) ?? []).length, want.length, name);
+    assert.deepEqual(scripts.filter(tag => !data.test(tag)), want, name);
+    assert.equal((html.match(/<script/gi) ?? []).length, scripts.length, name);
     assert.doesNotMatch(html, /\son[a-z]+=/i, name);
     for (const [link] of html.matchAll(/<link [^>]*>/g)) {
       if (/rel="(canonical|alternate)"/.test(link)) continue;
@@ -200,4 +219,118 @@ test("the figures come from a verified manifest and are left out without one", a
   } finally {
     console.warn = warn;
   }
+});
+
+test("each page has its own link preview, in its language", () => {
+  const indexed = {
+    "/": ["home", "en"],
+    "/ar/": ["home", "ar"],
+    "/waitlist/": ["waitlist", "en"],
+    "/ar/waitlist/": ["waitlist", "ar"],
+  };
+  const titles = new Set();
+  for (const [path, [kind, lang]] of Object.entries(indexed)) {
+    const html = read(`${path}index.html`);
+    const other = lang == "en" ? "ar" : "en";
+    const c = CARDS.find(x => x.lang == lang && x.file == `/og/${kind}-${lang}.png`);
+    assert.ok(c, path);
+    assert.doesNotMatch(html, /name="robots"/, path);
+    assert.match(html, new RegExp(`<link rel="canonical" href="${abs(path)}">`), path);
+    assert.deepEqual(meta(html, "og:url"), [abs(path)], path);
+    assert.deepEqual(meta(html, "og:locale"), [lang == "en" ? "en_US" : "ar_AR"], path);
+    assert.deepEqual(meta(html, "og:locale:alternate"), [other == "en" ? "en_US" : "ar_AR"], path);
+    assert.deepEqual(meta(html, "og:image"), [abs(c.file)], path);
+    assert.deepEqual(meta(html, "twitter:image"), [abs(c.file)], path);
+    assert.deepEqual(meta(html, "og:image:width"), [String(CARD.width)], path);
+    assert.deepEqual(meta(html, "og:image:height"), [String(CARD.height)], path);
+    assert.deepEqual(meta(html, "og:image:type"), ["image/png"], path);
+    assert.deepEqual(meta(html, "og:image:alt"), [c.alt], path);
+    assert.deepEqual(meta(html, "twitter:image:alt"), [c.alt], path);
+    assert.deepEqual(meta(html, "twitter:card"), ["summary_large_image"], path);
+    const [title] = meta(html, "og:title");
+    assert.deepEqual(meta(html, "twitter:title"), [title], path);
+    assert.ok(html.includes(`<title>${title}</title>`), path);
+    assert.ok(!titles.has(title), `${path}: a title of its own`);
+    titles.add(title);
+    assert.deepEqual(meta(html, "twitter:description"), meta(html, "description"), path);
+    assert.deepEqual(meta(html, "og:description"), meta(html, "description"), path);
+    // Open Graph comes before the stylesheet, early in <head>.
+    assert.ok(html.indexOf('property="og:image"') < html.indexOf('rel="stylesheet"'), path);
+    // Structured data: the site, its publisher, and SShield on the main pages;
+    // the way back on the waitlist.
+    const graph = jsonLd(html);
+    const types = graph.map(node => node["@type"]);
+    assert.ok(types.includes("WebSite") && types.includes("Organization"), path);
+    assert.equal(graph.find(n => n["@type"] == "WebSite").inLanguage, lang, path);
+    assert.equal(graph.find(n => n["@type"] == "Organization").name, "Saqr Tech", path);
+    if (kind == "home") {
+      const app = graph.find(n => n["@type"] == "SoftwareApplication");
+      assert.equal(app.name, "SShield", path);
+      assert.equal(app.offers.price, "0", path);
+      assert.equal(app.aggregateRating, undefined, "no rating anyone did not give");
+    } else {
+      const crumbs = graph.find(n => n["@type"] == "BreadcrumbList").itemListElement;
+      assert.deepEqual(
+        crumbs.map(i => i.item),
+        [abs(content[lang].path), abs(path)],
+        path
+      );
+    }
+    for (const node of graph) {
+      for (const value of JSON.stringify(node).match(/https:\/\/[^"]+/g)) {
+        assert.ok(!value.includes("workers.dev") || value.startsWith(SITE) || /saqrtech|github/.test(value), value);
+      }
+    }
+  }
+  // The waitlist's answers are not listed and show the waitlist's card.
+  for (const lang of ["en", "ar"]) {
+    const html = read(`${content[lang].waitlist.path}thanks/index.html`);
+    assert.match(html, /<meta name="robots" content="noindex">/);
+    assert.deepEqual(meta(html, "og:image"), [abs(`/og/waitlist-${lang}.png`)]);
+  }
+});
+
+test("the cards are 1200x630 PNGs under 300 KB whose alt names every line they show", () => {
+  for (const c of CARDS) {
+    const file = join(out, c.file);
+    assert.ok(existsSync(file), c.file);
+    assert.deepEqual(pngSize(file), { width: CARD.width, height: CARD.height }, c.file);
+    assert.ok(statSync(file).size < 300_000, c.file);
+    for (const line of cardLines(c)) assert.ok(c.alt.includes(line.replace(/[.]$/, "")), `${c.file}: ${line}`);
+  }
+  for (const icon of Object.values(ICON_FILES)) {
+    const file = join(out, icon.file);
+    assert.ok(existsSync(file), icon.file);
+    if (icon.size) assert.deepEqual(pngSize(file), { width: icon.size, height: icon.size }, icon.file);
+  }
+  // A .ico of PNGs: 16, 32 and 48.
+  const ico = readFileSync(join(out, ICON_FILES.ico.file));
+  assert.equal(ico.readUInt16LE(2), 1);
+  assert.equal(ico.readUInt16LE(4), ICON_FILES.ico.sizes.length);
+});
+
+test("the sitemap, robots.txt and manifests name the page's one origin", () => {
+  const sitemap = read("sitemap.xml");
+  const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
+  assert.deepEqual(locs, ["/", "/ar/", "/waitlist/", "/ar/waitlist/"].map(abs));
+  // Each entry names both languages and the default.
+  assert.equal((sitemap.match(/<xhtml:link rel="alternate" hreflang="(en|ar|x-default)"/g) ?? []).length, locs.length * 3);
+  for (const url of sitemap.match(/https:\/\/[^"<]+/g)) {
+    if (!url.includes("sitemaps.org") && !url.includes("w3.org")) assert.ok(url.startsWith(SITE), url);
+  }
+  assert.match(read("robots.txt"), new RegExp(`^Sitemap: ${abs("/sitemap.xml")}$`, "m"));
+  for (const lang of ["en", "ar"]) {
+    const t = content[lang];
+    const manifest = JSON.parse(read(`${t.path}manifest.webmanifest`));
+    assert.equal(manifest.lang, lang);
+    assert.equal(manifest.dir, t.dir);
+    assert.equal(manifest.start_url, t.path);
+    assert.deepEqual(
+      manifest.icons.map(i => `${i.sizes} ${i.purpose}`),
+      ["192x192 any", "512x512 any", "512x512 maskable"]
+    );
+    assert.ok(pages[lang].includes(`<link rel="manifest" href="${t.path}manifest.webmanifest">`), lang);
+    assert.ok(pages[lang].includes('<link rel="apple-touch-icon" href="/apple-touch-icon.png">'), lang);
+  }
+  assert.match(read("_headers"), /manifest-src 'self'/);
 });

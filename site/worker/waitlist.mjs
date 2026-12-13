@@ -175,7 +175,7 @@ export async function join(db, entry, now) {
 const NO_STORE = { "cache-control": "no-store", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer" };
 // The same policy as site/public/_headers, for the pages this script answers with.
 export const PAGE_CSP =
-  "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+  "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
 const notFound = () => new Response("Not found", { status: 404, headers: NO_STORE });
 const statePath = (lang, state) => `${lang == "ar" ? "/ar" : ""}/waitlist/${state}/`;
