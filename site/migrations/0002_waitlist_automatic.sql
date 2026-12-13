@@ -3,8 +3,8 @@
 -- random token for its confirm and leave links:
 --
 --   unconfirmed  joined; Wasl mails the confirm link once (confirm_mailed_at).
---                Deleted 7 days after that mail, or 7 days after joining if it
---                was never mailed.
+--                Deleted 7 days after that mail; never before it, however
+--                long the mail waits for Wasl.
 --   confirmed    the confirm link was opened. Wasl mails it once when its
 --                feature is open in waitlist/features.json (notified_at).
 --   notified     deleted 12 months after notified_at.

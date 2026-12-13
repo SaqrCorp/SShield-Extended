@@ -5,8 +5,8 @@
 // Builds the SShield page (https://secure.sshield.workers.dev/) into
 // site/dist/: index.html in English, ar/index.html in Arabic, the waitlist
 // for the planned paid terms at waitlist/ and ar/waitlist/ with its answers
-// (thanks, check, busy, confirmed, left, gone; site/worker/waitlist.mjs sends
-// the reader to them or serves them), 404.html with both, and site/public/ copied as it is. Node 24, no packages; the pages run
+// (thanks, check, busy, confirmed, leaving, left, gone; site/worker/waitlist.mjs
+// sends the reader to them or serves them), 404.html with both, and site/public/ copied as it is. Node 24, no packages; the pages run
 // one same-origin script, /motion.js, and read whole without it. The pictures
 // of SShield in a browser are site/pictures.mjs; the numbers come from the
 // live signed manifest (site/stats.mjs) and are left out when it cannot be
@@ -24,7 +24,7 @@ import { CODE, EMAIL, LINKS, LIVE_MANIFEST, SITE, content } from "./content.mjs"
 import { esc, icon } from "./html.mjs";
 import { dangerPicture, prefsPicture, stagePicture } from "./pictures.mjs";
 import { fetchStats, sourceLists } from "./stats.mjs";
-import { FEATURE_LIST, FEATURES } from "./worker/waitlist.mjs";
+import { FEATURE_LIST, FEATURES, TOKEN_SLOT } from "./worker/waitlist.mjs";
 
 export { esc, icon };
 
@@ -492,7 +492,9 @@ ${footer(t)}
 }
 
 // One of the waitlist's answers: thanks, check or busy after the form;
-// confirmed, left or gone after an email's link.
+// confirmed, leaving, left or gone after an email's link. leaving asks before
+// anything is deleted: its one button posts the row's token, which the Worker
+// writes into TOKEN_SLOT.
 export function statePage(lang, state) {
   const t = content[lang];
   const other = content[lang == "en" ? "ar" : "en"];
@@ -514,10 +516,14 @@ ${header(t, other, { home: t.path, otherPath: statePath(other, state) })}
 <section class="section wl-state" aria-labelledby="state-title">
   <div class="wrap">
     <div class="nf">
-      ${icon(["check", "busy", "gone"].includes(state) ? "triangle-exclamation-point" : "shield-check", "wl-state-icon")}
+      ${icon(["check", "busy", "leaving", "gone"].includes(state) ? "triangle-exclamation-point" : "shield-check", "wl-state-icon")}
       <h1 id="state-title">${esc(s[state].title)}</h1>
       <p>${text}</p>
-      ${more(t.waitlist.path, s.back)}
+      ${
+        state == "leaving"
+          ? `<form class="wl-leave" method="post" action="/waitlist/leave?t=${TOKEN_SLOT}"><button class="btn btn-gold" type="submit"><span>${esc(s.leaving.button)}</span></button></form>\n      `
+          : ""
+      }${more(t.waitlist.path, s.back)}
     </div>
   </div>
 </section>
@@ -528,7 +534,7 @@ ${footer(t)}
 `;
 }
 
-export const WAITLIST_STATES = ["thanks", "check", "busy", "confirmed", "left", "gone"];
+export const WAITLIST_STATES = ["thanks", "check", "busy", "confirmed", "leaving", "left", "gone"];
 
 export function notFound() {
   const block = t => `<section class="nf" lang="${t.lang}" dir="${t.dir}">

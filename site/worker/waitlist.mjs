@@ -15,8 +15,12 @@
 //                            answers the same. A filled honeypot answers like
 //                            a join and stores nothing.
 //   GET  /waitlist/confirm?t=   confirms the email's unconfirmed rows.
-//   GET|POST /waitlist/leave?t= deletes every row of the email at once (POST is
-//                            RFC 8058's one-click List-Unsubscribe-Post).
+//   GET  /waitlist/leave?t=  a page with one "Leave the waitlist" button that
+//                            posts the same token; it deletes nothing, so a
+//                            mail scanner that opens links removes no one.
+//   POST /waitlist/leave?t=  deletes every row of the email at once: the
+//                            button, or RFC 8058's one-click
+//                            List-Unsubscribe-Post from the mail client.
 //   /waitlist/api/*          Wasl's API, every request signed with Wasl's
 //                            Ed25519 key; 404 for anything else:
 //     GET  pending?limit=N   the emails to send, oldest first
@@ -26,8 +30,9 @@
 // waitlist/features.json names each feature in both languages, its link and
 // whether it is open; whoever ships a feature sets open: true in that pull
 // request, and Wasl's next run mails every confirmed row for it. The daily
-// Cron Trigger (prune) deletes unconfirmed rows after 7 days and every row 12
-// months after its open email.
+// Cron Trigger (prune) deletes unconfirmed rows 7 days after their confirm
+// email and every row 12 months after its open email. A row whose confirm
+// email has not gone yet is never pruned, so sign-ups wait for Wasl.
 //
 // Kept per row: the email (trimmed, lowercased), the feature, the page's
 // language, the state, a random token for its links and three dates. To limit
@@ -202,11 +207,17 @@ export async function handleJoin(request, env, { now = Date.now() } = {}) {
   return see(url, entry.lang, "thanks");
 }
 
+// The slot in the built leave page's form action (site/build.mjs statePage)
+// that the row's token fills.
+export const TOKEN_SLOT = "__TOKEN__";
+
 // The confirm and leave answers are the built pages (site/build.mjs statePage)
 // in the row's language, served from the assets with this script's headers.
-async function statePageResponse(request, env, lang, state) {
+// A token is only [A-Za-z0-9_-], so it goes into the page as it is.
+async function statePageResponse(request, env, lang, state, token = "") {
   const asset = await env.ASSETS.fetch(new Request(new URL(statePath(lang, state), request.url)));
-  return new Response(request.method == "HEAD" ? null : asset.body, {
+  const html = (await asset.text()).replaceAll(TOKEN_SLOT, token);
+  return new Response(request.method == "HEAD" ? null : html, {
     status: 200,
     headers: { "content-type": "text/html; charset=utf-8", "content-security-policy": PAGE_CSP, ...NO_STORE },
   });
@@ -218,7 +229,8 @@ const askedLang = request => (/^\s*ar\b/i.test(request.headers.get("accept-langu
 async function rowFor(db, url) {
   const token = url.searchParams.get("t") ?? "";
   if (!db || !TOKEN.test(token)) return null;
-  return db.prepare("SELECT email, lang FROM waitlist WHERE token = ?1").bind(token).first();
+  const row = await db.prepare("SELECT email, lang FROM waitlist WHERE token = ?1").bind(token).first();
+  return row && { ...row, token };
 }
 
 /** GET /waitlist/confirm?t=: confirms every unconfirmed row of the token's email. */
@@ -236,13 +248,18 @@ export async function handleConfirm(request, env, { now = Date.now() } = {}) {
   return statePageResponse(request, env, row.lang, "confirmed");
 }
 
-/** GET or POST /waitlist/leave?t=: deletes every row of the token's email at once. */
+/**
+ * /waitlist/leave?t=: GET asks, with one button that posts the same token;
+ * POST (that button, or a mail client's one-click) deletes every row of the
+ * token's email at once.
+ */
 export async function handleLeave(request, env) {
   if (!["GET", "HEAD", "POST"].includes(request.method)) {
     return new Response("Method not allowed", { status: 405, headers: { allow: "GET, HEAD, POST", ...NO_STORE } });
   }
   const row = await rowFor(env.DB, new URL(request.url));
   if (!row) return statePageResponse(request, env, askedLang(request), "gone");
+  if (request.method != "POST") return statePageResponse(request, env, row.lang, "leaving", row.token);
   await env.DB.prepare("DELETE FROM waitlist WHERE email = ?1").bind(row.email).run();
   return statePageResponse(request, env, row.lang, "left");
 }
@@ -484,13 +501,14 @@ export function monthsBefore(now, months) {
 
 /**
  * The daily Cron Trigger: unconfirmed rows 7 days after their confirm mail
- * (or after joining, when none went), notified rows 12 months after the open
+ * (never before it went, however long Wasl takes), notified rows 12 months
+ * after the open
  * email, and the API's and the join limit's old records.
  */
 export async function prune(db, now) {
   const hour = Math.floor(now / HOUR);
   const [unconfirmed, notified] = await db.batch([
-    db.prepare("DELETE FROM waitlist WHERE state = 'unconfirmed' AND COALESCE(confirm_mailed_at, created_at) < ?1").bind(now - LIMITS.unconfirmedMs),
+    db.prepare("DELETE FROM waitlist WHERE state = 'unconfirmed' AND confirm_mailed_at IS NOT NULL AND confirm_mailed_at < ?1").bind(now - LIMITS.unconfirmedMs),
     db.prepare("DELETE FROM waitlist WHERE state = 'notified' AND notified_at < ?1").bind(monthsBefore(now, LIMITS.keepMonths)),
     db.prepare("DELETE FROM waitlist_api_seen WHERE at < ?1").bind(now - LIMITS.seenMs),
     db.prepare("DELETE FROM waitlist_limits WHERE hour < ?1").bind(hour - 1),

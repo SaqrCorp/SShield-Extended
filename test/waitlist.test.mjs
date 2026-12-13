@@ -362,14 +362,34 @@ test("the jobs: one confirm mail per sign-up, an open mail per confirmed row onc
   assert.equal(list.rows.length, 3);
 });
 
-test("the leave link deletes every row of the email at once, by GET or one-click POST", async () => {
+test("the leave link asks on GET and deletes every row of the email on POST, the button's or a one-click", async () => {
   const db = makeDb();
   const env = { DB: db, ASSETS };
   await handleJoin(post({ ...good, lang: "ar", email: "a@example.com", feature: ["hourly", "feed", "dpa"] }), env, { now: NOW });
   await handleJoin(post({ ...good, email: "b@example.com" }, { ip: "198.51.100.2" }), env, { now: NOW });
-  const leave = await handleLeave(new Request(`${ORIGIN}/waitlist/leave?t=${tokenOf(db, "a@example.com", "feed")}`), env);
+  const token = tokenOf(db, "a@example.com", "feed");
+  const url = `${ORIGIN}/waitlist/leave?t=${token}`;
+
+  // A mail scanner opening the link (GET or HEAD) deletes nothing.
+  for (const method of ["GET", "HEAD"]) {
+    const ask = await worker.fetch(new Request(url, { method }), env);
+    assert.equal(ask.status, 200, method);
+    assert.equal(ask.headers.get("cache-control"), "no-store");
+    assert.equal(ask.headers.get("content-security-policy"), PAGE_CSP);
+  }
+  assert.equal(db.rows().length, 5);
+  const html = await (await handleLeave(new Request(url), env)).text();
+  assert.match(html, /<html lang="ar"/);
+  // One button, posting the same token to the same path; nothing else to submit.
+  const forms = [...html.matchAll(/<form\b[^>]*>[\s\S]*?<\/form>/g)].map(m => m[0]);
+  assert.deepEqual(forms, [
+    `<form class="wl-leave" method="post" action="/waitlist/leave?t=${token}"><button class="btn btn-gold" type="submit"><span>${content.ar.waitlist.states.leaving.button}</span></button></form>`,
+  ]);
+  assert.doesNotMatch(html, /__TOKEN__/);
+
+  // The button posts a form with no fields; the email's rows go at once.
+  const leave = await worker.fetch(new Request(url, { method: "POST", headers: { origin: ORIGIN, "content-type": "application/x-www-form-urlencoded" }, body: "" }), env);
   assert.equal(leave.status, 200);
-  assert.equal(leave.headers.get("cache-control"), "no-store");
   assert.match(await leave.text(), /<html lang="ar"[\s\S]*لم يعد بريدك في قائمة الانتظار/);
   assert.deepEqual([...new Set(db.rows().map(r => r.email))], ["b@example.com"]);
 
@@ -394,7 +414,7 @@ test("the leave link deletes every row of the email at once, by GET or one-click
   assert.equal((await handleLeave(new Request(`${ORIGIN}/waitlist/leave?t=x`, { method: "PUT" }), env)).status, 405);
 });
 
-test("the daily prune deletes unconfirmed rows after 7 days and rows 12 months after their open mail", async () => {
+test("the daily prune deletes unconfirmed rows 7 days after their confirm mail, never before it went, and rows 12 months after their open mail", async () => {
   const db = makeDb();
   const insert = db.sqlite.prepare(
     "INSERT INTO waitlist (email, feature, lang, state, token, created_at, confirm_mailed_at, notified_at) VALUES (?, 'hourly', 'en', ?, ?, ?, ?, ?)"
@@ -402,7 +422,9 @@ test("the daily prune deletes unconfirmed rows after 7 days and rows 12 months a
   const rows = [
     ["mailed-8d@x.com", "unconfirmed", NOW - 9 * DAY, NOW - 8 * DAY, null, false],
     ["mailed-6d@x.com", "unconfirmed", NOW - 30 * DAY, NOW - 6 * DAY, null, true],
-    ["never-mailed-8d@x.com", "unconfirmed", NOW - 8 * DAY, null, null, false],
+    // While Wasl's sender is not live, sign-ups wait however old they are.
+    ["never-mailed-8d@x.com", "unconfirmed", NOW - 8 * DAY, null, null, true],
+    ["never-mailed-400d@x.com", "unconfirmed", NOW - 400 * DAY, null, null, true],
     ["never-mailed-1d@x.com", "unconfirmed", NOW - DAY, null, null, true],
     ["confirmed-old@x.com", "confirmed", NOW - 400 * DAY, NOW - 400 * DAY, null, true],
     ["notified-13m@x.com", "notified", NOW - 500 * DAY, NOW - 500 * DAY, monthsBefore(NOW, 13), false],
@@ -411,7 +433,7 @@ test("the daily prune deletes unconfirmed rows after 7 days and rows 12 months a
   ];
   rows.forEach(([email, state, created, mailed, notified], i) => insert.run(email, state, `token-${i}`.padEnd(43, "x"), created, mailed, notified));
   db.sqlite.prepare("INSERT INTO waitlist_api_seen (signature, at) VALUES ('old', ?), ('new', ?)").run(NOW - LIMITS.seenMs - 1, NOW);
-  assert.deepEqual(await prune(db, NOW), { unconfirmed: 2, notified: 2 });
+  assert.deepEqual(await prune(db, NOW), { unconfirmed: 1, notified: 2 });
   assert.deepEqual(
     db.rows().map(r => r.email).sort(),
     rows.filter(r => r[5]).map(r => r[0]).sort()

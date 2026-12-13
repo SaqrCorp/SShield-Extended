@@ -325,6 +325,11 @@ export const content = {
           title: "You are on the waitlist.",
           text: "We send you one email when a feature you chose opens. It has a link to leave.",
         },
+        leaving: {
+          title: "Leave the waitlist.",
+          text: "This deletes your email and every feature you chose, at once. We send you nothing more.",
+          button: "Leave the waitlist",
+        },
         left: {
           title: "You left the waitlist.",
           text: "Your email and every feature you chose are deleted. We send you nothing more.",
@@ -617,6 +622,11 @@ export const content = {
         confirmed: {
           title: "أنت في قائمة الانتظار.",
           text: "نرسل إليك رسالةً واحدة حين تُتاح ميزةٌ اخترتها، وفيها رابطٌ للخروج من القائمة.",
+        },
+        leaving: {
+          title: "الخروج من قائمة الانتظار.",
+          text: "يحذف هذا بريدك وكل ميزة اخترتها، فورًا، ولن نرسل إليك شيئًا بعد ذلك.",
+          button: "اخرج من قائمة الانتظار",
         },
         left: {
           title: "لم يعد بريدك في قائمة الانتظار.",
