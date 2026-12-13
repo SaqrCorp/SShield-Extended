@@ -52,16 +52,13 @@ ${icon("menu")}
 </div>`;
 }
 
-// Lines of an article, in the shape of text, with no words to read.
-const lines = (n, cls = "") =>
-  `<span class="lines${cls ? ` ${cls}` : ""}">${Array.from({ length: n }, () => `<span></span>`).join("")}</span>`;
-
 // The address bar's SShield button with the page's count, and the site panel
-// that opens under it. The count steps 1, 2, 3 as the page's ads and tracker
-// are stopped; nothing shows at 0, as in the browser.
+// that opens under it, over a sample article. The count steps 1, 2, 3 as the
+// page's ads and tracker are stopped; nothing shows at 0, as in the browser.
 export function stagePicture(t) {
   const u = t.ui;
   const p = u.panel;
+  const a = u.article;
   const { ads, trackers } = PICTURES.counts;
   const total = ads + trackers;
   const digits = Array.from({ length: total }, (_, i) => `<span>${i + 1}</span>`).join("");
@@ -72,10 +69,10 @@ ${tabs(u.tab)}
 ${toolbar(host(PICTURES.host), shield)}
 <div class="win-body">
 <div class="page">
-<span class="page-title"></span>
-${lines(4)}
-<span class="page-photo"></span>
-${lines(5)}
+<p class="art-title">${esc(a.title)}</p>
+<p class="art-byline">${esc(a.byline)}</p>
+<span class="art-photo"></span>
+${a.paragraphs.map(text => `<p class="art-p">${esc(text)}</p>`).join("\n")}
 <span class="ad ad-top m a-ad1"><span>${esc(u.ad)}</span></span>
 <span class="ad ad-side m a-ad2"><span>${esc(u.ad)}</span></span>
 </div>

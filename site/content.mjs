@@ -5,8 +5,9 @@
 // Every word on the SShield page, in English and Arabic (written natively,
 // not translated). site/build.mjs renders both; test/site.test.mjs checks
 // that the two have the same keys and that no claim names a product that is
-// not public yet. Numbers come from sources.json, server.json, lib/rules.mjs
-// and crawler/data/brands.json; update them together.
+// not public yet. Numbers come from the live signed manifest (site/stats.mjs),
+// sources.json, server.json, lib/rules.mjs and crawler/data/brands.json;
+// update them together. {placeholders} are filled in by site/build.mjs.
 
 export const SITE = "https://secure.sshield.workers.dev/";
 export const REPO = "https://github.com/SaqrCorp/SShield-Extended";
@@ -26,18 +27,24 @@ export const LINKS = {
   security: file("SECURITY.md"),
   roadmap: file("docs/ROADMAP.md"),
   sources: file("sources.json"),
+  detection: file("docs/DETECTION.md"),
+  workflows: `${REPO}/tree/main/.github/workflows`,
   licence: file("LICENSE"),
   email: `mailto:${EMAIL}`,
 };
 
 export const CODE = `import { verifyEnvelope, PINNED_KEYS, LIMITS } from "./lib/rules.mjs";
 
-const res = await fetch("${LIVE_MANIFEST}");
-const signed = await verifyEnvelope(await res.text(), PINNED_KEYS, LIMITS.manifestBytes);
+const url = "${LIVE_MANIFEST}";
+const text = await (await fetch(url)).text();
+const signed = await verifyEnvelope(text, PINNED_KEYS,
+  LIMITS.manifestBytes);
 if (!signed) throw new Error("not signed by a pinned key");
 
-// signed.payload is the manifest: fetch each list by its sha256.
-console.log(signed.payload.issued, signed.payload.lists.map(list => list.id));`;
+// Each list, by its sha256, with its rule count.
+for (const list of signed.payload.lists) {
+  console.log(list.id, list.rules, list.sha256);
+}`;
 
 // What the pictures of the browser show (site/pictures.mjs). The counts are the
 // ads and the tracker on the picture's page; the date is the first signed
@@ -57,48 +64,61 @@ export const content = {
     dir: "ltr",
     path: "/",
     meta: {
-      title: "SShield: ad, tracker and dangerous-site blocking by Saqr Tech",
+      title: "SShield: blocks ads, trackers and dangerous sites",
       description:
-        "SShield blocks ads, trackers and dangerous sites. Saqr Tech publishes it as open source under MPL-2.0. Its lists are rebuilt every six hours and signed with Ed25519.",
+        "SShield blocks ads, trackers and dangerous sites on the device, with lists rebuilt every six hours and signed with Ed25519. Saqr Tech publishes it as open source under MPL-2.0.",
     },
     skip: "Skip to content",
-    nav: { browser: "In the browser", what: "Protection", how: "How it works", developers: "Developers", use: "Licence" },
+    nav: { browser: "In the browser", lists: "Lists", crawler: "Crawler", developers: "Developers", use: "Licence" },
     switchLabel: "العربية",
     hero: {
+      eyebrow: "Open source, MPL-2.0",
       title: "SShield blocks ads, trackers and dangerous sites.",
-      lead: "Saqr Tech publishes it as open source under MPL-2.0. The lists are rebuilt every six hours and signed with Ed25519, and a product checks the signature before it uses any rule.",
+      lead: "Every request is checked on the device, against lists rebuilt every six hours and signed with Ed25519. No address you visit is sent anywhere to be checked.",
       primary: "Read the code",
-      secondary: "Live manifest",
-      live: "Live since 12 December 2026.",
+      secondary: "Signed manifest",
+      bundle: "Current bundle: {date}, {n} lists, signature verified.",
+      fallback: "A new bundle every six hours.",
     },
     browser: {
       title: "In the browser",
-      lead: "In a browser, SShield sits at the end of the address bar, in the site panel, in Settings and on the warning page.",
       steps: [
         {
-          title: "Ads and trackers stop before they load.",
-          text: "SShield matches every request on the device against the signed lists. A request a list names is not sent.",
+          title: "The page loads without its ads.",
+          text: "SShield matches each request against the lists before it is sent. The two ads and the tracker on this page are never fetched.",
         },
         {
           title: "The count sits in the address bar.",
           text: "SShield's mark at the end of the address shows how many requests it stopped on this page.",
         },
         {
-          title: "The panel names what stopped.",
-          text: "A click on the mark opens the site panel: a switch for this site, each kind with its count, and the hosts.",
+          title: "The panel names each one.",
+          text: "A click on the mark opens the site panel: a switch for this site, each kind with its count, and the hosts it stopped.",
         },
       ],
       label:
-        "A browser window on a news page. SShield's mark at the end of the address bar shows 3, and its site panel is open: SShield is on for this site, with 2 ads and 1 tracker stopped.",
+        "A browser window on a news article. SShield's mark at the end of the address bar shows 3, and its site panel is open: SShield is on for this site, with 2 ads and 1 tracker stopped.",
+    },
+    stats: {
+      eyebrow: "In the bundle",
+      title: "What the current bundle holds.",
+      blockRules: "rules for ads and trackers",
+      dangerous: "phishing hosts and links",
+      lists: "lists, each under its own licence",
+      hours: "hours between checks for a new bundle",
+      note: "Counted from the signed manifest of {date}, verified with the pinned key when this page was built.",
+      link: "Open the manifest",
     },
     danger: {
+      eyebrow: "Dangerous sites",
       title: "A dangerous page stops before it opens.",
-      text: "Each page is checked on the device, by its host and by a hash of its link, against public lists of phishing sites. A page on a list opens a warning first. The address is not sent anywhere to be checked.",
-      note: "A list can be wrong. The warning page has a link to report a mistake, and a person reads each report.",
+      text: "Each address is checked on the device, by its host and by a hash of its link, against public lists of phishing sites. A match opens a warning instead of the page.",
+      note: "A list can be wrong. The warning links to a report form, and a person reads each report.",
       label:
         "A browser window on account-verify.example showing a red warning page: Dangerous site ahead, with Go back, See details, and the report link.",
     },
     settings: {
+      eyebrow: "Settings",
       title: "Settings has its own section.",
       text: "On or off, Standard or Strict, the warning for dangerous sites, the date of the lists in use, a check for new ones, and the sites where SShield is off.",
       label:
@@ -107,9 +127,19 @@ export const content = {
     // The browser's own words for SShield, from SaqrCorp/SadimBrowser's
     // components/sadimshield/locales/*/shield.ftl and features/locales/*/features.ftl
     // (pull requests 39 and 41 there). The browser's name is "The browser" here.
+    // The article is the picture's sample page.
     ui: {
       tab: "News",
       ad: "Ad",
+      article: {
+        title: "Night trains return to six routes",
+        byline: "Travel desk, 4 min read",
+        paragraphs: [
+          "Six overnight routes reopen this spring, with sleeper cars and a later last departure.",
+          "Tickets go on sale a month ahead. Seats cost less on weekdays, and a bed costs about as much as a hotel room.",
+          "Trains leave on Fridays at 22:40 and arrive at 07:15.",
+        ],
+      },
       panel: {
         site: "SShield on this site",
         siteText: "Blocks ads, trackers and harmful sites.",
@@ -144,37 +174,65 @@ export const content = {
         none: "No sites yet",
       },
     },
-    what: {
-      title: "What it blocks",
-      lead: "The lists come in one signed bundle that a browser or an app reads.",
-      items: [
-        { title: "Ads and trackers", text: "Community filter lists are merged into one bundle and matched on the device." },
-        { title: "Phishing", text: "Each page is checked on the device, by host and by link hash, before it opens." },
+    lists: {
+      eyebrow: "Lists",
+      title: "Community lists, compiled into one bundle.",
+      lead: "Standard uses every list but the annoyances. Strict adds them.",
+      caption: "The lists in the current bundle",
+      columns: { list: "List", kind: "Kind", level: "Level", rules: "Rules", licence: "Licence" },
+      kinds: {
+        ads: "Ads",
+        trackers: "Trackers",
+        harmful: "Harmful",
+        fixes: "Fixes",
+        annoyances: "Annoyances",
+        dangerous: "Phishing",
+      },
+      levels: { standard: "Standard", strict: "Strict" },
+      note: "A list ships only under a licence that lets a business ship it. Each licence is recorded in sources.json and NOTICE.",
+      link: "Read sources.json",
+    },
+    crawler: {
+      eyebrow: "Crawler",
+      title: "A crawler looks for sites no list has yet.",
+      lead: "A list holds what someone has already reported. The crawler looks at new addresses before anyone reports them.",
+      steps: [
         {
-          title: "Look-alike addresses",
-          text: "Addresses that imitate 117 brands are flagged, from banks and payment services to telecoms and government sites.",
+          title: "Find",
+          text: "New certificates in Certificate Transparency logs and new phishing hosts, kept when the name imitates one of {brands} brands.",
         },
-        { title: "New dangerous sites", text: "A crawler opens suspect sites in a sealed browser. A site is not listed until two runs agree." },
-        { title: "Reported mistakes", text: "A site blocked by mistake is reviewed by a person. A reported dangerous site goes to the crawler." },
+        {
+          title: "Open",
+          text: "Each address opens in a locked-down browser on Cloudflare Workers. Its page is scored by written rules, each with its reason.",
+        },
+        { title: "Agree", text: "A site is listed only when two separate runs agree on it." },
+        { title: "Review", text: "A reported mistake goes to a person. A reported dangerous site goes back to the crawler." },
       ],
+      inBundle: "{n} sites the crawler confirmed are in the current bundle.",
+      notYet: "The current bundle holds no site from the crawler yet.",
+      link: "Read the crawler's design",
     },
     privacy: {
+      eyebrow: "Privacy",
       title: "Checks run on the device.",
       text: "Lists download whole, and every check runs on the device. SShield receives no address you visit.",
-      note: "A report keeps the host, its kind and the date. The sender stays a keyed hash, for about two days.",
+      note: "A report keeps the host, its kind and the date. The sender is kept as a keyed hash, for about two days.",
     },
     how: {
-      title: "The lists are rebuilt every six hours.",
+      eyebrow: "Publishing",
+      title: "A new bundle every six hours.",
       lead: "The build runs in public workflows that anyone can read.",
       steps: [
-        { title: "Fetch", text: "14 lists, each with its licence on record." },
+        { title: "Fetch", text: "Each list in sources.json, with its licence on record." },
         { title: "Clean", text: "Hosts that must never be blocked whole are removed." },
         { title: "Test", text: "A bundle that fails a fixed check is not published." },
         { title: "Sign", text: "Each list named by its sha256. The manifest signed with Ed25519." },
         { title: "Publish", text: "A bundle every six hours. An emergency file, checked every 30 minutes." },
       ],
+      link: "Read the workflows",
     },
     developers: {
+      eyebrow: "Developers",
       title: "A client verifies each bundle before it blocks.",
       lead: "The checks are plain JavaScript modules with no packages. verifyEnvelope returns the manifest when a pinned key signed it, and null otherwise.",
       checksTitle: "A client refuses any bundle that is not",
@@ -189,6 +247,7 @@ export const content = {
       codeLabel: "JavaScript",
     },
     use: {
+      eyebrow: "Licence",
       title: "Licence and terms",
       lead: "The code is open source under MPL-2.0. A product that uses the hosted lists under the community terms shows the badge, unchanged, where its users can see it.",
       contract: "Use of the hosted lists without the badge comes under a contract. Its terms are a draft. Nothing is on sale yet.",
@@ -201,8 +260,8 @@ export const content = {
       height: 36,
     },
     next: {
-      title: "Planned",
-      lead: "These are planned and not built yet.",
+      eyebrow: "Planned",
+      title: "Planned, not built yet",
       items: [
         {
           title: "Site and API protection",
@@ -218,6 +277,7 @@ export const content = {
       company: { label: "Saqr Tech", href: "https://saqrtech.sqr.workers.dev/en/" },
       wasl: { label: "Wasl, our assistant", href: "https://wasl.sqr.workers.dev/welcome" },
       nour: { label: "Nour, our search", href: "https://search.nourengine.workers.dev/?hl=en" },
+      project: "SShield",
       code: "Code",
       security: "Report a security problem",
       trademark: "Name and badge",
@@ -233,48 +293,61 @@ export const content = {
     dir: "rtl",
     path: "/ar/",
     meta: {
-      title: "SShield: حجب الإعلانات والمتتبّعات والمواقع الخطرة من صقر تك",
+      title: "SShield: يحجب الإعلانات والمتتبّعات والمواقع الخطرة",
       description:
-        "يحجب SShield الإعلانات والمتتبّعات والمواقع الخطرة. تنشره صقر تك مفتوح المصدر برخصة MPL-2.0. تُبنى قوائمه من جديد كل ست ساعات وتُوقَّع بمفتاح Ed25519.",
+        "يحجب SShield الإعلانات والمتتبّعات والمواقع الخطرة على الجهاز نفسه، بقوائم تُبنى كل ست ساعات وتُوقَّع بمفتاح Ed25519. مفتوح المصدر برخصة MPL-2.0، وتنشره صقر تك.",
     },
     skip: "انتقل إلى المحتوى",
-    nav: { browser: "في المتصفح", what: "الحماية", how: "آلية العمل", developers: "للمطوّرين", use: "الرخصة" },
+    nav: { browser: "في المتصفح", lists: "القوائم", crawler: "الزاحف", developers: "للمطوّرين", use: "الرخصة" },
     switchLabel: "English",
     hero: {
+      eyebrow: "مفتوح المصدر، برخصة MPL-2.0",
       title: "يحجب SShield الإعلانات والمتتبّعات والمواقع الخطرة.",
-      lead: "تنشره صقر تك مفتوح المصدر برخصة MPL-2.0. تُبنى القوائم من جديد كل ست ساعات وتُوقَّع بمفتاح Ed25519، ويتحقق المنتج من التوقيع قبل أن يستخدم أي قاعدة.",
+      lead: "يُفحص كل طلبٍ على الجهاز نفسه، مقابل قوائم تُبنى كل ست ساعات وتُوقَّع بمفتاح Ed25519. ولا يخرج عنوانٌ تزوره ليُفحص في أي مكان.",
       primary: "اقرأ الشيفرة",
-      secondary: "ملف البيان الحالي",
-      live: "تعمل منذ 12 ديسمبر 2026.",
+      secondary: "البيان الموقّع",
+      bundle: "الحزمة الحالية: {date}، فيها {n} قائمة، وتوقيعها صحيح.",
+      fallback: "حزمة جديدة كل ست ساعات.",
     },
     browser: {
       title: "في المتصفح",
-      lead: "في المتصفح، يقيم SShield في آخر شريط العنوان، وفي لوحة الموقع، وفي الإعدادات، وعلى صفحة التحذير.",
       steps: [
         {
-          title: "تتوقف الإعلانات والمتتبّعات قبل أن تُحمَّل.",
-          text: "يطابق SShield كل طلب على الجهاز بالقوائم الموقّعة، والطلب الذي تذكره قائمةٌ لا يُرسَل.",
+          title: "تُفتح الصفحة بلا إعلاناتها.",
+          text: "يطابق SShield كل طلب بالقوائم قبل أن يُرسَل، فلا يُجلَب إعلانا هذه الصفحة ولا متتبّعُها.",
         },
         {
           title: "العدد في شريط العنوان.",
           text: "تُظهر علامة SShield في آخر العنوان عدد الطلبات التي أوقفها في هذه الصفحة.",
         },
         {
-          title: "اللوحة تسمّي ما توقّف.",
-          text: "نقرةٌ على العلامة تفتح لوحة الموقع: مفتاحٌ لهذا الموقع، وكل نوعٍ بعدده، والنطاقات.",
+          title: "اللوحة تسمّي كل واحد.",
+          text: "نقرةٌ على العلامة تفتح لوحة الموقع: مفتاحٌ لهذا الموقع، وكل نوعٍ بعدده، والنطاقات التي أوقفها.",
         },
       ],
       label:
-        "نافذة متصفح على صفحة أخبار. تُظهر علامة SShield في آخر شريط العنوان العدد 3، ولوحة الموقع مفتوحة: SShield يعمل في هذا الموقع، وأوقف إعلانين ومتتبّعًا واحدًا.",
+        "نافذة متصفح على مقال إخباري. تُظهر علامة SShield في آخر شريط العنوان العدد 3، ولوحة الموقع مفتوحة: SShield يعمل في هذا الموقع، وأوقف إعلانين ومتتبّعًا واحدًا.",
+    },
+    stats: {
+      eyebrow: "في الحزمة",
+      title: "ما تحمله الحزمة الحالية.",
+      blockRules: "قاعدة للإعلانات والمتتبّعات",
+      dangerous: "نطاقًا ورابطًا للتصيّد",
+      lists: "قائمة، لكلٍّ منها رخصتها",
+      hours: "ساعات بين فحصٍ وآخر لحزمة جديدة",
+      note: "عُدّت من البيان الموقّع بتاريخ {date}، وتُحقِّق من توقيعه بالمفتاح المثبّت عند بناء هذه الصفحة.",
+      link: "افتح البيان",
     },
     danger: {
+      eyebrow: "المواقع الخطرة",
       title: "تتوقف الصفحة الخطرة قبل أن تُفتح.",
-      text: "تُفحص كل صفحة على الجهاز، بنطاقها وببصمة رابطها، مقابل قوائم عامة لمواقع التصيّد. والصفحة المدرجة في قائمة تفتح صفحة تحذير أولًا. ولا يُرسَل العنوان إلى أي مكان لفحصه.",
-      note: "قد تخطئ القائمة. في صفحة التحذير رابطٌ للإبلاغ عن الخطأ، ويقرأ كلَّ بلاغٍ شخص.",
+      text: "يُفحص كل عنوان على الجهاز، بنطاقه وببصمة رابطه، مقابل قوائم عامة لمواقع التصيّد. وإذا طابق إحداها فُتح التحذير مكان الصفحة.",
+      note: "قد تخطئ القائمة. في التحذير رابطٌ إلى نموذج الإبلاغ، ويقرأ كلَّ بلاغٍ شخص.",
       label:
         "نافذة متصفح على account-verify.example تعرض صفحة تحذير حمراء: أمامك موقع خطِر، مع زرَّي رجوع واعرض التفاصيل، ورابط الإبلاغ.",
     },
     settings: {
+      eyebrow: "الإعدادات",
       title: "في الإعدادات قسمٌ له وحده.",
       text: "تشغيلٌ أو إيقاف، قياسيٌّ أو صارم، والتحذير من المواقع الخطرة، وتاريخ القوائم المستخدمة، والتحقق من جديدها، والمواقع التي أوقفته فيها.",
       label:
@@ -282,9 +355,19 @@ export const content = {
     },
     // كلمات المتصفح نفسها عن SShield، من ملفات shield.ftl وfeatures.ftl في
     // SaqrCorp/SadimBrowser (طلبا الدمج 39 و41 هناك). اسم المتصفح هنا «المتصفح».
+    // والمقال صفحة المثال في الصورة.
     ui: {
       tab: "أخبار",
       ad: "إعلان",
+      article: {
+        title: "قطارات الليل تعود إلى ستة خطوط",
+        byline: "قسم السفر، قراءة في 4 دقائق",
+        paragraphs: [
+          "تعود ستة خطوط ليلية هذا الربيع، بمقصوراتٍ للنوم وموعدٍ أخير أكثر تأخرًا.",
+          "تُطرح التذاكر قبل الرحلة بشهر، والمقاعد أرخص في أيام الأسبوع، وثمن السرير قريب من ثمن غرفة في فندق.",
+          "تغادر القطارات أيام الجمعة في 22:40، وتصل في 07:15.",
+        ],
+      },
       panel: {
         site: "SShield في هذا الموقع",
         siteText: "يحظر الإعلانات وأدوات التتبع والمواقع الضارة.",
@@ -319,37 +402,65 @@ export const content = {
         none: "لا مواقع بعد",
       },
     },
-    what: {
-      title: "ما يحجبه",
-      lead: "تأتي القوائم في حزمة واحدة موقّعة يقرؤها المتصفح أو التطبيق.",
-      items: [
-        { title: "الإعلانات والمتتبّعات", text: "تُجمع قوائم الترشيح المجتمعية في حزمة واحدة وتُطابَق على الجهاز." },
-        { title: "التصيّد", text: "تُفحص كل صفحة على الجهاز، بنطاقها وببصمة رابطها، قبل أن تُفتح." },
+    lists: {
+      eyebrow: "القوائم",
+      title: "قوائم المجتمع، مجموعةً في حزمة واحدة.",
+      lead: "يستعمل المستوى القياسي كل القوائم إلا المزعجات، ويضيفها المستوى الصارم.",
+      caption: "القوائم في الحزمة الحالية",
+      columns: { list: "القائمة", kind: "النوع", level: "المستوى", rules: "القواعد", licence: "الرخصة" },
+      kinds: {
+        ads: "إعلانات",
+        trackers: "متتبّعات",
+        harmful: "ضارّة",
+        fixes: "إصلاحات",
+        annoyances: "مزعجات",
+        dangerous: "تصيّد",
+      },
+      levels: { standard: "قياسي", strict: "صارم" },
+      note: "لا تدخل الحزمةَ قائمةٌ إلا برخصة تسمح لشركةٍ بتوزيعها، ورخصة كل قائمة مسجّلة في sources.json وNOTICE.",
+      link: "اقرأ sources.json",
+    },
+    crawler: {
+      eyebrow: "الزاحف",
+      title: "زاحفٌ يبحث عمّا لم تبلغه القوائم.",
+      lead: "تحمل القائمة ما أبلغ عنه أحدٌ من قبل، أما الزاحف فينظر في العناوين الجديدة قبل أن يُبلِغ عنها أحد.",
+      steps: [
         {
-          title: "العناوين المنتحِلة",
-          text: "تُرصد العناوين التي تنتحل 117 علامة، من البنوك وخدمات الدفع إلى شركات الاتصالات والمواقع الحكومية.",
+          title: "الرصد",
+          text: "الشهادات الجديدة في سجلات شفافية الشهادات، ونطاقات التصيّد الجديدة، ويُبقي منها ما ينتحل اسمُه واحدةً من {brands} علامة.",
         },
-        { title: "المواقع الخطرة الجديدة", text: "يفتح زاحفٌ المواقع المشبوهة في متصفح معزول، ولا يُدرج موقعًا حتى تتفق عليه جولتان." },
-        { title: "البلاغات عن الأخطاء", text: "الموقع المحجوب خطأً يراجعه شخص، والموقع الخطر المبلَّغ عنه يفحصه الزاحف." },
+        {
+          title: "الفتح",
+          text: "يُفتح كل عنوان في متصفح معزول على Cloudflare Workers، وتُقيَّم صفحته بقواعد مكتوبة، لكلٍّ منها سببها.",
+        },
+        { title: "الاتفاق", text: "لا يُدرج موقعٌ حتى تتفق عليه جولتان منفصلتان." },
+        { title: "المراجعة", text: "البلاغ عن خطأ يقرؤه شخص، والبلاغ عن موقع خطر يعود إلى الزاحف." },
       ],
+      inBundle: "عدد المواقع التي أكّدها الزاحف في الحزمة الحالية: {n}.",
+      notYet: "لا تحمل الحزمة الحالية بعدُ موقعًا من الزاحف.",
+      link: "اقرأ تصميم الزاحف",
     },
     privacy: {
+      eyebrow: "الخصوصية",
       title: "يجري الفحص على الجهاز.",
       text: "تُنزَّل القوائم كاملة، ويجري كل فحص على الجهاز، ولا يصل إلى SShield أي عنوان تزوره.",
       note: "يحفظ البلاغ النطاق ونوعه وتاريخه، ويبقى المُرسِل بصمةً بمفتاح سري نحو يومين.",
     },
     how: {
-      title: "تُبنى القوائم من جديد كل ست ساعات.",
+      eyebrow: "النشر",
+      title: "حزمة جديدة كل ست ساعات.",
       lead: "يجري البناء في مسارات عمل علنية يستطيع أي أحد قراءتها.",
       steps: [
-        { title: "الجلب", text: "14 قائمة، لكلٍّ منها رخصة مسجّلة." },
+        { title: "الجلب", text: "كل قائمة في sources.json، ورخصتها مسجّلة." },
         { title: "التنظيف", text: "تخرج النطاقات التي لا يجوز حجبها كاملة." },
         { title: "الاختبار", text: "لا تُنشر حزمة تفشل في أي فحص ثابت." },
         { title: "التوقيع", text: "لكل قائمة بصمتها sha256، والبيان موقّع بمفتاح Ed25519." },
         { title: "النشر", text: "حزمة كل ست ساعات، وملف طوارئ يُفحص كل 30 دقيقة." },
       ],
+      link: "اقرأ مسارات العمل",
     },
     developers: {
+      eyebrow: "للمطوّرين",
       title: "يتحقق العميل من كل حزمة قبل أن يحجب.",
       lead: "الفحوص وحدات JavaScript بسيطة بلا حزم خارجية. تُرجع الدالة verifyEnvelope البيان إذا وقّعه مفتاحٌ مثبّت، وتُرجع null في غير ذلك.",
       checksTitle: "يرفض العميل أي حزمة ما لم تكن",
@@ -364,6 +475,7 @@ export const content = {
       codeLabel: "JavaScript",
     },
     use: {
+      eyebrow: "الرخصة",
       title: "الرخصة والشروط",
       lead: "الشيفرة مفتوحة المصدر برخصة MPL-2.0. المنتج الذي يستخدم القوائم المستضافة وفق شروط المجتمع يعرض الشارة كما هي حيث يراها مستخدموه.",
       contract: "استخدام القوائم المستضافة بلا شارة يكون بعقد، وشروطه ما زالت مسودة. لا شيء معروض للبيع بعد.",
@@ -376,8 +488,8 @@ export const content = {
       height: 36,
     },
     next: {
-      title: "المخطّط له",
-      lead: "هذه مخطّط لها ولم تُبنَ بعد.",
+      eyebrow: "المخطّط له",
+      title: "مخطّطٌ له، ولم يُبنَ بعد",
       items: [
         {
           title: "حماية المواقع والواجهات البرمجية",
@@ -393,6 +505,7 @@ export const content = {
       company: { label: "صقر تك", href: "https://saqrtech.sqr.workers.dev/ar/" },
       wasl: { label: "وصل، مساعدنا", href: "https://wasl.sqr.workers.dev/welcome?lang=ar" },
       nour: { label: "نور، محرّك بحثنا", href: "https://search.nourengine.workers.dev/?hl=ar" },
+      project: "SShield",
       code: "الشيفرة",
       security: "الإبلاغ عن مشكلة أمنية",
       trademark: "الاسم والشارة",

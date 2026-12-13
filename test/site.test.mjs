@@ -12,10 +12,11 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { build } from "../site/build.mjs";
+import { build, page } from "../site/build.mjs";
 import { PICTURES, content } from "../site/content.mjs";
 import { ICONS } from "../site/icons.mjs";
 import { standardLists } from "../site/pictures.mjs";
+import { fetchStats, sourceLists, statsFrom } from "../site/stats.mjs";
 
 function shape(value) {
   if (Array.isArray(value)) return value.map(shape);
@@ -160,5 +161,44 @@ test("motion only moves opacity and transform, and only without prefers-reduced-
   // Nothing is hidden for a reveal unless motion.js has run.
   for (const [rule] of css.matchAll(/[^{}]*\[data-reveal\][^{}]*\{[^}]*\}/g)) {
     if (/opacity:\s*0/.test(rule)) assert.match(rule.split("{")[0], /\.js /, rule);
+  }
+});
+
+test("the figures come from a verified manifest and are left out without one", async () => {
+  const manifest = {
+    issued: "2026-12-13T06:00:00Z",
+    lists: [
+      { id: "easylist", category: "ads", rules: 80000 },
+      { id: "easyprivacy", category: "trackers", rules: 50000 },
+      { id: "phishing-domains", category: "dangerous", rules: 300000 },
+    ],
+  };
+  const stats = statsFrom(manifest);
+  assert.deepEqual(
+    { ...stats, rules: undefined },
+    { issued: "2026-12-13", lists: 3, blockRules: 130000, dangerous: 300000, rules: undefined },
+  );
+  for (const lang of ["en", "ar"]) {
+    const html = page(lang, stats);
+    assert.ok(html.includes("130,000"), lang);
+    assert.ok(html.includes("300,000"), lang);
+    // Only the lists the bundle holds get a row.
+    assert.equal((html.match(/<td class="num">/g) ?? []).length, 3, lang);
+    assert.doesNotMatch(page(lang, null), /130,000|stats-title/, lang);
+  }
+  assert.ok(sourceLists().some(list => list.id == "easylist"));
+
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    const answer = (status, body) => async () => new Response(body, { status });
+    assert.equal(await fetchStats("https://example.invalid/", { fetchImpl: answer(503, "") }), null);
+    assert.equal(await fetchStats("https://example.invalid/", { fetchImpl: answer(200, "{}") }), null);
+    const offline = async () => {
+      throw new Error("offline");
+    };
+    assert.equal(await fetchStats("https://example.invalid/", { fetchImpl: offline }), null);
+  } finally {
+    console.warn = warn;
   }
 });
