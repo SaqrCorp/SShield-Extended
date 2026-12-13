@@ -17,14 +17,14 @@ https://secure.sshield.workers.dev/.
 | `lib/` | The bundle format, signature checks and limits (`rules.mjs`), look-alike address checks (`lookalike.mjs`, `brands.mjs`, generated), procedural selectors (`procedural.mjs`), the public addresses, contact and operator read from `server.json` (`hosts.mjs`). Plain modules, no packages |
 | `tools/` | Fetch, clean, build, sign and check a bundle; the emergency file; the update feed; the deploys' Cloudflare account check (`cloudflare.mjs`) and host move (`set-host.mjs`). Each tool's header says how to run it |
 | `sources.json`, `allowlist.txt`, `canaries.json` | The lists a bundle is built from, with each licence; hosts the dangerous lists never block whole; requests every bundle must block or allow |
-| `server.json` | Where bundles are served, how often clients check, the report form's address, and the one place for Saqr Tech's public addresses, contact address and operator name (`canonical` holds the addresses on Saqr Tech's own domain, empty until it exists) |
+| `server.json` | Where bundles are served, how often clients check, the report form's address, and the one place for Saqr Tech's public addresses, contact address and operator name (`canonical` holds addresses on Saqr Tech's own domain; it stays empty, since SShield keeps its workers.dev hosts) |
 | `crawler/` | Renders suspicious sites in a locked-down headless Chromium and scores them (`docs/DETECTION.md`) |
 | `crawler-worker/` | The crawler on a free Cloudflare Worker, with the public report form (`crawler-worker/README.md`) |
 | `site/` | The product page (`build.mjs` writes `site/dist/`) and its Worker for the waitlist (`site/worker/`, D1 migrations in `site/migrations/`) |
 | `waitlist/features.json` | The waitlist's features; setting `open: true` makes the waitlist mail its confirmed sign-ups |
 | `test/` | Node tests for all of the above; `test/vectors/` is shared with the Rust tests |
 | `.github/workflows/` | Tests, publishing, the crawler and the page deploys |
-| `docs/` | `SHIELD.md` (how the blocker, bundles and signing work), `DETECTION.md` (the crawler), `DEPENDENCIES.md`, `ROADMAP.md`, `LAUNCH-RUNBOOK.md` (moving to Saqr Tech's own domain) |
+| `docs/` | `SHIELD.md` (how the blocker, bundles and signing work), `DETECTION.md` (the crawler), `DEPENDENCIES.md`, `ROADMAP.md`, `LAUNCH-RUNBOOK.md` (the day Saqr Tech has its own domain) |
 
 ## Set up and test
 
@@ -54,8 +54,9 @@ the one `server.json` names (`tools/cloudflare.mjs`):
   `SHIELD_CRAWLER_ENABLED`.
 
 Secrets, variables and the steps that move publishing here are in `docs/SHIELD.md` section 11. The private signing key
-is never in this repository; its public half is `PINNED_KEYS` in `lib/rules.mjs`. Moving the page, the lists and the
-report form to Saqr Tech's own domain, and which Cloudflare account they run on, is `docs/LAUNCH-RUNBOOK.md`.
+is never in this repository; its public half is `PINNED_KEYS` in `lib/rules.mjs`. What changes on the day Saqr Tech
+has its own domain (a free redirect to the page; the lists and the report form stay on workers.dev, and every Worker
+stays on its Cloudflare account) is `docs/LAUNCH-RUNBOOK.md`.
 
 ## Licence and the name
 
@@ -96,6 +97,7 @@ Security problems: `SECURITY.md`. Questions: saqrcorp@gmail.com.
 
 المشكلات الأمنية: `SECURITY.md`. الأسئلة: saqrcorp@gmail.com.
 
-خطوات الانتقال إلى نطاق صقر تك الخاص، وأي حساب في Cloudflare تعمل عليه الخدمات: `docs/LAUNCH-RUNBOOK.md`.
+ما يتغيّر يوم يصير لصقر تك نطاقها الخاص (تحويل مجاني إلى الصفحة، وتبقى القوائم ونموذج البلاغ على workers.dev، ويبقى كل
+Worker على حسابه في Cloudflare): `docs/LAUNCH-RUNBOOK.md`.
 
 </div>
