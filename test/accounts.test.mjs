@@ -18,8 +18,8 @@ import {
   PWNED_RANGE_URL,
   RESPONSES,
   TAKEOVER_POLICY,
-  accountLocked,
-  accountWaitMs,
+  accountCounterKey,
+  accountGate,
   addressBucket,
   assessChange,
   assessSignIn,
@@ -179,30 +179,45 @@ test("address buckets: IPv4 as is, IPv6 by /64 and /48, odd text shares unknown"
   assert.equal(addressBucket("not an address"), "unknown");
 });
 
-test("account backoff: 20 free, doubling to 15 minutes, locked at 100 until a day passes", async () => {
+test("account backoff: 20 free, doubling to 15 minutes, then an emailed unlock at 100 instead of a timed lock", async () => {
   assert.equal(backoffMs(19), 0);
   assert.equal(backoffMs(20), 30_000);
   assert.equal(backoffMs(21), 60_000);
   assert.equal(backoffMs(40), ACCOUNT_BACKOFF.maxMs);
-  assert.equal(ACCOUNT_BACKOFF.lockAfter, 100);
+  assert.equal(ACCOUNT_BACKOFF.unlockAfter, 100);
 
   const store = memoryStore();
   let now = 0;
-  for (let i = 0; i < ACCOUNT_BACKOFF.free; i++) assert.equal(await chargeAccount(store, "k", now), null);
-  assert.equal(await chargeAccount(store, "k", now), 30_000);
-  // Keep trying at the pace the backoff allows until the lock.
+  for (let i = 0; i < ACCOUNT_BACKOFF.free; i++) assert.deepEqual(await chargeAccount(store, "k", now), { action: "go" });
+  assert.deepEqual(await chargeAccount(store, "k", now), { action: "wait", waitMs: 30_000 });
+  // Keep trying at the pace the backoff allows until the unlock.
   let made = ACCOUNT_BACKOFF.free;
-  while (made < ACCOUNT_BACKOFF.lockAfter) {
-    now += accountWaitMs(await store.get("k"), now) || 1;
-    if ((await chargeAccount(store, "k", now)) === null) made++;
+  while (made < ACCOUNT_BACKOFF.unlockAfter) {
+    const gate = accountGate(await store.get("k"), now);
+    now += gate.action === "wait" ? gate.waitMs : 1;
+    if ((await chargeAccount(store, "k", now)).action === "go") made++;
   }
-  const row = await store.get("k");
-  assert.equal(row.count, 100);
-  assert.ok(accountLocked(row, now));
-  assert.equal(await chargeAccount(store, "k", now + ACCOUNT_BACKOFF.maxMs), ACCOUNT_BACKOFF.resetMs - ACCOUNT_BACKOFF.maxMs);
+  assert.equal((await store.get("k")).count, 100);
+  assert.deepEqual(await chargeAccount(store, "k", now + ACCOUNT_BACKOFF.maxMs), { action: "unlock" });
   assert.equal((await store.get("k")).count, 100, "a refused attempt is not recorded");
-  assert.equal(await chargeAccount(store, "k", now + ACCOUNT_BACKOFF.resetMs), null, "a day later it starts again");
+  // No timed lock: a quiet day does not open it, only an unlock (the product clears the counter) or 90 quiet days.
+  assert.deepEqual(accountGate(await store.get("k"), now + ACCOUNT_BACKOFF.resetMs), { action: "unlock" });
+  assert.deepEqual(await chargeAccount(store, "k", now + ACCOUNT_BACKOFF.holdMs), { action: "go" });
   assert.equal((await store.get("k")).count, 1);
+  // Below the unlock, a quiet day starts the count again.
+  assert.deepEqual(accountGate({ count: 50, lastAt: 0 }, ACCOUNT_BACKOFF.resetMs), { action: "go" });
+});
+
+test("account backoff: a known device keeps its own counter, so failures elsewhere never stop it", async () => {
+  const store = memoryStore();
+  const stranger = accountCounterKey("ada@example.com");
+  const owner = accountCounterKey("ada@example.com", "device-1");
+  assert.equal(stranger, "ada@example.com");
+  assert.notEqual(owner, stranger);
+  assert.equal(accountCounterKey("ada@example.com", null), stranger);
+  await store.put(stranger, { count: ACCOUNT_BACKOFF.unlockAfter, lastAt: 0 });
+  assert.deepEqual(await chargeAccount(store, stranger, 1), { action: "unlock" });
+  assert.deepEqual(await chargeAccount(store, owner, 1), { action: "go" });
 });
 
 test("takeover: a new device counts more with a new country or network", () => {

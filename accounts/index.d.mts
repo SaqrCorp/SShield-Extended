@@ -55,8 +55,9 @@ export interface BackoffPolicy {
   readonly free: number;
   readonly baseMs: number;
   readonly maxMs: number;
-  readonly lockAfter: number;
+  readonly unlockAfter: number;
   readonly resetMs: number;
+  readonly holdMs: number;
 }
 export interface AccountRow {
   count: number;
@@ -78,9 +79,10 @@ export declare const DAY_MS: number;
 export declare const ATTEMPT_LIMITS: { readonly accountAddress: Limit; readonly address: Limit; readonly network48: Limit };
 export declare const ACCOUNT_BACKOFF: BackoffPolicy;
 export declare function backoffMs(attempts: number, policy?: BackoffPolicy): number;
-export declare function accountWaitMs(row: AccountRow | null, now: number, policy?: BackoffPolicy): number;
-export declare function accountLocked(row: AccountRow | null, now: number, policy?: BackoffPolicy): boolean;
-export declare function chargeAccount(store: AccountStore, key: string, now: number, policy?: BackoffPolicy): Promise<number | null>;
+export type AccountGate = { action: "go" } | { action: "wait"; waitMs: number } | { action: "unlock" };
+export declare function accountGate(row: AccountRow | null, now: number, policy?: BackoffPolicy): AccountGate;
+export declare function accountCounterKey(account: string, knownDevice?: string | null): string;
+export declare function chargeAccount(store: AccountStore, key: string, now: number, policy?: BackoffPolicy): Promise<AccountGate>;
 export declare function chargeCounters(store: CounterStore, counters: readonly Counter[], now: number): Promise<number | null>;
 export declare function failureCounters(
   who: { account: string; address: string; network48: string | null },

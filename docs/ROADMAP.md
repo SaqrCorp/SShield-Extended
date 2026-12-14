@@ -42,7 +42,8 @@ Google, Apple and Microsoft do each step, and the ranked list for Saqr ID, are i
 - **Breached passwords** through Pwned Passwords' range API with `Add-Padding: true`; only five hex characters of the
   hash leave the server.
 - **NIST SP 800-63B-4 and ASVS 5.0 rules**: at least 15 characters for a password used alone, 8 with a second factor,
-  no composition rules, at most 100 failed attempts per account before a lock (ASVS 6.2.4, 6.2.12, 6.3.1).
+  no composition rules, at most 100 consecutive failures per account before an emailed unlock, with known devices
+  counted on their own so a stranger never locks the owner out (ASVS 6.2.4, 6.2.12, 6.3.1).
 - **Passkeys** with `@simplewebauthn/server` (MIT).
 - **Takeover signals**: a new country or network with a new device, many accounts from one address, a password reset
   followed by a second-factor change. Each is a score the product decides on, never a silent block.

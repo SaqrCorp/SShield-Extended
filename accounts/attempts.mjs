@@ -12,16 +12,24 @@
 //
 //   - per address: fixed windows per address, per IPv6 /48 and per account
 //     and address (ATTEMPT_LIMITS). One address cannot spray many accounts,
-//     and a stranger elsewhere cannot lock the owner out from their address.
+//     and a stranger elsewhere cannot slow the owner from their address.
 //   - per account, from anywhere (ACCOUNT_BACKOFF): FREE attempts, then a
-//     wait that doubles from BASE_MS to MAX_MS between attempts, and after
-//     LOCK_AFTER consecutive failures no more until a day passes without one
-//     or the owner proves the email (a reset). A success clears it.
+//     wait that doubles from BASE_MS to MAX_MS between attempts. After
+//     UNLOCK_AFTER consecutive failures, password sign-in on that counter
+//     needs an emailed unlock (a link or a code, the product's choice) instead
+//     of a timed lock, so a stranger who knows the email cannot shut the owner
+//     out. A success or a proven unlock clears it.
+//
+// Known devices count apart (Microsoft's smart lockout keeps familiar and
+// unfamiliar locations on separate counters): a device that signed in to the
+// account before, named by a random id the product keeps in a cookie, gets
+// its own counter (`accountCounterKey`). Failures from elsewhere never slow or
+// stop it, and an unknown device never sees its count.
 //
 // Storage is the product's: `chargeCounters` takes any store with
 // `hit(key, windowMs, now)` that counts atomically (an SQL upsert, a Durable
 // Object, `memoryStore()` for one process and tests). The account backoff
-// needs one conditional write; `accountWaitMs` is the rule it must follow,
+// needs one conditional write; `accountGate` is the rule it must follow,
 // and `chargeAccount` runs it on a store with get and put.
 
 const MINUTE_MS = 60 * 1000;
@@ -41,10 +49,12 @@ export const ACCOUNT_BACKOFF = Object.freeze({
   free: 20,
   baseMs: 30 * 1000,
   maxMs: 15 * MINUTE_MS,
-  /** NIST SP 800-63B-4: no more than 100 consecutive failed attempts. */
-  lockAfter: 100,
-  /** A day with no attempt starts the count again. */
+  /** NIST SP 800-63B-4: no more than 100 consecutive failed attempts; then an emailed unlock. */
+  unlockAfter: 100,
+  /** Below `unlockAfter`, a day with no attempt starts the count again. */
   resetMs: DAY_MS,
+  /** Once at `unlockAfter`, the counter waits for an unlock or a success; 90 days with no attempt end it too. */
+  holdMs: 90 * DAY_MS,
 });
 
 /** The wait after the latest attempt once `attempts` were made since the last success (0 below `free`). */
@@ -53,34 +63,45 @@ export function backoffMs(attempts, policy = ACCOUNT_BACKOFF) {
   return Math.min(policy.baseMs * 2 ** Math.min(attempts - policy.free, 10), policy.maxMs);
 }
 
+/** True when the counter starts again at this attempt: none yet, or quiet for `resetMs` (or `holdMs` once at unlock). */
+function lapsed(row, now, policy) {
+  if (!row) return true;
+  return now - row.lastAt >= (row.count >= policy.unlockAfter ? policy.holdMs : policy.resetMs);
+}
+
 /**
- * Milliseconds until the account may be tried again, or 0 to go ahead, from its counter before this attempt:
- * `count` failures since the last success, the latest at `lastAt`. At `lockAfter` the account is locked until
- * `resetMs` after the latest failure (a refused attempt is not recorded, so it does not lengthen the lock).
+ * What a password attempt on this counter may do, from the counter before it (`count` failures since the last
+ * success or unlock, the latest at `lastAt`): `{ action: "go" }`, `{ action: "wait", waitMs }` for the backoff,
+ * or `{ action: "unlock" }` at `unlockAfter`, when the product emails an unlock and lets the attempt through
+ * only with it (then clears the counter). A refused attempt is not recorded, so it never lengthens anything.
  */
-export function accountWaitMs(row, now, policy = ACCOUNT_BACKOFF) {
-  if (!row || now - row.lastAt >= policy.resetMs) return 0;
-  if (row.count >= policy.lockAfter) return Math.max(0, row.lastAt + policy.resetMs - now);
-  return Math.max(0, row.lastAt + backoffMs(row.count, policy) - now);
-}
-
-/** True once the counter has reached the lock (and the day since its latest failure has not passed). */
-export function accountLocked(row, now, policy = ACCOUNT_BACKOFF) {
-  return Boolean(row) && row.count >= policy.lockAfter && now - row.lastAt < policy.resetMs;
+export function accountGate(row, now, policy = ACCOUNT_BACKOFF) {
+  if (lapsed(row, now, policy)) return { action: "go" };
+  if (row.count >= policy.unlockAfter) return { action: "unlock" };
+  const waitMs = row.lastAt + backoffMs(row.count, policy) - now;
+  return waitMs > 0 ? { action: "wait", waitMs } : { action: "go" };
 }
 
 /**
- * Charges one attempt to the account on a store with `get(key)` and `put(key, value)`: the wait in ms, or null
- * to go ahead (and the attempt is recorded). Not atomic on its own; give it a store that serialises (a Durable
+ * The counter a password attempt is charged to: the account's own for an unknown device, or one per known device
+ * (`knownDevice`: the random id of a device that signed in to this account before, or null). The product decides
+ * what counts as known, from its own record of past full sign-ins; an id the account has never seen is unknown.
+ */
+export function accountCounterKey(account, knownDevice = null) {
+  return knownDevice ? `${account}:device:${knownDevice}` : account;
+}
+
+/**
+ * Charges one attempt to a counter on a store with `get(key)` and `put(key, value)`: returns accountGate's answer,
+ * and records the attempt when it is "go". Not atomic on its own; give it a store that serialises (a Durable
  * Object, one process) or write the same rule as one conditional statement, as SQL users do.
  */
 export async function chargeAccount(store, key, now, policy = ACCOUNT_BACKOFF) {
   const row = await store.get(key);
-  const wait = accountWaitMs(row, now, policy);
-  if (wait > 0) return wait;
-  const fresh = !row || now - row.lastAt >= policy.resetMs;
-  await store.put(key, { count: fresh ? 1 : row.count + 1, lastAt: now });
-  return null;
+  const gate = accountGate(row, now, policy);
+  if (gate.action !== "go") return gate;
+  await store.put(key, { count: lapsed(row, now, policy) ? 1 : row.count + 1, lastAt: now });
+  return gate;
 }
 
 /**

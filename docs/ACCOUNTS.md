@@ -57,10 +57,11 @@ ASVS 5.0 6.3.1 asks for documented controls against credential stuffing and brut
 
 | Limit | Default | Why |
 | --- | --- | --- |
-| Per account and address | 10 per 15 minutes | a stranger elsewhere cannot lock the owner out from their own address |
+| Per account and address | 10 per 15 minutes | a stranger elsewhere cannot slow the owner from their own address |
 | Per address | 50 per 15 minutes | one address trying a password list against many accounts |
 | Per IPv6 /48 | 200 per 15 minutes | one allocation rotating its 65,536 /64s |
-| Per account, from anywhere | 20 free, then a wait doubling from 30 s to 15 min between attempts; locked after 100 consecutive failures until a day passes with none or the owner resets the password | many addresses working on one account together |
+| Per account, from unknown devices | 20 free, then a wait doubling from 30 s to 15 min between attempts; after 100 consecutive failures, password sign-in needs an emailed unlock (no timed lock) | many addresses working on one account together |
+| Per account and known device | the same, on the device's own counter | the owner's devices never feel failures from elsewhere |
 
 Addresses are counted by `addressBucket` (IPv4 as is, IPv6 by /64, mapped IPv4 unwrapped, ports and zones removed,
 anything else in one `unknown` bucket) and `network48`.
@@ -68,12 +69,27 @@ anything else in one `unknown` bucket) and `network48`.
 Storage stays the product's. `chargeCounters(store, counters, now)` needs a store with an atomic
 `hit(key, windowMs, now)` (one SQL upsert, a Durable Object); it stops at the first counter over its limit and returns
 the wait, so a refused attempt writes one row. Put address counters first (`failureCounters` does). The account limit
-is `accountWaitMs(row, now)`: an SQL product writes the same rule as one conditional upsert; `chargeAccount` runs it on
-any store with `get` and `put` that serialises. `memoryStore()` is both, for one process and tests. A success clears
-the account's counters; a refused attempt is not recorded, so it neither lengthens a wait nor helps.
+is `accountGate(row, now)`, which answers `{ action: "go" }`, `{ action: "wait", waitMs }` or `{ action: "unlock" }`:
+an SQL product writes the same rule as one conditional upsert; `chargeAccount` runs it on any store with `get` and
+`put` that serialises. `memoryStore()` is both, for one process and tests. A refused attempt is not recorded, so it
+neither lengthens a wait nor helps.
 
-The price of the account limit: someone who knows an email can slow its owner's password sign-in. Sessions already
-open are not affected, and a password reset clears it.
+**Known devices** (research recommendation 4, after Microsoft's smart lockout). `accountCounterKey(account,
+knownDevice)` names the counter: the account's own for an unknown device, one per device for a device that has signed
+in to this account before. The product decides what is known from its own record of full sign-ins (the random id in an
+HttpOnly cookie, compared as a `signalTag`); an id the account has never signed in with is unknown, so a stranger cannot
+pick their way onto the owner's counter. Failures from unknown devices never slow or stop a known one.
+
+**The emailed unlock** (recommendation 5, after Auth0). At 100 consecutive failures the counter answers `unlock`
+instead of a timed lock. The product refuses the attempt without judging the password, emails the account an unlock
+(a one-use code or link, limited like any other email it sends so the owner's inbox cannot be flooded), and lets the
+next attempt through when it carries a proven unlock, clearing the counter first. A quiet day does not reopen it; only
+an unlock, a success or 90 days with no attempt (`holdMs`) do. An unknown email answers the same way and is sent
+nothing.
+
+What is left: a stranger who knows an email can slow its owner's password sign-in on a device the owner never used,
+and after 100 failures make that sign-in need the emailed code. Known devices, open sessions and the reset are not
+affected.
 
 ## 4. Takeover signals (`signals.mjs`)
 
@@ -124,4 +140,4 @@ so a stored row or log line holds a tag, not a country, network or device id; `s
 
 | Version | Change |
 | --- | --- |
-| 1 | First version: password rules, Pwned Passwords with padding, attempt limits with the 100-failure lock, takeover scores |
+| 1 | First version: password rules, Pwned Passwords with padding, attempt limits with an emailed unlock after 100 failures and counters per known device, takeover scores |
