@@ -477,6 +477,14 @@ function footer(t) {
         <li><a href="${LINKS.email}">${esc(f.contact)}</a></li>
       </ul>
     </nav>
+    <nav aria-labelledby="help-title">
+      <p class="foot-title" id="help-title">${esc(f.help.title)}</p>
+      <ul class="foot-links">
+        <li><a href="${esc(f.help.centre.href)}">${esc(f.help.centre.label)}</a></li>
+        <li><a href="${esc(f.help.community.href)}">${esc(f.help.community.label)}</a></li>
+        <li><a href="${esc(f.help.feedback.href)}">${esc(f.help.feedback.label)}</a></li>
+      </ul>
+    </nav>
     <nav aria-labelledby="family-title">
       <p class="foot-title" id="family-title">${esc(f.family)}</p>
       <ul class="foot-links">

@@ -1,5 +1,5 @@
 {
-  "comment": "Where SShield's signed bundles are served and how often a client checks. Every client (the Sadim browser first) reads its defaults from here; tools/previous.mjs and the tests do too. docs/SHIELD.md section 6. server is where the signed bundle is live (published from SaqrCorp/SadimBrowser until the cutover in docs/SHIELD.md section 11); reportURL is the crawler Worker this repository deploys, whose subdomain names the account the crawler and the page deploy to. server, reportURL and site stay workers.dev addresses: the deploys check them, and installed clients keep reading them. The rest is the one place for Saqr Tech's public addresses, contact and operator (lib/hosts.mjs reads it; docs/LAUNCH-RUNBOOK.md): site is the SShield page, wasl, company, nour, sadim and icons are the Saqr Tech sites the page links, x is Saqr Tech on X, contact is the address people write to, operator is who runs the services (the trade name until the company is registered). canonical holds each service's address on Saqr Tech's own domain, empty until it exists; when one is set, pages on the old host answer 301 to it, and lists and endpoints keep answering on the old host.",
+  "comment": "Where SShield's signed bundles are served and how often a client checks. Every client (the Sadim browser first) reads its defaults from here; tools/previous.mjs and the tests do too. docs/SHIELD.md section 6. server is where the signed bundle is live (published from SaqrCorp/SadimBrowser until the cutover in docs/SHIELD.md section 11); reportURL is the crawler Worker this repository deploys, whose subdomain names the account the crawler and the page deploy to. server, reportURL and site stay workers.dev addresses: the deploys check them, and installed clients keep reading them. The rest is the one place for Saqr Tech's public addresses, contact and operator (lib/hosts.mjs reads it; docs/LAUNCH-RUNBOOK.md): site is the SShield page, wasl, company, nour, sadim and icons are the Saqr Tech sites the page links, community is Saqr Tech Community, the forum and help centre the footer links (a placeholder host until the owner confirms it), x is Saqr Tech on X, contact is the address people write to, operator is who runs the services (the trade name until the company is registered). canonical holds each service's address on Saqr Tech's own domain, empty until it exists; when one is set, pages on the old host answer 301 to it, and lists and endpoints keep answering on the old host.",
   "server": "https://sadim-shield.sqr.workers.dev/",
   "checkHours": 6,
   "emergencyMinutes": 30,
@@ -10,6 +10,7 @@
   "nour": "https://search.nourengine.workers.dev/",
   "sadim": "https://sadimbrowser.sqr.workers.dev/",
   "icons": "https://icons.sqr.workers.dev/",
+  "community": "https://community.saqrcommunity.workers.dev/",
   "x": "https://x.com/SaqrCorp",
   "contact": "saqrcorp@gmail.com",
   "operator": { "en": "Saqr Tech", "ar": "صقر تك" },

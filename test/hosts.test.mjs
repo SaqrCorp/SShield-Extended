@@ -30,7 +30,7 @@ const DOMAIN = {
 const hostOf = address => new URL(address).hostname;
 
 test("server.json holds the addresses, the contact and the operator in both languages", () => {
-  for (const key of ["server", "site", "wasl", "company", "nour"]) {
+  for (const key of ["server", "site", "wasl", "company", "nour", "community"]) {
     assert.match(SETTINGS[key], /^https:\/\/[a-z0-9.-]+\/$/, key);
   }
   assert.match(SETTINGS.reportURL, /^https:\/\/[a-z0-9.-]+\/report\?site=$/);
@@ -111,7 +111,7 @@ test("Saqr Tech's own hosts are never blocked whole, nor crawled", () => {
 });
 
 test("code reads the addresses and the contact from server.json", () => {
-  const literals = [CONTACT, ...["server", "site", "wasl", "company", "nour", "reportURL"].map(key => hostOf(SETTINGS[key]))];
+  const literals = [CONTACT, ...["server", "site", "wasl", "company", "nour", "community", "reportURL"].map(key => hostOf(SETTINGS[key]))];
   // lib/brands.mjs is made from the allowlists; tests use the hosts as sample data.
   const code = tracked().filter(f => f.endsWith(".mjs") && !/(^|\/)test\//.test(f) && f != "lib/brands.mjs");
   for (const file of code) {
