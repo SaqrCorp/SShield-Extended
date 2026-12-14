@@ -109,8 +109,9 @@ test("every link to a section has its section", () => {
 test("the words keep the house rules", () => {
   const text = JSON.stringify(content) + Object.values(pages).join("");
   assert.doesNotMatch(text, /[\u2013\u2014]/, "no en or em dashes");
-  // Sadim stays off public pages until its beta is out.
-  assert.doesNotMatch(text, /\bSadim\b|سديم/);
+  // Sadim's beta is public (its download page, read 2026-12-14): the page names
+  // it where it links it, and the pictures still say "the browser".
+  for (const lang of ["en", "ar"]) assert.doesNotMatch(JSON.stringify(content[lang].ui), /\bSadim\b|سديم/, lang);
   assert.doesNotMatch(text, /\b(revolutionary|world-class|next-generation|game-changing|cutting-edge|unparalleled)\b/i);
   // Voice rules for the page: no regional pitch, no claim of a first, no lifeless corporate words, no exclamation marks.
   // The language switch says العربية; that names a language, not a market.
@@ -123,7 +124,7 @@ test("the words keep the house rules", () => {
   assert.doesNotMatch(copy, /\bfree\b|no cost|for nothing|out now|مجان|بلا مقابل/i, "no price as a selling point");
   assert.doesNotMatch(copy, /\bindependent\b|مستقل/i, "no 'independent'");
   assert.doesNotMatch(copy, /\bEgypt|\bCairo\b|مصر|القاهرة/i, "no nationality lead");
-  assert.match(content.en.meta.description, /open source/);
+  assert.match(content.en.meta.description, /open source/i);
   assert.match(content.ar.meta.description, /مفتوح المصدر/);
 });
 

@@ -1,0 +1,55 @@
+# Website research: product pages, read for the SShield page
+
+Dated 2026-12-14. Public pages of large technology companies, read that day (the HTML: title, description, Open
+Graph and Twitter tags, heading outline, footer), and what each pattern means for the page of an open source blocker
+(`site/`). Write-ups by third parties are marked secondary. Nothing here copies another company's words or assets.
+
+## Sources (opened 2026-12-14)
+
+| Page | What it does |
+| --- | --- |
+| https://www.apple.com/macbook-air/ | The product name alone is the h1; short section names; lines of a few words on what it does for the person; a description of facts |
+| https://www.apple.com/safari/ | Name as h1, one line under it, then Privacy and Performance with named features and a measured claim behind a footnote |
+| https://www.apple.com/newsroom/ | Dated stories with a category; grouped footer columns, then legal links |
+| https://stripe.com | One sentence h1, sections by job, `summary_large_image` card. Secondary: https://iter0.com/blog/stripe-homepage-decoded |
+| https://linear.app, https://linear.app/changelog | One sentence h1; the product screenshot is the main picture; dated changelog entries. Secondary: https://styles.refero.design |
+| https://vercel.com | Two-word h1, one primary and one secondary button. Secondary: https://hero.gallery |
+| https://www.cloudflare.com, https://blog.cloudflare.com | Proof is a number with its scope; dated posts; grouped footer |
+| https://brave.com, https://brave.com/download/ | One line h1, features, FAQ; one download button for the visitor's platform, the others below |
+| https://www.mozilla.org/en-US/firefox/new/ | A promise as h1, a section per benefit, one download button |
+| https://proton.me, https://proton.me/mail | A dated count with its scope as proof; footer columns that link every sibling product |
+| https://www.anthropic.com, https://openai.com, https://about.google | `twitter:image:alt` set on each; Google's describes the picture |
+| https://about.meta.com | One line mission, then products and news |
+| https://www.microsoft.com/en-us | Refused automated requests; not read |
+
+## What fits SShield
+
+1. **Name first.** The h1 is "SShield"; the line under it says what the reader gets, in two short fragments. The
+   claim moved out of the h1 and onto the link preview card.
+2. **One way to get it.** SShield comes built into Sadim, whose download page offers Windows and Linux builds, so
+   the gold button opens that page in the reader's language. The source code is the one secondary button. The
+   header carries the same "Get SShield" link on wide screens, and the footer on every page.
+3. **Numbers with a source.** The figures already come from the live signed manifest (`site/stats.mjs`), verified
+   with the pinned key at build time; the note under them now gives only the manifest's date. No timing from
+   `docs/SHIELD.md` section 9 is shown: that section asks for a repeat on a CI build before any number is quoted.
+4. **The product as the picture.** The pages keep their drawn pictures of the browser (`site/pictures.mjs`), made from
+   the browser's own words and shapes; they stay current with the copy and load nothing from another origin.
+5. **Grouped footer that links the family.** Columns for SShield and for Saqr Tech: the company site, Wasl, Nour,
+   Sadim, Saqr Icons and Saqr Tech on X, all read from `server.json` through `lib/hosts.mjs`.
+6. **Link cards with alt text.** Each page keeps its own title, description (150 to 160 characters in each
+   language), 1200 x 630 card, `og:image:alt` and `twitter:image:alt`; `twitter:site` now names @SaqrCorp, and the
+   organisation's structured data links the X profile.
+7. **Calm copy.** Lines about how the work is done, plans, hosting and repository files were cut (`site/content.mjs`,
+   copy rules at the top).
+
+## What does not fit
+
+- **A newsroom or changelog row.** SShield has no dated release notes of its own; bundles change every six hours and
+  their date is already beside the figures. A news row would need stories that do not exist.
+- **A platform-detecting download button.** The page runs one script for motion and the download lives on Sadim's
+  page, which already lists each platform.
+- **Proof by user counts or logos.** There is no measured count of people and no customer to name.
+- **A screenshot from a capture.** A real capture would go stale with every browser release and needs a light and a
+  dark copy per language; the drawn pictures already show the shipped interface in both schemes.
+- **Large footer menus.** Eight to twelve columns suit companies with dozens of products; two columns cover SShield
+  and its family.

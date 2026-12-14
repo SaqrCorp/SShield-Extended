@@ -542,8 +542,9 @@ test("both languages show every feature, not on sale, with a form that works wit
       assert.ok(s.includes(t.waitlist.states[state].title.replaceAll('"', "&quot;")), `${lang} ${state}`);
       assert.ok(s.includes(`href="${t.waitlist.path}"`));
     }
+    // The home page links it once, from the badge terms; the "next" section is gone.
     const home = page(lang);
-    assert.equal(home.split(`href="${t.waitlist.path}"`).length - 1, 2, lang);
+    assert.equal(home.split(`href="${t.waitlist.path}"`).length - 1, 1, lang);
     assert.ok(home.includes(t.privacy.waitlist), lang);
   }
   assert.equal(content.en.waitlist.path, "/waitlist/");

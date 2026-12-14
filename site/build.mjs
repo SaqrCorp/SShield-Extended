@@ -78,6 +78,7 @@ function organization() {
     alternateName: content.ar.footer.company.label,
     url: content.en.footer.company.href,
     email: EMAIL,
+    sameAs: [LINKS.x],
   };
 }
 
@@ -93,9 +94,9 @@ function website(t) {
   };
 }
 
-// SShield as software: it runs in a browser on the device (docs/SHIELD.md);
-// Linux is the one platform its client is built and tested on today (section
-// 11.2 lists Windows as open). The code and the community terms cost nothing.
+// SShield as software: it runs in a browser on the device (docs/SHIELD.md),
+// built into Sadim, whose download page offers Windows and Linux builds. The
+// code and the community terms cost nothing.
 function software(t) {
   return {
     "@type": "SoftwareApplication",
@@ -105,7 +106,7 @@ function software(t) {
     url: absolute(t.path),
     image: absolute(card(t.lang, "home").file),
     applicationCategory: "SecurityApplication",
-    operatingSystem: "Linux",
+    operatingSystem: "Windows, Linux",
     inLanguage: t.lang,
     license: LINKS.licence,
     publisher: { "@id": ORG_ID },
@@ -172,6 +173,7 @@ function head(
 <meta property="og:image:height" content="${CARD.height}">
 <meta property="og:image:alt" content="${esc(c.alt)}">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@${new URL(LINKS.x).pathname.slice(1)}">
 <meta name="twitter:title" content="${esc(meta.title)}">
 <meta name="twitter:description" content="${esc(meta.description)}">
 <meta name="twitter:image" content="${absolute(c.file)}">
@@ -208,6 +210,7 @@ function header(t, other, { home = "", otherPath = other.path } = {}) {
       <a href="${home}#crawler">${esc(n.crawler)}</a>
       <a href="${home}#developers">${esc(n.developers)}</a>
       <a href="${home}#use">${esc(n.use)}</a>
+      <a class="nav-get" href="${t.hero.primaryHref}">${esc(n.get)}</a>
     </nav>
     <a class="lang" href="${otherPath}" hreflang="${other.lang}" lang="${other.lang}">${icon("languages")}<span>${esc(t.switchLabel)}</span></a>
   </div>
@@ -229,9 +232,9 @@ function more(href, text) {
   return `<a class="arrow-link" href="${href}"><span>${esc(text)}</span>${icon("arrow-right", "flip")}</a>`;
 }
 
-// The hero: the claim, then SShield in a browser. The picture is the first
-// scene: it holds on screen while its three captions pass (styles.css,
-// "Scenes").
+// The hero: the name, one line on what it does, the way to get it and the
+// source, then SShield in a browser. The picture is the first scene: it holds
+// on screen while its three captions pass (styles.css, "Scenes").
 function hero(t, lang, stats) {
   const h = t.hero;
   const b = t.browser;
@@ -244,12 +247,13 @@ function hero(t, lang, stats) {
     <div class="hero-main">
       ${eyebrow(h.eyebrow)}
       <h1 id="hero-title">${esc(h.title)}</h1>
+      <p class="hero-line">${esc(h.line)}</p>
     </div>
     <div class="hero-side">
       <p class="lead">${esc(h.lead)}</p>
       <div class="actions">
-        <a class="btn btn-gold" href="${LINKS.repo}">${icon("code-xml")}<span>${esc(h.primary)}</span></a>
-        <a class="btn btn-line" href="${LINKS.manifest}"><span>${esc(h.secondary)}</span>${icon("arrow-up-right", "flip")}</a>
+        <a class="btn btn-gold" href="${h.primaryHref}"><span>${esc(h.primary)}</span>${icon("arrow-up-right", "flip")}</a>
+        <a class="btn btn-line" href="${LINKS.repo}">${icon("code-xml")}<span>${esc(h.secondary)}</span></a>
       </div>
       <p class="hero-meta">${icon("shield-check")}<span>${esc(meta)}</span></p>
     </div>
@@ -348,7 +352,6 @@ function lists(t, lang, stats) {
         </tbody>
       </table>
     </div>
-    <p class="note">${esc(l.note)}</p>
     ${more(LINKS.sources, l.link)}
   </div>
 </section>`;
@@ -357,7 +360,7 @@ function lists(t, lang, stats) {
 function crawler(t, lang, stats) {
   const k = t.crawler;
   const found = stats?.rules["crawler-dangerous"];
-  const status = !stats ? "" : found ? fill(k.inBundle, { n: num(lang, found) }) : k.notYet;
+  const status = found ? fill(k.inBundle, { n: num(lang, found) }) : "";
   return `<section class="section" id="crawler" aria-labelledby="crawler-title">
   <div class="wrap split split-top">
     <div>
@@ -383,7 +386,6 @@ function crawler(t, lang, stats) {
 function body(t) {
   const d = t.developers;
   const u = t.use;
-  const n = t.next;
   const p = t.privacy;
   const badgeHtml = `<a href="${SITE}"><img src="${absolute(u.file)}" alt="${u.alt}" width="${u.width}" height="${u.height}"></a>`;
   return `<section class="section statement" aria-labelledby="privacy-title">
@@ -414,7 +416,6 @@ function body(t) {
         )
         .join("\n      ")}
     </ol>
-    ${more(LINKS.workflows, t.how.link)}
   </div>
 </section>
 
@@ -452,19 +453,6 @@ function body(t) {
       <pre dir="ltr" lang="en" tabindex="0"><code>${esc(badgeHtml)}</code></pre>
     </div>
   </div>
-</section>
-
-<section class="section" aria-labelledby="next-title">
-  <div class="wrap">
-    ${sectionHead(n, "next", { lead: "" })}
-    <dl class="rows">
-      ${n.items.map(i => `<div class="row" data-reveal><dt>${esc(i.title)}</dt><dd>${esc(i.text)}</dd></div>`).join("\n      ")}
-    </dl>
-    <ul class="links">
-      <li>${more(t.waitlist.path, n.waitlist)}</li>
-      <li>${more(LINKS.roadmap, n.link)}</li>
-    </ul>
-  </div>
 </section>`;
 }
 
@@ -481,6 +469,7 @@ function footer(t) {
     <nav aria-labelledby="project-title">
       <p class="foot-title" id="project-title">${esc(f.project)}</p>
       <ul class="foot-links">
+        <li><a href="${t.hero.primaryHref}">${esc(t.nav.get)}</a></li>
         <li><a href="${LINKS.repo}">${esc(f.code)}</a></li>
         <li><a href="${LINKS.security}">${esc(f.security)}</a></li>
         <li><a href="${LINKS.trademark}">${esc(f.trademark)}</a></li>
@@ -494,6 +483,9 @@ function footer(t) {
         <li><a href="${f.company.href}">${esc(f.company.label)}</a></li>
         <li><a href="${f.wasl.href}">${esc(f.wasl.label)}</a></li>
         <li><a href="${f.nour.href}">${esc(f.nour.label)}</a></li>
+        <li><a href="${f.sadim.href}">${esc(f.sadim.label)}</a></li>
+        <li><a href="${f.icons.href}">${esc(f.icons.label)}</a></li>
+        <li><a href="${LINKS.x}">${esc(f.x)}</a></li>
       </ul>
     </nav>
   </div>
