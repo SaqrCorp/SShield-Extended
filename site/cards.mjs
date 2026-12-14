@@ -22,7 +22,8 @@ export function card(lang, kind) {
     const w = t.waitlist;
     return { ...base, eyebrow: w.eyebrow, headline: w.title, sub: w.status, alt: w.meta.imageAlt };
   }
-  return { ...base, eyebrow: "", headline: t.hero.title, sub: t.privacy.title, alt: t.meta.imageAlt };
+  // The mark and name sit above; the headline is the line under the page's name.
+  return { ...base, eyebrow: "", headline: t.hero.line, sub: t.privacy.title, alt: t.meta.imageAlt };
 }
 
 export const CARDS = ["en", "ar"].flatMap(lang => ["home", "waitlist"].map(kind => card(lang, kind)));

@@ -42,6 +42,9 @@ repository. The Sadim browser carries SShield built in (section 8 covers a futur
 | `wasl` | `https://wasl.sqr.workers.dev/` | `https://wasl.DOMAIN/`, once Wasl answers there (Wasl's own runbook) |
 | `company` | `https://saqrtech.sqr.workers.dev/` | `https://DOMAIN/`, once the company site answers there |
 | `nour` | `https://search.nourengine.workers.dev/` | unchanged: Nour stays on its own account, and `nour.DOMAIN` is only a redirect |
+| `sadim` | `https://sadimbrowser.sqr.workers.dev/` | the address Sadim's own runbook names, once Sadim's site answers there |
+| `icons` | `https://icons.sqr.workers.dev/` | the address Saqr Icons' own runbook names, once it answers there |
+| `x` | `https://x.com/SaqrCorp` | unchanged |
 | `contact` | `saqrcorp@gmail.com` | `hello@DOMAIN` |
 | `operator.en`, `operator.ar` | `Saqr Tech`, «صقر تك» | the registered name in English and Arabic, once it exists |
 

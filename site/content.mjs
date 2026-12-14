@@ -8,8 +8,21 @@
 // not public yet. Numbers come from the live signed manifest (site/stats.mjs),
 // sources.json, server.json, lib/rules.mjs and crawler/data/brands.json;
 // update them together. {placeholders} are filled in by site/build.mjs.
+//
+// Copy rules for every page here:
+// - The product speaks for itself: its name as the headline, one short line on
+//   what it does for the person, then named features and real numbers, each
+//   from a source in this repository or the live signed manifest. No hype
+//   words, no exclamation marks, no em or en dashes.
+// - Owner, 2026-12-14: no line that sells language support (the pages exist in
+//   both languages and never talk about it); no "we learn" lines and no lines
+//   about how Saqr Tech works, its process or its values as slogans; no
+//   internal facts as copy (budget or price talk, hosting limits, the domain,
+//   planning status, internal version labels, hosting and tooling details,
+//   repository or process notes). Every string is still written in English
+//   and Arabic, each natively.
 
-import { COMPANY, CONTACT, LIVE_MANIFEST, NOUR, OPERATOR, SITE, WASL } from "../lib/hosts.mjs";
+import { COMPANY, CONTACT, ICONS_SITE, LIVE_MANIFEST, NOUR, OPERATOR, SADIM, SITE, WASL, X_PROFILE } from "../lib/hosts.mjs";
 
 // The page's address, the contact address and the live bundle's manifest come
 // from server.json through lib/hosts.mjs (docs/LAUNCH-RUNBOOK.md): the
@@ -28,12 +41,11 @@ export const LINKS = {
   trademark: file("TRADEMARK.md"),
   commercial: file("COMMERCIAL.md"),
   security: file("SECURITY.md"),
-  roadmap: file("docs/ROADMAP.md"),
   sources: file("sources.json"),
   detection: file("docs/DETECTION.md"),
-  workflows: `${REPO}/tree/main/.github/workflows`,
   licence: file("LICENSE"),
   email: `mailto:${EMAIL}`,
+  x: X_PROFILE,
 };
 
 export const CODE = `import { verifyEnvelope, PINNED_KEYS, LIMITS } from "./lib/rules.mjs";
@@ -69,19 +81,22 @@ export const content = {
     meta: {
       title: "SShield: blocks ads, trackers and dangerous sites",
       description:
-        "SShield blocks ads, trackers and dangerous sites on the device, with lists rebuilt every six hours and signed with Ed25519. Saqr Tech publishes it as open source under MPL-2.0.",
+        "SShield blocks ads, trackers and dangerous sites on your device, with signed lists rebuilt every six hours. Open source under MPL-2.0, built into Sadim.",
       imageAlt:
-        "SShield's gold shield mark and name on a dark ground, with the lines: SShield blocks ads, trackers and dangerous sites. Checks run on the device. Open source, MPL-2.0. Saqr Tech.",
+        "SShield's gold shield mark and name on a dark ground, with the lines: Pages without ads or trackers. Dangerous sites stopped before they open. Checks run on the device. Open source, MPL-2.0. Saqr Tech.",
     },
     skip: "Skip to content",
-    nav: { browser: "In the browser", lists: "Lists", crawler: "Crawler", developers: "Developers", use: "Licence" },
+    nav: { browser: "In the browser", lists: "Lists", crawler: "Crawler", developers: "Developers", use: "Licence", get: "Get SShield" },
     switchLabel: "العربية",
     hero: {
       eyebrow: "Open source, MPL-2.0",
-      title: "SShield blocks ads, trackers and dangerous sites.",
-      lead: "Every request is checked on the device, against lists rebuilt every six hours and signed with Ed25519. No address you visit is sent anywhere to be checked.",
-      primary: "Read the code",
-      secondary: "Signed manifest",
+      title: "SShield",
+      line: "Pages without ads or trackers. Dangerous sites stopped before they open.",
+      lead: "Every check runs on your device, against signed lists rebuilt every six hours. No address you visit leaves it.",
+      // SShield comes built into Sadim; its download page names each platform.
+      primary: "Get SShield in Sadim",
+      primaryHref: `${SADIM}en/download/`,
+      secondary: "Source code",
       bundle: "Current bundle: {date}, {n} lists, signature verified.",
       fallback: "A new bundle every six hours.",
     },
@@ -111,14 +126,14 @@ export const content = {
       dangerous: "phishing hosts and links",
       lists: "lists, each under its own licence",
       hours: "hours between checks for a new bundle",
-      note: "Counted from the signed manifest of {date}, verified with the pinned key when this page was built.",
+      note: "From the signed manifest of {date}.",
       link: "Open the manifest",
     },
     danger: {
       eyebrow: "Dangerous sites",
       title: "A dangerous page stops before it opens.",
       text: "Each address is checked on the device, by its host and by a hash of its link, against public lists of phishing sites. A match opens a warning instead of the page.",
-      note: "A list can be wrong. The warning links to a report form, and a person reads each report.",
+      note: "A list can be wrong. Every warning has a link to report a mistake.",
       label:
         "A browser window on account-verify.example showing a red warning page: Dangerous site ahead, with Go back, See details, and the report link.",
     },
@@ -194,8 +209,7 @@ export const content = {
         dangerous: "Phishing",
       },
       levels: { standard: "Standard", strict: "Strict" },
-      note: "A list ships only under a licence that lets a business ship it. Each licence is recorded in sources.json and NOTICE.",
-      link: "Read sources.json",
+      link: "Every list and its licence",
     },
     crawler: {
       eyebrow: "Crawler",
@@ -208,13 +222,12 @@ export const content = {
         },
         {
           title: "Open",
-          text: "Each address opens in a locked-down browser on Cloudflare Workers. Its page is scored by written rules, each with its reason.",
+          text: "Each address opens in a locked-down browser. Its page is scored by written rules, each with its reason.",
         },
         { title: "Agree", text: "A site is listed only when two separate runs agree on it." },
         { title: "Review", text: "A reported mistake goes to a person. A reported dangerous site goes back to the crawler." },
       ],
       inBundle: "{n} sites the crawler confirmed are in the current bundle.",
-      notYet: "The current bundle holds no site from the crawler yet.",
       link: "Read the crawler's design",
     },
     privacy: {
@@ -227,15 +240,13 @@ export const content = {
     how: {
       eyebrow: "Publishing",
       title: "A new bundle every six hours.",
-      lead: "The build runs in public workflows that anyone can read.",
       steps: [
-        { title: "Fetch", text: "Each list in sources.json, with its licence on record." },
+        { title: "Fetch", text: "Each list from its publisher, with its licence." },
         { title: "Clean", text: "Hosts that must never be blocked whole are removed." },
         { title: "Test", text: "A bundle that fails a fixed check is not published." },
         { title: "Sign", text: "Each list named by its sha256. The manifest signed with Ed25519." },
         { title: "Publish", text: "A bundle every six hours. An emergency file, checked every 30 minutes." },
       ],
-      link: "Read the workflows",
     },
     developers: {
       eyebrow: "Developers",
@@ -256,7 +267,7 @@ export const content = {
       eyebrow: "Licence",
       title: "Licence and terms",
       lead: "The code is open source under MPL-2.0. A product that uses the hosted lists under the community terms shows the badge, unchanged, where its users can see it.",
-      contract: "Use of the hosted lists without the badge comes under a contract. Its terms are a draft. Nothing is on sale yet.",
+      contract: "Use of the hosted lists without the badge comes under a contract.",
       badgeRules: "Badge rules",
       code: "The code, MPL-2.0",
       draft: "Contract draft",
@@ -266,32 +277,19 @@ export const content = {
       width: 184,
       height: 36,
     },
-    next: {
-      eyebrow: "Planned",
-      title: "Planned, not built yet",
-      items: [
-        {
-          title: "Site and API protection",
-          text: "Rate limits, proof of work and honeypots for sites on Cloudflare Workers.",
-        },
-        { title: "Account protection", text: "Breached-password checks, passkeys and signs of a takeover." },
-      ],
-      link: "Read the roadmap",
-      waitlist: "Join the waitlist for the paid terms",
-    },
     waitlist: {
       path: "/waitlist/",
       meta: {
         title: "SShield: waitlist for Business and Enterprise",
         description:
-          "Join the waitlist for SShield's planned Business and Enterprise terms. Nothing is on sale yet. We send one email to confirm, then one when a feature opens.",
+          "Join the waitlist for SShield's Business and Enterprise terms: hourly bundles, the crawler's feed, support by email. One email to confirm, one when it opens.",
         imageAlt:
           "SShield's gold shield mark and name on a dark ground, with the lines: Business and Enterprise. A waitlist for the paid terms. Not on sale yet. Open source, MPL-2.0. Saqr Tech.",
       },
       crumb: "Waitlist",
       eyebrow: "Business and Enterprise",
       title: "A waitlist for the paid terms.",
-      lead: "Saqr Tech plans two contract tiers on top of the open source code and the community terms. Nothing is on sale yet, and no price is set.",
+      lead: "Contract terms for products built on SShield's hosted lists. Choose the features you want.",
       status: "Not on sale yet",
       features: [
         { id: "hourly", text: "Signed list bundles every hour, and emergency updates within 30 minutes." },
@@ -356,6 +354,9 @@ export const content = {
       company: { label: OPERATOR.en, href: `${COMPANY}en/` },
       wasl: { label: "Wasl, our assistant", href: `${WASL}welcome` },
       nour: { label: "Nour, our search", href: `${NOUR}?hl=en` },
+      sadim: { label: "Sadim, our browser", href: `${SADIM}en/` },
+      icons: { label: "Saqr Icons", href: ICONS_SITE },
+      x: "Saqr Tech on X",
       project: "SShield",
       code: "Code",
       security: "Report a security problem",
@@ -374,19 +375,21 @@ export const content = {
     meta: {
       title: "SShield: يحجب الإعلانات والمتتبّعات والمواقع الخطرة",
       description:
-        "يحجب SShield الإعلانات والمتتبّعات والمواقع الخطرة على الجهاز نفسه، بقوائم تُبنى كل ست ساعات وتُوقَّع بمفتاح Ed25519. مفتوح المصدر برخصة MPL-2.0، وتنشره صقر تك.",
+        "يحجب SShield الإعلانات والمتتبّعات والمواقع الخطرة على جهازك، بقوائم موقّعة تُبنى كل ست ساعات. مفتوح المصدر برخصة MPL-2.0، وتجده مدمجًا في متصفح سديم.",
       imageAlt:
-        "علامة SShield، الدرع الذهبي واسمه، على خلفية داكنة، ومعها السطور: يحجب SShield الإعلانات والمتتبّعات والمواقع الخطرة. يجري الفحص على الجهاز. مفتوح المصدر، برخصة MPL-2.0. صقر تك.",
+        "علامة SShield، الدرع الذهبي واسمه، على خلفية داكنة، ومعها السطور: صفحاتٌ بلا إعلانات ولا متتبّعات، ومواقع خطرة تتوقف قبل أن تُفتح. يجري الفحص على الجهاز. مفتوح المصدر، برخصة MPL-2.0. صقر تك.",
     },
     skip: "انتقل إلى المحتوى",
-    nav: { browser: "في المتصفح", lists: "القوائم", crawler: "الزاحف", developers: "للمطوّرين", use: "الرخصة" },
+    nav: { browser: "في المتصفح", lists: "القوائم", crawler: "الزاحف", developers: "للمطوّرين", use: "الرخصة", get: "احصل على SShield" },
     switchLabel: "English",
     hero: {
       eyebrow: "مفتوح المصدر، برخصة MPL-2.0",
-      title: "يحجب SShield الإعلانات والمتتبّعات والمواقع الخطرة.",
-      lead: "يُفحص كل طلبٍ على الجهاز نفسه، مقابل قوائم تُبنى كل ست ساعات وتُوقَّع بمفتاح Ed25519. ولا يخرج عنوانٌ تزوره ليُفحص في أي مكان.",
-      primary: "اقرأ الشيفرة",
-      secondary: "البيان الموقّع",
+      title: "SShield",
+      line: "صفحاتٌ بلا إعلانات ولا متتبّعات، ومواقع خطرة تتوقف قبل أن تُفتح.",
+      lead: "يجري كل فحصٍ على جهازك، مقابل قوائم موقّعة تُبنى كل ست ساعات. ولا يغادره عنوانٌ تزوره.",
+      primary: "احصل على SShield في سديم",
+      primaryHref: `${SADIM}ar/download/`,
+      secondary: "الشيفرة المصدرية",
       bundle: "الحزمة الحالية: {date}، فيها {n} قائمة، وتوقيعها صحيح.",
       fallback: "حزمة جديدة كل ست ساعات.",
     },
@@ -416,14 +419,14 @@ export const content = {
       dangerous: "نطاقًا ورابطًا للتصيّد",
       lists: "قائمة، لكلٍّ منها رخصتها",
       hours: "ساعات بين فحصٍ وآخر لحزمة جديدة",
-      note: "عُدّت من البيان الموقّع بتاريخ {date}، وتُحقِّق من توقيعه بالمفتاح المثبّت عند بناء هذه الصفحة.",
+      note: "من البيان الموقّع بتاريخ {date}.",
       link: "افتح البيان",
     },
     danger: {
       eyebrow: "المواقع الخطرة",
       title: "تتوقف الصفحة الخطرة قبل أن تُفتح.",
       text: "يُفحص كل عنوان على الجهاز، بنطاقه وببصمة رابطه، مقابل قوائم عامة لمواقع التصيّد. وإذا طابق إحداها فُتح التحذير مكان الصفحة.",
-      note: "قد تخطئ القائمة. في التحذير رابطٌ إلى نموذج الإبلاغ، ويقرأ كلَّ بلاغٍ شخص.",
+      note: "قد تخطئ القائمة، وفي كل تحذيرٍ رابطٌ للإبلاغ عن الخطأ.",
       label:
         "نافذة متصفح على account-verify.example تعرض صفحة تحذير حمراء: أمامك موقع خطِر، مع زرَّي رجوع واعرض التفاصيل، ورابط الإبلاغ.",
     },
@@ -498,8 +501,7 @@ export const content = {
         dangerous: "تصيّد",
       },
       levels: { standard: "قياسي", strict: "صارم" },
-      note: "لا تدخل الحزمةَ قائمةٌ إلا برخصة تسمح لشركةٍ بتوزيعها، ورخصة كل قائمة مسجّلة في sources.json وNOTICE.",
-      link: "اقرأ sources.json",
+      link: "كل قائمة ورخصتها",
     },
     crawler: {
       eyebrow: "الزاحف",
@@ -512,13 +514,12 @@ export const content = {
         },
         {
           title: "الفتح",
-          text: "يُفتح كل عنوان في متصفح معزول على Cloudflare Workers، وتُقيَّم صفحته بقواعد مكتوبة، لكلٍّ منها سببها.",
+          text: "يُفتح كل عنوان في متصفح معزول، وتُقيَّم صفحته بقواعد مكتوبة، لكلٍّ منها سببها.",
         },
         { title: "الاتفاق", text: "لا يُدرج موقعٌ حتى تتفق عليه جولتان منفصلتان." },
         { title: "المراجعة", text: "البلاغ عن خطأ يقرؤه شخص، والبلاغ عن موقع خطر يعود إلى الزاحف." },
       ],
       inBundle: "عدد المواقع التي أكّدها الزاحف في الحزمة الحالية: {n}.",
-      notYet: "لا تحمل الحزمة الحالية بعدُ موقعًا من الزاحف.",
       link: "اقرأ تصميم الزاحف",
     },
     privacy: {
@@ -531,15 +532,13 @@ export const content = {
     how: {
       eyebrow: "النشر",
       title: "حزمة جديدة كل ست ساعات.",
-      lead: "يجري البناء في مسارات عمل علنية يستطيع أي أحد قراءتها.",
       steps: [
-        { title: "الجلب", text: "كل قائمة في sources.json، ورخصتها مسجّلة." },
+        { title: "الجلب", text: "كل قائمة من ناشرها، ومعها رخصتها." },
         { title: "التنظيف", text: "تخرج النطاقات التي لا يجوز حجبها كاملة." },
         { title: "الاختبار", text: "لا تُنشر حزمة تفشل في أي فحص ثابت." },
         { title: "التوقيع", text: "لكل قائمة بصمتها sha256، والبيان موقّع بمفتاح Ed25519." },
         { title: "النشر", text: "حزمة كل ست ساعات، وملف طوارئ يُفحص كل 30 دقيقة." },
       ],
-      link: "اقرأ مسارات العمل",
     },
     developers: {
       eyebrow: "للمطوّرين",
@@ -560,7 +559,7 @@ export const content = {
       eyebrow: "الرخصة",
       title: "الرخصة والشروط",
       lead: "الشيفرة مفتوحة المصدر برخصة MPL-2.0. المنتج الذي يستخدم القوائم المستضافة وفق شروط المجتمع يعرض الشارة كما هي حيث يراها مستخدموه.",
-      contract: "استخدام القوائم المستضافة بلا شارة يكون بعقد، وشروطه ما زالت مسودة. لا شيء معروض للبيع بعد.",
+      contract: "استخدام القوائم المستضافة بلا شارة يكون بعقد.",
       badgeRules: "قواعد الشارة",
       code: "الشيفرة، MPL-2.0",
       draft: "مسودة العقد",
@@ -570,32 +569,19 @@ export const content = {
       width: 168,
       height: 36,
     },
-    next: {
-      eyebrow: "المخطّط له",
-      title: "مخطّطٌ له، ولم يُبنَ بعد",
-      items: [
-        {
-          title: "حماية المواقع والواجهات البرمجية",
-          text: "حدود للطلبات وإثبات عمل وأفخاخ للروبوتات، للمواقع التي تعمل على Cloudflare Workers.",
-        },
-        { title: "حماية الحسابات", text: "فحص كلمات المرور المسرّبة، ومفاتيح المرور، وعلامات الاستيلاء على الحساب." },
-      ],
-      link: "اقرأ خطة العمل",
-      waitlist: "انضم إلى قائمة انتظار الخطط المدفوعة",
-    },
     waitlist: {
       path: "/ar/waitlist/",
       meta: {
         title: "SShield: قائمة انتظار الأعمال والمؤسسات",
         description:
-          "انضم إلى قائمة انتظار فئتَي الأعمال والمؤسسات المخطّط لهما في SShield. لا شيء معروض للبيع بعد. نرسل رسالةً واحدة للتأكيد، ثم رسالةً حين تُتاح الميزة.",
+          "انضم إلى قائمة انتظار شروط الأعمال والمؤسسات في SShield: حزم موقّعة كل ساعة، وموجز الزاحف، ودعم بالبريد الإلكتروني. رسالةٌ للتأكيد، وأخرى حين تُتاح الميزة.",
         imageAlt:
           "علامة SShield، الدرع الذهبي واسمه، على خلفية داكنة، ومعها السطور: الأعمال والمؤسسات. قائمة انتظار للخطط المدفوعة. غير معروضة للبيع بعد. مفتوح المصدر، برخصة MPL-2.0. صقر تك.",
       },
       crumb: "قائمة الانتظار",
       eyebrow: "الأعمال والمؤسسات",
       title: "قائمة انتظار للخطط المدفوعة.",
-      lead: "تخطط صقر تك لفئتين بعقد، فوق الشيفرة المفتوحة المصدر وشروط المجتمع. لا شيء منهما معروض للبيع بعد، ولم يُحدَّد سعر.",
+      lead: "شروطٌ بعقد للمنتجات التي تعتمد على قوائم SShield المستضافة. اختر الميزات التي تريدها.",
       status: "غير معروضة للبيع بعد",
       features: [
         { id: "hourly", text: "حزم قوائم موقّعة كل ساعة، وتحديثات طارئة خلال 30 دقيقة." },
@@ -659,6 +645,9 @@ export const content = {
       company: { label: OPERATOR.ar, href: `${COMPANY}ar/` },
       wasl: { label: "وصل، مساعدنا", href: `${WASL}welcome?lang=ar` },
       nour: { label: "نور، محرّك بحثنا", href: `${NOUR}?hl=ar` },
+      sadim: { label: "سديم، متصفحنا", href: `${SADIM}ar/` },
+      icons: { label: "أيقونات صقر", href: `${ICONS_SITE}ar/` },
+      x: "صقر تك على X",
       project: "SShield",
       code: "الشيفرة",
       security: "الإبلاغ عن مشكلة أمنية",

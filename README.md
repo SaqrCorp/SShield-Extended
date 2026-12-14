@@ -24,7 +24,7 @@ https://secure.sshield.workers.dev/.
 | `waitlist/features.json` | The waitlist's features; setting `open: true` makes the waitlist mail its confirmed sign-ups |
 | `test/` | Node tests for all of the above; `test/vectors/` is shared with the Rust tests |
 | `.github/workflows/` | Tests, publishing, the crawler and the page deploys |
-| `docs/` | `SHIELD.md` (how the blocker, bundles and signing work), `DETECTION.md` (the crawler), `DEPENDENCIES.md`, `ROADMAP.md`, `LAUNCH-RUNBOOK.md` (the day Saqr Tech has its own domain) |
+| `docs/` | `SHIELD.md` (how the blocker, bundles and signing work), `DETECTION.md` (the crawler), `DEPENDENCIES.md`, `ROADMAP.md`, `LAUNCH-RUNBOOK.md` (the day Saqr Tech has its own domain), `WEBSITE-RESEARCH.md` (what the page takes from other product sites) |
 
 ## Set up and test
 

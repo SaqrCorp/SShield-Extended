@@ -103,8 +103,8 @@ function socialHtml() {
     `<div class="card">
   <img class="lockup" src="${lockup}" alt="">
   <div class="main">
-    <h1 lang="en" dir="ltr">${esc(en.hero.title)}</h1>
-    <h1 lang="ar" dir="rtl">${esc(ar.hero.title)}</h1>
+    <h1 lang="en" dir="ltr">${esc(en.hero.line)}</h1>
+    <h1 lang="ar" dir="rtl">${esc(ar.hero.line)}</h1>
   </div>
   <div class="foot"><span>${esc(en.hero.eyebrow)}</span><span>${esc(en.footer.company.label)} · <bdi lang="ar">${esc(ar.footer.company.label)}</bdi></span></div>
 </div>`,
