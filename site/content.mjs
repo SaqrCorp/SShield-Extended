@@ -255,7 +255,7 @@ export const content = {
     accounts: {
       eyebrow: "Accounts",
       title: "Saqr ID's sign-in runs on SShield.",
-      text: "A new password is checked against known data breaches, and only five characters of its hash leave the server. Repeated failed sign-ins slow down, then stop for a day after 100. A sign-in from a new device, country or network is scored.",
+      text: "A new password is checked against known data breaches, and only five characters of its hash leave the server. Repeated failed sign-ins slow down, and after 100 a new device needs a code sent by email. Devices that signed in before are not affected. A sign-in from a new device, country or network is scored.",
       note: "The account module is plain JavaScript with no packages, under MPL-2.0, for any product's sign-in.",
       link: "Read the account module's design",
     },
@@ -560,7 +560,7 @@ export const content = {
     accounts: {
       eyebrow: "الحسابات",
       title: "تسجيل الدخول إلى Saqr ID يعمل بـ SShield.",
-      text: "تُقارَن كل كلمة مرور جديدة بتسريبات البيانات المعروفة، ولا يغادر الخادمَ منها إلا خمسة أحرف من تجزئتها. وتُبطَّأ محاولات الدخول الفاشلة المتكررة، ثم تتوقف يومًا كاملًا بعد 100 محاولة. ويُقيَّم كل دخول من جهاز أو دولة أو شبكة جديدة.",
+      text: "تُقارَن كل كلمة مرور جديدة بتسريبات البيانات المعروفة، ولا يغادر الخادمَ منها إلا خمسة أحرف من تجزئتها. وتُبطَّأ محاولات الدخول الفاشلة المتكررة، وبعد 100 محاولة يحتاج الجهاز الجديد إلى رمز يُرسَل بالبريد. ولا يتأثر بهذا الأجهزة التي سجّلت الدخول من قبل. ويُقيَّم كل دخول من جهاز أو دولة أو شبكة جديدة.",
       note: "وحدة الحسابات ملفات JavaScript بسيطة بلا حزم، برخصة MPL-2.0، ويستطيع أي منتج أن يبني عليها تسجيل الدخول.",
       link: "اقرأ تصميم وحدة الحسابات",
     },
