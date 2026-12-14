@@ -21,6 +21,9 @@
 //   planning status, internal version labels, hosting and tooling details,
 //   repository or process notes). Every string is still written in English
 //   and Arabic, each natively.
+// - Owner, 2026-12-14: the phrases in docs/VOICE.md are never written, in
+//   either language. Each line says one thing SShield does or a fact a reader
+//   can check.
 
 import { COMPANY, CONTACT, ICONS_SITE, LIVE_MANIFEST, NOUR, OPERATOR, SADIM, SITE, WASL, X_PROFILE } from "../lib/hosts.mjs";
 
@@ -79,11 +82,11 @@ export const content = {
     dir: "ltr",
     path: "/",
     meta: {
-      title: "SShield: blocks ads, trackers and dangerous sites",
+      title: "SShield blocks ads, trackers and phishing pages in Sadim",
       description:
-        "SShield blocks ads, trackers and dangerous sites on your device, with signed lists rebuilt every six hours. Open source under MPL-2.0, built into Sadim.",
+        "SShield blocks ads, trackers and phishing pages in the Sadim browser. Each check runs on your device against lists signed every six hours. Open source, MPL-2.0.",
       imageAlt:
-        "SShield's gold shield mark and name on a dark ground, with the lines: Pages without ads or trackers. Dangerous sites stopped before they open. Checks run on the device. Open source, MPL-2.0. Saqr Tech.",
+        "SShield's gold shield mark and name on a dark ground, with the lines: Blocks ads and trackers in the Sadim browser, and stops phishing pages before they open. Checks run on the device. Open source, MPL-2.0. Saqr Tech.",
     },
     skip: "Skip to content",
     nav: { browser: "In the browser", lists: "Lists", crawler: "Crawler", developers: "Developers", use: "Licence", get: "Get SShield" },
@@ -91,7 +94,7 @@ export const content = {
     hero: {
       eyebrow: "Open source, MPL-2.0",
       title: "SShield",
-      line: "Pages without ads or trackers. Dangerous sites stopped before they open.",
+      line: "Blocks ads and trackers in the Sadim browser, and stops phishing pages before they open.",
       lead: "Every check runs on your device, against signed lists rebuilt every six hours. No address you visit leaves it.",
       // SShield comes built into Sadim; its download page names each platform.
       primary: "Get SShield in Sadim",
@@ -196,7 +199,7 @@ export const content = {
     },
     lists: {
       eyebrow: "Lists",
-      title: "Community lists, compiled into one bundle.",
+      title: "EasyList, uBlock Origin and Phishing.Database lists in one signed bundle.",
       lead: "Standard uses every list but the annoyances. Strict adds them.",
       caption: "The lists in the current bundle",
       columns: { list: "List", kind: "Kind", level: "Level", rules: "Rules", licence: "Licence" },
@@ -280,7 +283,7 @@ export const content = {
     waitlist: {
       path: "/waitlist/",
       meta: {
-        title: "SShield: waitlist for Business and Enterprise",
+        title: "SShield waitlist for Business and Enterprise",
         description:
           "Join the waitlist for SShield's Business and Enterprise terms: hourly bundles, the crawler's feed, support by email. One email to confirm, one when it opens.",
         imageAlt:
@@ -373,11 +376,11 @@ export const content = {
     dir: "rtl",
     path: "/ar/",
     meta: {
-      title: "SShield: يحجب الإعلانات والمتتبّعات والمواقع الخطرة",
+      title: "SShield يحجب الإعلانات والمتتبّعات وصفحات التصيّد في سديم",
       description:
-        "يحجب SShield الإعلانات والمتتبّعات والمواقع الخطرة على جهازك، بقوائم موقّعة تُبنى كل ست ساعات. مفتوح المصدر برخصة MPL-2.0، وتجده مدمجًا في متصفح سديم.",
+        "يحجب SShield الإعلانات والمتتبّعات وصفحات التصيّد في متصفح سديم. يجري كل فحص على جهازك، مقابل قوائم تُبنى وتُوقَّع كل ست ساعات. مفتوح المصدر برخصة MPL-2.0.",
       imageAlt:
-        "علامة SShield، الدرع الذهبي واسمه، على خلفية داكنة، ومعها السطور: صفحاتٌ بلا إعلانات ولا متتبّعات، ومواقع خطرة تتوقف قبل أن تُفتح. يجري الفحص على الجهاز. مفتوح المصدر، برخصة MPL-2.0. صقر تك.",
+        "علامة SShield، الدرع الذهبي واسمه، على خلفية داكنة، ومعها السطور: يحجب الإعلانات والمتتبّعات في متصفح سديم، ويوقف صفحات التصيّد قبل أن تُفتح. يجري الفحص على الجهاز. مفتوح المصدر، برخصة MPL-2.0. صقر تك.",
     },
     skip: "انتقل إلى المحتوى",
     nav: { browser: "في المتصفح", lists: "القوائم", crawler: "الزاحف", developers: "للمطوّرين", use: "الرخصة", get: "احصل على SShield" },
@@ -385,7 +388,7 @@ export const content = {
     hero: {
       eyebrow: "مفتوح المصدر، برخصة MPL-2.0",
       title: "SShield",
-      line: "صفحاتٌ بلا إعلانات ولا متتبّعات، ومواقع خطرة تتوقف قبل أن تُفتح.",
+      line: "يحجب الإعلانات والمتتبّعات في متصفح سديم، ويوقف صفحات التصيّد قبل أن تُفتح.",
       lead: "يجري كل فحصٍ على جهازك، مقابل قوائم موقّعة تُبنى كل ست ساعات. ولا يغادره عنوانٌ تزوره.",
       primary: "احصل على SShield في سديم",
       primaryHref: `${SADIM}ar/download/`,
@@ -488,7 +491,7 @@ export const content = {
     },
     lists: {
       eyebrow: "القوائم",
-      title: "قوائم المجتمع، مجموعةً في حزمة واحدة.",
+      title: "قوائم EasyList وuBlock Origin وPhishing.Database في حزمة واحدة موقّعة.",
       lead: "يستعمل المستوى القياسي كل القوائم إلا المزعجات، ويضيفها المستوى الصارم.",
       caption: "القوائم في الحزمة الحالية",
       columns: { list: "القائمة", kind: "النوع", level: "المستوى", rules: "القواعد", licence: "الرخصة" },
@@ -572,7 +575,7 @@ export const content = {
     waitlist: {
       path: "/ar/waitlist/",
       meta: {
-        title: "SShield: قائمة انتظار الأعمال والمؤسسات",
+        title: "قائمة انتظار SShield للأعمال والمؤسسات",
         description:
           "انضم إلى قائمة انتظار شروط الأعمال والمؤسسات في SShield: حزم موقّعة كل ساعة، وموجز الزاحف، ودعم بالبريد الإلكتروني. رسالةٌ للتأكيد، وأخرى حين تُتاح الميزة.",
         imageAlt:
