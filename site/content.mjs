@@ -54,6 +54,7 @@ export const LINKS = {
   security: file("SECURITY.md"),
   sources: file("sources.json"),
   detection: file("docs/DETECTION.md"),
+  accounts: file("docs/ACCOUNTS.md"),
   licence: file("LICENSE"),
   email: `mailto:${EMAIL}`,
   x: X_PROFILE,
@@ -247,6 +248,16 @@ export const content = {
       text: "Lists download whole, and every check runs on the device. SShield receives no address you visit.",
       note: "A report keeps the host, its kind and the date. The sender is kept as a keyed hash, for about two days.",
       waitlist: "The waitlist keeps an email address to send one email to confirm, then one when a feature it asked for opens. Every email has a link to leave.",
+    },
+    // SShield's account protection (accounts/, docs/ACCOUNTS.md) and the
+    // products that use it. Saqr ID is SaqrCorp/Wasl's sign-in (pull request
+    // 230 there).
+    accounts: {
+      eyebrow: "Accounts",
+      title: "Saqr ID's sign-in runs on SShield.",
+      text: "A new password is checked against known data breaches, and only five characters of its hash leave the server. Repeated failed sign-ins slow down, and after 100 a new device needs a code sent by email. Devices that signed in before are not affected. A sign-in from a new device, country or network is scored.",
+      note: "The account module is plain JavaScript with no packages, under MPL-2.0, for any product's sign-in.",
+      link: "Read the account module's design",
     },
     how: {
       eyebrow: "Publishing",
@@ -545,6 +556,13 @@ export const content = {
       text: "تُنزَّل القوائم كاملة، ويجري كل فحص على الجهاز، ولا يصل إلى SShield أي عنوان تزوره.",
       note: "يحفظ البلاغ النطاق ونوعه وتاريخه، ويبقى المُرسِل بصمةً بمفتاح سري نحو يومين.",
       waitlist: "تحفظ قائمة الانتظار البريدَ الإلكتروني لترسل إليه رسالةً للتأكيد، ثم رسالةً حين تُتاح ميزةٌ طلبها صاحبه. في كل رسالة رابطٌ للخروج من القائمة.",
+    },
+    accounts: {
+      eyebrow: "الحسابات",
+      title: "تسجيل الدخول إلى Saqr ID يعمل بـ SShield.",
+      text: "تُقارَن كل كلمة مرور جديدة بتسريبات البيانات المعروفة، ولا يغادر الخادمَ منها إلا خمسة أحرف من تجزئتها. وتُبطَّأ محاولات الدخول الفاشلة المتكررة، وبعد 100 محاولة يحتاج الجهاز الجديد إلى رمز يُرسَل بالبريد. ولا يتأثر بهذا الأجهزة التي سجّلت الدخول من قبل. ويُقيَّم كل دخول من جهاز أو دولة أو شبكة جديدة.",
+      note: "وحدة الحسابات ملفات JavaScript بسيطة بلا حزم، برخصة MPL-2.0، ويستطيع أي منتج أن يبني عليها تسجيل الدخول.",
+      link: "اقرأ تصميم وحدة الحسابات",
     },
     how: {
       eyebrow: "النشر",

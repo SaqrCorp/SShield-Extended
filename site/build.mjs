@@ -387,6 +387,7 @@ function body(t) {
   const d = t.developers;
   const u = t.use;
   const p = t.privacy;
+  const a = t.accounts;
   const badgeHtml = `<a href="${SITE}"><img src="${absolute(u.file)}" alt="${u.alt}" width="${u.width}" height="${u.height}"></a>`;
   return `<section class="section statement" aria-labelledby="privacy-title">
   <div class="wrap split split-top">
@@ -398,6 +399,20 @@ function body(t) {
       <p class="lead">${esc(p.text)}</p>
       <p class="note">${esc(p.note)}</p>
       <p class="note">${esc(p.waitlist)}</p>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="accounts" aria-labelledby="accounts-title">
+  <div class="wrap split split-top">
+    <div data-reveal>
+      ${eyebrow(a.eyebrow)}
+      <h2 id="accounts-title">${esc(a.title)}</h2>
+    </div>
+    <div data-reveal>
+      <p class="lead">${esc(a.text)}</p>
+      <p class="note">${esc(a.note)}</p>
+      ${more(LINKS.accounts, a.link)}
     </div>
   </div>
 </section>
