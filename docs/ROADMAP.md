@@ -34,13 +34,16 @@ inside the Workers free limits.
 
 ## Next: protecting accounts
 
-An account module (`accounts/`), runtime-neutral (WebCrypto only). How Google, Apple and Microsoft do each step, and
-the ranked list for Saqr ID, are in `docs/research/2026-12-14-big-tech-account-protection.md`.
+An account module (`accounts/`), runtime-neutral (WebCrypto only). The first version is built (`docs/ACCOUNTS.md`):
+breached passwords, the password rules, the attempt limits and the takeover signals. Passkeys and DBSC are next. How
+Google, Apple and Microsoft do each step, and the ranked list for Saqr ID, are in
+`docs/research/2026-12-14-big-tech-account-protection.md`.
 
 - **Breached passwords** through Pwned Passwords' range API with `Add-Padding: true`; only five hex characters of the
   hash leave the server.
 - **NIST SP 800-63B-4 and ASVS 5.0 rules**: at least 15 characters for a password used alone, 8 with a second factor,
-  no composition rules, at most 100 failed attempts per account before a lock (ASVS 6.2.4, 6.2.12, 6.3.1).
+  no composition rules, at most 100 consecutive failures per account before an emailed unlock, with known devices
+  counted on their own so a stranger never locks the owner out (ASVS 6.2.4, 6.2.12, 6.3.1).
 - **Passkeys** with `@simplewebauthn/server` (MIT).
 - **Takeover signals**: a new country or network with a new device, many accounts from one address, a password reset
   followed by a second-factor change. Each is a score the product decides on, never a silent block.
