@@ -34,7 +34,8 @@ inside the Workers free limits.
 
 ## Next: protecting accounts
 
-An account module (`accounts/`), runtime-neutral (WebCrypto only):
+An account module (`accounts/`), runtime-neutral (WebCrypto only). How Google, Apple and Microsoft do each step, and
+the ranked list for Saqr ID, are in `docs/research/2026-12-14-big-tech-account-protection.md`.
 
 - **Breached passwords** through Pwned Passwords' range API with `Add-Padding: true`; only five hex characters of the
   hash leave the server.
