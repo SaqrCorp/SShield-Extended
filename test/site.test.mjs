@@ -106,6 +106,19 @@ test("every link to a section has its section", () => {
   }
 });
 
+test("the footer links SShield's help, forum and ideas on Saqr Tech Community", () => {
+  const community = JSON.parse(readFileSync(new URL("../server.json", import.meta.url), "utf8")).community;
+  for (const lang of ["en", "ar"]) {
+    const help = content[lang].footer.help;
+    const footer = pages[lang].slice(pages[lang].indexOf("<footer"));
+    assert.ok(footer.includes(`id="help-title">${help.title}</p>`), lang);
+    for (const [key, path] of [["centre", "help/sshield"], ["community", "forum/sshield"], ["feedback", "forum/sshield?kind=idea"]]) {
+      assert.equal(help[key].href, `${community}${lang}/${path}`, `${lang} ${key}`);
+      assert.ok(footer.includes(`<a href="${help[key].href}">${help[key].label}</a>`), `${lang} ${key}`);
+    }
+  }
+});
+
 test("the words keep the house rules", () => {
   const text = JSON.stringify(content) + Object.values(pages).join("");
   assert.doesNotMatch(text, /[\u2013\u2014]/, "no en or em dashes");

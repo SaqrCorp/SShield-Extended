@@ -25,7 +25,15 @@
 //   either language. Each line says one thing SShield does or a fact a reader
 //   can check.
 
-import { COMPANY, CONTACT, ICONS_SITE, LIVE_MANIFEST, NOUR, OPERATOR, SADIM, SITE, WASL, X_PROFILE } from "../lib/hosts.mjs";
+import { COMMUNITY, COMPANY, CONTACT, ICONS_SITE, LIVE_MANIFEST, NOUR, OPERATOR, SADIM, SITE, WASL, X_PROFILE } from "../lib/hosts.mjs";
+
+// SShield's pages on Saqr Tech Community, the forum and help centre: its help
+// articles, its forum, and its ideas, where members suggest changes and vote.
+const community = lang => ({
+  centre: `${COMMUNITY}${lang}/help/sshield`,
+  forum: `${COMMUNITY}${lang}/forum/sshield`,
+  ideas: `${COMMUNITY}${lang}/forum/sshield?kind=idea`,
+});
 
 // The page's address, the contact address and the live bundle's manifest come
 // from server.json through lib/hosts.mjs (docs/LAUNCH-RUNBOOK.md): the
@@ -360,6 +368,12 @@ export const content = {
       sadim: { label: "Sadim, our browser", href: `${SADIM}en/` },
       icons: { label: "Saqr Icons", href: ICONS_SITE },
       x: "Saqr Tech on X",
+      help: {
+        title: "Help",
+        centre: { label: "Help centre", href: community("en").centre },
+        community: { label: "Community", href: community("en").forum },
+        feedback: { label: "Feedback", href: community("en").ideas },
+      },
       project: "SShield",
       code: "Code",
       security: "Report a security problem",
@@ -651,6 +665,12 @@ export const content = {
       sadim: { label: "سديم، متصفحنا", href: `${SADIM}ar/` },
       icons: { label: "أيقونات صقر", href: `${ICONS_SITE}ar/` },
       x: "صقر تك على X",
+      help: {
+        title: "المساعدة",
+        centre: { label: "مركز المساعدة", href: community("ar").centre },
+        community: { label: "المجتمع", href: community("ar").forum },
+        feedback: { label: "اقتراحاتك", href: community("ar").ideas },
+      },
       project: "SShield",
       code: "الشيفرة",
       security: "الإبلاغ عن مشكلة أمنية",

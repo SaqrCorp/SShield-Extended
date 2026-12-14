@@ -44,6 +44,7 @@ repository. The Sadim browser carries SShield built in (section 8 covers a futur
 | `nour` | `https://search.nourengine.workers.dev/` | unchanged: Nour stays on its own account, and `nour.DOMAIN` is only a redirect |
 | `sadim` | `https://sadimbrowser.sqr.workers.dev/` | the address Sadim's own runbook names, once Sadim's site answers there |
 | `icons` | `https://icons.sqr.workers.dev/` | the address Saqr Icons' own runbook names, once it answers there |
+| `community` | `https://community.sshield.workers.dev/` | Saqr Tech Community, the forum and help centre the footer's Help links open (`/{lang}/help/sshield`, `/{lang}/forum/sshield`, its ideas). Community runs on this same Cloudflare account (subdomain `sshield`); on domain day, set the address Community's own runbook names |
 | `x` | `https://x.com/SaqrCorp` | unchanged |
 | `contact` | `saqrcorp@gmail.com` | `hello@DOMAIN` |
 | `operator.en`, `operator.ar` | `Saqr Tech`, «صقر تك» | the registered name in English and Arabic, once it exists |
@@ -107,7 +108,7 @@ SShield uses 1 or 2 of the zone's 10 Single Redirects; with Nour's (`nour.DOMAIN
 1. `allowlist.txt`: add `DOMAIN` as a plain line beside the workers.dev hosts (line 56 to 60), so no dangerous list
    ever blocks Saqr Tech's own hosts. `crawler/data/allowlist.json`: add `DOMAIN` to `domains`. Run
    `node tools/brands.mjs` and commit `lib/brands.mjs`.
-2. `server.json`: `wasl`, `company` and `contact` (section 2). `canonical` stays empty; no `routes` line in any
+2. `server.json`: `wasl`, `company`, `community` and `contact` (section 2). `canonical` stays empty; no `routes` line in any
    `wrangler.toml`; `site/wrangler.toml` keeps its `run_worker_first` list.
 3. The literals in section 5.
 4. Merge. The page redeploys on the push (it watches `server.json` and `lib/hosts.mjs`).
