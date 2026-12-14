@@ -24,7 +24,7 @@ Graph and Twitter tags, heading outline, footer), and what each pattern means fo
 
 ## What fits SShield
 
-1. **Name first.** The h1 is "SShield"; the line under it says what the reader gets, in two short fragments. The
+1. **Name first.** The h1 is "SShield"; the line under it says what SShield blocks and where it runs, in one sentence. The
    claim moved out of the h1 and onto the link preview card.
 2. **One way to get it.** SShield comes built into Sadim, whose download page offers Windows and Linux builds, so
    the gold button opens that page in the reader's language. The source code is the one secondary button. The

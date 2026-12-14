@@ -120,6 +120,23 @@ test("the words keep the house rules", () => {
   assert.doesNotMatch(copy, /\b(the first|first to|the only)\b/i, "no claim of a first");
   assert.doesNotMatch(copy, /\b(solutions?|seamless(ly)?|robust|empower\w*|leverage|innovative)\b/i);
   assert.doesNotMatch(copy, /[!\u061f]\s*"|!/, "no exclamation marks");
+  // docs/VOICE.md: the phrases the page never writes, in either language.
+  assert.doesNotMatch(
+    copy,
+    /\b(seamless(ly)?|empower\w*|unlock\w*|elevat\w*|designed to|built for|crafted for|whether you|at its core|not just|more than just|your way|save time|work smarter|boost\w* productivity|peace of mind|effortless\w*|everything you need|all in one place|like never before|meet [A-Z]|introducing|welcome to|in today's world|powerful|cutting-edge|robust|intuitive|supercharg\w*|harness\w*|leverag\w*|streamlin\w*|transform\w*|journey|dive in|next level|game-changing)\b/i,
+    "a phrase docs/VOICE.md rules out"
+  );
+  assert.doesNotMatch(
+    copy,
+    /بسلاسة|يمكّن|أطلق العنان|ارتقِ? ب|مصمَّ?م ل|صُمِّم خصيص|سواء كنت|في جوهره|ليس مجرد|بطريقتك|تجربة فريدة|بكل سهولة|كل ما تحتاج|عالم من|اكتشف|(^|[^\p{L}])قويّ?([^\p{L}]|$)/u,
+    "a phrase docs/VOICE.md rules out"
+  );
+  assert.doesNotMatch(copy, /[?\u061f](\s|"|$)/, "no rhetorical questions");
+  for (const lang of ["en", "ar"]) {
+    for (const title of [content[lang].meta.title, content[lang].waitlist.meta.title]) {
+      assert.doesNotMatch(title, /:/, `${lang}: no colon-led title`);
+    }
+  }
   // An open source tool published by Saqr Tech, stated flatly.
   assert.doesNotMatch(copy, /\bfree\b|no cost|for nothing|out now|مجان|بلا مقابل/i, "no price as a selling point");
   assert.doesNotMatch(copy, /\bindependent\b|مستقل/i, "no 'independent'");
