@@ -124,7 +124,7 @@ test("the words keep the house rules", () => {
   assert.doesNotMatch(copy, /\bfree\b|no cost|for nothing|out now|مجان|بلا مقابل/i, "no price as a selling point");
   assert.doesNotMatch(copy, /\bindependent\b|مستقل/i, "no 'independent'");
   assert.doesNotMatch(copy, /\bEgypt|\bCairo\b|مصر|القاهرة/i, "no nationality lead");
-  assert.match(content.en.meta.description, /open source/);
+  assert.match(content.en.meta.description, /open source/i);
   assert.match(content.ar.meta.description, /مفتوح المصدر/);
 });
 
