@@ -44,7 +44,7 @@ repository. The Sadim browser carries SShield built in (section 8 covers a futur
 | `nour` | `https://search.nourengine.workers.dev/` | unchanged: Nour stays on its own account, and `nour.DOMAIN` is only a redirect |
 | `sadim` | `https://sadimbrowser.sqr.workers.dev/` | the address Sadim's own runbook names, once Sadim's site answers there |
 | `icons` | `https://icons.sqr.workers.dev/` | the address Saqr Icons' own runbook names, once it answers there |
-| `community` | `https://community.sshield.workers.dev/` | Saqr Tech Community, the forum and help centre the footer's Help links open (`/{lang}/help/sshield`, `/{lang}/forum/sshield`, its ideas). Community runs on this same Cloudflare account (subdomain `sshield`); on domain day, set the address Community's own runbook names |
+| `community` | `https://community.sqr.workers.dev/` | `https://community.DOMAIN/`, once Saqr Tech Community answers there: its public address is on kimo (`sqr`), so it moves with `wasl` and `icons` (Community's own runbook names the address). It is the forum and help centre the footer's Help links open (the help, forum and ideas pages `site/content.mjs` builds) |
 | `x` | `https://x.com/SaqrCorp` | unchanged |
 | `contact` | `saqrcorp@gmail.com` | `hello@DOMAIN` |
 | `operator.en`, `operator.ar` | `Saqr Tech`, «صقر تك» | the registered name in English and Arabic, once it exists |
