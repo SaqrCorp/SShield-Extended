@@ -9,7 +9,8 @@
 //
 // Lengths: at least 15 for a password used alone, at least 8 for one used
 // with a second factor. A product may ask for more, never for less. The
-// longest password must be at least 64 characters (NIST); 128 here.
+// longest password must be at least 64 characters (NIST); 128 unless the
+// product sets its own.
 //
 // The blocklist has two parts. Breached passwords are breach.mjs (Pwned
 // Passwords). This file refuses the values a guesser tries first that no
@@ -86,7 +87,7 @@ function mostlyContext(lower, context, min) {
  *
  *   options.secondFactor  the account has a second factor (8 instead of 15)
  *   options.min           a product's higher floor
- *   options.max           a product's lower ceiling (never below 64)
+ *   options.max           a product's own ceiling (never below 64)
  *   options.context       the product's name, the email, the user's name
  *
  * Returns { ok: true } or { ok: false, reason, min?, max? }, reason one of "too_short", "too_long",
@@ -95,7 +96,7 @@ function mostlyContext(lower, context, min) {
 export function checkPasswordRules(password, options = {}) {
   if (typeof password !== "string") return { ok: false, reason: "too_short", min: minimumLength(options) };
   const min = minimumLength(options);
-  const max = Math.max(64, Math.min(Number.isInteger(options.max) ? options.max : PASSWORD_RULES.max, PASSWORD_RULES.max));
+  const max = Math.max(64, Number.isInteger(options.max) ? options.max : PASSWORD_RULES.max);
   const length = passwordLength(password);
   if (length < min) return { ok: false, reason: "too_short", min };
   if (length > max) return { ok: false, reason: "too_long", max };

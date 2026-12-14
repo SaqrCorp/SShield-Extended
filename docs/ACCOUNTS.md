@@ -20,7 +20,7 @@ From NIST SP 800-63B-4 section 3.1.1.2 and OWASP ASVS 5.0 chapter 6.2:
 | --- | --- |
 | Shortest password used alone | 15 characters (`PASSWORD_RULES.minAlone`) |
 | Shortest with a second factor | 8 characters (`minWithSecondFactor`) |
-| Longest | 128 (NIST: at least 64); a product may lower it, never below 64 |
+| Longest | 128 by default (NIST: at least 64); a product may set its own, never below 64 |
 | Counting | one Unicode code point is one character; spaces, emoji and every script allowed |
 | Composition | none: no required digits, symbols or cases, no forced changes |
 | Refused | one character or a group of up to four repeated, a straight run (`abcdef...`, `9876...`, digits wrap), a password that is mostly the product's own words (`context`: its name, the email, the user's name), and breached passwords (section 2) |

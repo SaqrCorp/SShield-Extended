@@ -57,6 +57,7 @@ test("password rules follow NIST SP 800-63B-4: 15 alone, 8 with a second factor,
   assert.deepEqual(checkPasswordRules("صقر يحلّق فوق النيل"), { ok: true });
   assert.deepEqual(checkPasswordRules("x".repeat(129) + "y"), { ok: false, reason: "too_long", max: 128 });
   assert.deepEqual(checkPasswordRules("falcon over the nile river", { max: 10 }), { ok: true }, "the ceiling never goes below 64");
+  assert.deepEqual(checkPasswordRules("x".repeat(150) + "y", { max: 200 }), { ok: true }, "a product may allow longer");
 });
 
 test("lengths count code points, as NIST asks", () => {
