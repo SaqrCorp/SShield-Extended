@@ -14,6 +14,7 @@ https://secure.sshield.workers.dev/.
 | Path | What it is |
 | --- | --- |
 | `engine/` | Rust: the engine set over Brave's adblock crate, and the dangerous-site lookup by host and link hash |
+| `accounts/` | Account protection any product can copy as is: password rules (NIST SP 800-63B-4, ASVS 5.0), breached passwords through Pwned Passwords with padding, failed-attempt limits per account and address, takeover signals as scores (`docs/ACCOUNTS.md`). WebCrypto and `fetch` only, runs on Workers and Node; types in `index.d.mts` |
 | `lib/` | The bundle format, signature checks and limits (`rules.mjs`), look-alike address checks (`lookalike.mjs`, `brands.mjs`, generated), procedural selectors (`procedural.mjs`), the public addresses, contact and operator read from `server.json` (`hosts.mjs`). Plain modules, no packages |
 | `tools/` | Fetch, clean, build, sign and check a bundle; the emergency file; the update feed; the deploys' Cloudflare account check (`cloudflare.mjs`) and host move (`set-host.mjs`). Each tool's header says how to run it |
 | `sources.json`, `allowlist.txt`, `canaries.json` | The lists a bundle is built from, with each licence; hosts the dangerous lists never block whole; requests every bundle must block or allow |
@@ -24,14 +25,14 @@ https://secure.sshield.workers.dev/.
 | `waitlist/features.json` | The waitlist's features; setting `open: true` makes the waitlist mail its confirmed sign-ups |
 | `test/` | Node tests for all of the above; `test/vectors/` is shared with the Rust tests |
 | `.github/workflows/` | Tests, publishing, the crawler and the page deploys |
-| `docs/` | `SHIELD.md` (how the blocker, bundles and signing work), `DETECTION.md` (the crawler), `DEPENDENCIES.md`, `ROADMAP.md`, `LAUNCH-RUNBOOK.md` (the day Saqr Tech has its own domain), `WEBSITE-RESEARCH.md` (what the page takes from other product sites), `VOICE.md` (the phrases the page never uses), `research/` (dated research: 2026-12-14, how Google, Apple and Microsoft protect accounts and what Saqr ID should take from them) |
+| `docs/` | `SHIELD.md` (how the blocker, bundles and signing work), `ACCOUNTS.md` (account protection), `DETECTION.md` (the crawler), `DEPENDENCIES.md`, `ROADMAP.md`, `LAUNCH-RUNBOOK.md` (the day Saqr Tech has its own domain), `WEBSITE-RESEARCH.md` (what the page takes from other product sites), `VOICE.md` (the phrases the page never uses), `research/` (dated research: 2026-12-14, how Google, Apple and Microsoft protect accounts and what Saqr ID should take from them) |
 
 ## Set up and test
 
 Node 24 and Rust 1.94.1. The root has no npm packages.
 
 ```sh
-node --test test/*.test.mjs        # rules, tools, site, waitlist
+node --test test/*.test.mjs        # rules, tools, accounts, site, waitlist
 node tools/brands.mjs --check      # lib/brands.mjs matches crawler/data/brands.json
 (cd engine && cargo test --locked)
 (cd crawler && npm ci && npm test)
@@ -82,7 +83,7 @@ Security problems: `SECURITY.md`. Questions: saqrcorp@gmail.com.
 
 الحالة: الحاجب داخل المتصفح والزاحف مبنيان ومختبَران، وتُنشر القوائم الموقّعة كل ست ساعات على
 `https://sadim-shield.sqr.workers.dev/manifest.json` (من مستودع سديم إلى أن ينتقل النشر إلى هنا).
-حماية المواقع والواجهات البرمجية والحسابات مخطط لها في `docs/ROADMAP.md`.
+وفي `accounts/` حماية الحسابات: قواعد كلمات المرور، وفحص كلمات المرور المسرّبة، وحدود المحاولات الفاشلة، ومؤشرات الاستيلاء على الحساب (`docs/ACCOUNTS.md`). حماية المواقع والواجهات البرمجية مخطط لها في `docs/ROADMAP.md`.
 
 صفحة المنتج: https://secure.sshield.workers.dev/ (تُبنى من `site/`).
 

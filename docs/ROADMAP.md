@@ -34,8 +34,10 @@ inside the Workers free limits.
 
 ## Next: protecting accounts
 
-An account module (`accounts/`), runtime-neutral (WebCrypto only). How Google, Apple and Microsoft do each step, and
-the ranked list for Saqr ID, are in `docs/research/2026-12-14-big-tech-account-protection.md`.
+An account module (`accounts/`), runtime-neutral (WebCrypto only). The first version is built (`docs/ACCOUNTS.md`):
+breached passwords, the password rules, the attempt limits and the takeover signals. Passkeys and DBSC are next. How
+Google, Apple and Microsoft do each step, and the ranked list for Saqr ID, are in
+`docs/research/2026-12-14-big-tech-account-protection.md`.
 
 - **Breached passwords** through Pwned Passwords' range API with `Add-Padding: true`; only five hex characters of the
   hash leave the server.
