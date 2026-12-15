@@ -101,9 +101,9 @@ export const content = {
       eyebrow: "Open source, MPL-2.0",
       title: "SShield",
       line: "Blocks ads and trackers in the Sadim browser, and stops phishing pages before they open.",
-      lead: "Every check runs on your device, against signed lists rebuilt about once a day. No address you visit leaves it.",
+      lead: "Every check runs on your device, against signed lists rebuilt about once a day. No address you visit leaves the device.",
       // SShield comes built into Sadim; its download page names each platform.
-      primary: "Get SShield in Sadim",
+      primary: "Get SShield in the Sadim beta",
       primaryHref: `${SADIM}en/download/`,
       secondary: "Source code",
       bundle: "Current bundle: {date}, {n} lists, signature verified.",
@@ -121,14 +121,14 @@ export const content = {
           text: "SShield's mark at the end of the address shows how many requests it stopped on this page.",
         },
         {
-          title: "The panel names each one.",
+          title: "The panel names what it stopped.",
           text: "A click on the mark opens the site panel: a switch for this site, each kind with its count, and the hosts it stopped.",
         },
       ],
       // The hero's capture (site/public/shots/): its alt text and its source.
       label:
         "Sadim in its light theme on a news article at news.example. SShield's mark at the end of the address bar shows 3, and the site panel under it is open: SShield is on for this site, with 1 ad and 2 trackers blocked, and the three hosts it blocked.",
-      source: "Sadim 153.9.0.1b1 on Linux, captured 15 December 2026.",
+      source: "Captured from Sadim beta 153.9.0.1b1 on Linux, 15 December 2026.",
     },
     stats: {
       eyebrow: "In the bundle",
@@ -150,7 +150,7 @@ export const content = {
     },
     settings: {
       eyebrow: "Settings",
-      title: "Settings has its own section.",
+      title: "SShield has its own section in Settings.",
       text: "On or off, Standard or Strict, the warning for dangerous sites, the date of the lists in use, a check for new ones, and the sites where SShield is off.",
       label:
         "The browser's Settings with the SShield section open: blocking on, level Standard, lists from {date} with {n} in use, Check now, and the dangerous-site warning on.",
@@ -211,7 +211,7 @@ export const content = {
       steps: [
         {
           title: "Find",
-          text: "New certificates in Certificate Transparency logs and new phishing hosts, kept when the name imitates one of {brands} brands.",
+          text: "The crawler reads new certificates in Certificate Transparency logs and new phishing hosts, and keeps those whose name imitates one of {brands} brands.",
         },
         {
           title: "Open",
@@ -227,16 +227,16 @@ export const content = {
       eyebrow: "Privacy",
       title: "Checks run on the device.",
       text: "Lists download whole, and every check runs on the device. SShield receives no address you visit.",
-      note: "A report keeps the host, its kind and the date. The sender is kept as a keyed hash, for about two days.",
-      waitlist: "The waitlist keeps an email address to send one email to confirm, then one when a feature it asked for opens. Every email has a link to leave.",
+      note: "A report keeps the host, its kind and the date. The sender's network address is kept only as a keyed hash, for about two days.",
+      waitlist: "The waitlist keeps your email address to send one email to confirm, then one when each feature you chose opens. Every email has a link to leave.",
     },
     // SShield's account protection (accounts/, docs/ACCOUNTS.md) and the
     // products that use it. Saqr ID is SaqrCorp/Wasl's sign-in (pull request
     // 230 there).
     accounts: {
       eyebrow: "Accounts",
-      title: "Saqr ID's sign-in runs on SShield.",
-      text: "A new password is checked against known data breaches, and only five characters of its hash leave the server. Repeated failed sign-ins slow down, and after 100 a new device needs a code sent by email. Devices that signed in before are not affected. A sign-in from a new device, country or network is scored.",
+      title: "Sign-in to Saqr ID uses SShield's account protection.",
+      text: "A new password is checked against known data breaches, and only five characters of its hash leave the server. Repeated failed sign-ins are slowed, and after 100 a new device needs a code sent by email. Devices that signed in before are not affected. A sign-in from a new device, country or network gets a risk score.",
       note: "The account module is plain JavaScript with no packages, under MPL-2.0, for any product's sign-in.",
       link: "Read the account module's design",
     },
@@ -246,7 +246,7 @@ export const content = {
       steps: [
         { title: "Fetch", text: "Each list from its publisher, with its licence." },
         { title: "Clean", text: "Hosts that must never be blocked whole are removed." },
-        { title: "Test", text: "A bundle that fails a fixed check is not published." },
+        { title: "Test", text: "A bundle the browser would refuse is not published, such as one where a list lost more than 30% of its rules since the last bundle." },
         { title: "Sign", text: "Each list named by its sha256. The manifest signed with Ed25519." },
         { title: "Publish", text: "A bundle about once a day, which the browser checks for every six hours. An emergency file, checked every 30 minutes." },
       ],
@@ -320,7 +320,7 @@ export const content = {
         "We send you one email to confirm, then one when each feature you chose opens.",
         "Every email has a link to leave.",
         "The emails come from {email}.",
-        "An email not confirmed in 7 days is deleted, and every row 12 months after its feature opens.",
+        "An address not confirmed within 7 days is deleted, and each feature you chose is deleted 12 months after it opens.",
       ],
       kept: "Kept: the email, the features, this page's language and the dates. To limit tries, the network address is counted under a hash whose key is deleted within two hours.",
       terms: "Read the contract terms",
@@ -358,13 +358,13 @@ export const content = {
       },
     },
     footer: {
-      made: "SShield is an open source tool published by {company}.",
+      made: "SShield is open source software by {company}.",
       family: "More from Saqr Tech",
       // The publisher is the operator in server.json: the trade name until the company is registered.
       company: { label: OPERATOR.en, href: `${COMPANY}en/` },
-      wasl: { label: "Wasl, our assistant", href: `${WASL}welcome` },
-      nour: { label: "Nour, our search", href: `${NOUR}?hl=en` },
-      sadim: { label: "Sadim, our browser", href: `${SADIM}en/` },
+      wasl: { label: "Wasl assistant", href: `${WASL}welcome` },
+      nour: { label: "Nour search", href: `${NOUR}?hl=en` },
+      sadim: { label: "Sadim browser", href: `${SADIM}en/` },
       icons: { label: "Saqr Icons", href: ICONS_SITE },
       help: {
         title: "Help",
@@ -380,7 +380,7 @@ export const content = {
       contact: "Contact",
       copyright: "© 2026 Saqr Tech",
     },
-    notFound: { title: "Page not found", text: "This address is not on the SShield page.", back: "Go to the SShield page" },
+    notFound: { title: "Page not found", text: "There is no page at this address.", back: "Go to the SShield page" },
   },
 
   ar: {
@@ -402,7 +402,7 @@ export const content = {
       title: "SShield",
       line: "يحظر الإعلانات والمتتبعات في متصفح سديم، ويوقف صفحات التصيّد قبل أن تُفتح.",
       lead: "يجري كل فحصٍ على جهازك، مقابل قوائم موقّعة تُبنى مرةً في اليوم تقريبًا. ولا يغادره عنوانٌ تزوره.",
-      primary: "احصل على SShield في سديم",
+      primary: "احصل على SShield في النسخة التجريبية من سديم",
       primaryHref: `${SADIM}ar/download/`,
       secondary: "الشيفرة المصدرية",
       bundle: "الحزمة الحالية: {date}، فيها {n} قائمة، وتوقيعها صحيح.",
@@ -420,13 +420,13 @@ export const content = {
           text: "تُظهر علامة SShield في آخر العنوان عدد الطلبات التي أوقفها في هذه الصفحة.",
         },
         {
-          title: "اللوحة تسمّي كل واحد.",
+          title: "اللوحة تسمّي ما أوقفه.",
           text: "نقرةٌ على العلامة تفتح لوحة الموقع: مفتاحٌ لهذا الموقع، وكل نوعٍ بعدده، والنطاقات التي أوقفها.",
         },
       ],
       label:
         "متصفح سديم بسمته الفاتحة على مقال إخباري في news.example. تُظهر علامة SShield في آخر شريط العنوان العدد ٣، ولوحة الموقع مفتوحة تحتها: SShield يعمل في هذا الموقع، وقد حظر إعلانًا واحدًا ومتتبعَين، وتحتهما النطاقات الثلاثة التي حظرها.",
-      source: "سديم 153.9.0.1b1 على لينكس، التُقطت في ١٥ ديسمبر ٢٠٢٦.",
+      source: "لقطة من النسخة التجريبية 153.9.0.1b1 من سديم على لينكس، بتاريخ ١٥ ديسمبر ٢٠٢٦.",
     },
     stats: {
       eyebrow: "في الحزمة",
@@ -449,7 +449,7 @@ export const content = {
     },
     settings: {
       eyebrow: "الإعدادات",
-      title: "في الإعدادات قسمٌ له وحده.",
+      title: "لـ SShield قسمٌ خاص به في الإعدادات.",
       text: "تشغيلٌ أو إيقاف، قياسيٌّ أو صارم، والتحذير من المواقع الخطرة، وتاريخ القوائم المستخدمة، والتحقق من جديدها، والمواقع التي أوقفته فيها.",
       label:
         "إعدادات المتصفح وقسم SShield مفتوح: الحظر مفعّل، والمستوى قياسي، والقوائم بتاريخ {date} ومنها {n} مستخدمة، وزر تحقّق الآن، والتحذير من المواقع الخطرة مفعّل.",
@@ -508,7 +508,7 @@ export const content = {
       steps: [
         {
           title: "الرصد",
-          text: "الشهادات الجديدة في سجلات شفافية الشهادات، ونطاقات التصيّد الجديدة، ويُبقي منها ما ينتحل اسمُه واحدةً من {brands} علامة.",
+          text: "يقرأ الزاحف الشهادات الجديدة في سجلات شفافية الشهادات ونطاقات التصيّد الجديدة، ويُبقي منها ما ينتحل اسمُه واحدةً من {brands} علامة تجارية.",
         },
         {
           title: "الفتح",
@@ -524,13 +524,13 @@ export const content = {
       eyebrow: "الخصوصية",
       title: "يجري الفحص على الجهاز.",
       text: "تُنزَّل القوائم كاملة، ويجري كل فحص على الجهاز، ولا يصل إلى SShield أي عنوان تزوره.",
-      note: "يحفظ البلاغ النطاق ونوعه وتاريخه، ويبقى المُرسِل بصمةً بمفتاح سري نحو يومين.",
-      waitlist: "تحفظ قائمة الانتظار البريدَ الإلكتروني لترسل إليه رسالةً للتأكيد، ثم رسالةً حين تُتاح ميزةٌ طلبها صاحبه. في كل رسالة رابطٌ للخروج من القائمة.",
+      note: "يحفظ البلاغ النطاق ونوعه وتاريخه، ولا يُحفظ عنوان شبكة المُرسِل إلا بصمةً بمفتاح سري، نحو يومين.",
+      waitlist: "تحفظ قائمة الانتظار بريدك الإلكتروني لترسل إليه رسالةً للتأكيد، ثم رسالةً حين تُتاح كل ميزة اخترتها. في كل رسالة رابطٌ للخروج من القائمة.",
     },
     accounts: {
       eyebrow: "الحسابات",
-      title: "تسجيل الدخول إلى Saqr ID يعمل بـ SShield.",
-      text: "تُقارَن كل كلمة مرور جديدة بتسريبات البيانات المعروفة، ولا يغادر الخادمَ منها إلا خمسة أحرف من تجزئتها. وتُبطَّأ محاولات الدخول الفاشلة المتكررة، وبعد ١٠٠ محاولة يحتاج الجهاز الجديد إلى رمز يُرسَل بالبريد. ولا يتأثر بهذا الأجهزة التي سجّلت الدخول من قبل. ويُقيَّم كل دخول من جهاز أو دولة أو شبكة جديدة.",
+      title: "يستخدم تسجيل الدخول إلى Saqr ID حمايةَ الحسابات في SShield.",
+      text: "تُقارَن كل كلمة مرور جديدة بتسريبات البيانات المعروفة، ولا يغادر الخادمَ منها إلا خمسة أحرف من تجزئتها. وتُبطَّأ محاولات الدخول الفاشلة المتكررة، وبعد ١٠٠ محاولة يحتاج الجهاز الجديد إلى رمز يُرسَل بالبريد. ولا تتأثر بذلك الأجهزة التي سجّلت الدخول من قبل. ويُعطى كل دخول من جهاز جديد أو بلد جديد أو شبكة جديدة درجةَ خطر.",
       note: "وحدة الحسابات ملفات JavaScript بسيطة بلا حزم، برخصة MPL-2.0، ويستطيع أي منتج أن يبني عليها تسجيل الدخول.",
       link: "اقرأ تصميم وحدة الحسابات",
     },
@@ -539,8 +539,8 @@ export const content = {
       title: "حزمة جديدة مرةً في اليوم تقريبًا.",
       steps: [
         { title: "الجلب", text: "كل قائمة من ناشرها، ومعها رخصتها." },
-        { title: "التنظيف", text: "تخرج النطاقات التي لا يجوز حظرها كاملة." },
-        { title: "الاختبار", text: "لا تُنشر حزمة تفشل في أي فحص ثابت." },
+        { title: "التنظيف", text: "تُحذف النطاقات التي لا يجوز حظرها كاملةً." },
+        { title: "الاختبار", text: "لا تُنشر حزمةٌ سيرفضها المتصفح، كأن تفقد قائمةٌ فيها أكثر من ٣٠٪ من قواعدها منذ الحزمة السابقة." },
         { title: "التوقيع", text: "لكل قائمة بصمتها sha256، والبيان موقّع بمفتاح Ed25519." },
         { title: "النشر", text: "حزمة مرةً في اليوم تقريبًا، يبحث عنها المتصفح كل ست ساعات، وملف طوارئ يُفحص كل ٣٠ دقيقة." },
       ],
@@ -610,7 +610,7 @@ export const content = {
         "نرسل إليك رسالةً واحدة لتأكيد بريدك، ثم رسالةً حين تُتاح كل ميزة اخترتها.",
         "في كل رسالة رابطٌ للخروج من القائمة.",
         "تصل الرسائل من {email}.",
-        "يُحذف البريد الذي لا يُؤكَّد خلال ٧ أيام، وتُحذف كل بياناتك بعد ١٢ شهرًا من إتاحة ميزتها.",
+        "يُحذف البريد الذي لا يُؤكَّد خلال ٧ أيام، وتُحذف كل ميزة اخترتها بعد ١٢ شهرًا من إتاحتها.",
       ],
       kept: "ما يُحفظ: البريد، والميزات، ولغة هذه الصفحة، والتواريخ. ولحدّ المحاولات يُعَدّ عنوان الشبكة تحت بصمةٍ يُحذف مفتاحها خلال ساعتين.",
       terms: "اقرأ شروط العقد",
@@ -648,12 +648,12 @@ export const content = {
       },
     },
     footer: {
-      made: "SShield أداة مفتوحة المصدر تنشرها {company}.",
+      made: "SShield برنامج مفتوح المصدر من {company}.",
       family: "المزيد من صقر تك",
       company: { label: OPERATOR.ar, href: `${COMPANY}ar/` },
-      wasl: { label: "وصل، مساعدنا", href: `${WASL}welcome?lang=ar` },
-      nour: { label: "نور، محرّك بحثنا", href: `${NOUR}?hl=ar` },
-      sadim: { label: "سديم، متصفحنا", href: `${SADIM}ar/` },
+      wasl: { label: "مساعد وصل", href: `${WASL}welcome?lang=ar` },
+      nour: { label: "محرّك بحث نور", href: `${NOUR}?hl=ar` },
+      sadim: { label: "متصفح سديم", href: `${SADIM}ar/` },
       icons: { label: "أيقونات صقر", href: `${ICONS_SITE}ar/` },
       help: {
         title: "المساعدة",
@@ -669,6 +669,6 @@ export const content = {
       contact: "تواصل معنا",
       copyright: "© ٢٠٢٦ صقر تك",
     },
-    notFound: { title: "الصفحة غير موجودة", text: "هذا العنوان ليس ضمن صفحة SShield.", back: "اذهب إلى صفحة SShield" },
+    notFound: { title: "الصفحة غير موجودة", text: "لا توجد صفحة بهذا العنوان.", back: "اذهب إلى صفحة SShield" },
   },
 };

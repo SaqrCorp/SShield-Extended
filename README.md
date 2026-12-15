@@ -1,9 +1,9 @@
 # SShield
 
-SShield blocks ads, trackers and dangerous sites. This repository holds the parts any product can use: the list
-engine, the format and signatures of the list bundles, the tools that build and publish them, a crawler that finds new
-dangerous sites, and the product page. The Sadim browser is the first client. Code is under the Mozilla Public License
-2.0.
+SShield blocks ads, trackers and dangerous sites. It is open source software by Saqr Tech, under the Mozilla Public
+License 2.0. This repository holds the parts any product can use: the list engine, the format and signatures of the
+list bundles, the tools that build and publish them, a crawler that finds new dangerous sites, and the product page.
+The Sadim browser is the first client.
 
 Signed lists are published about once a day at `https://sadim-shield.sqr.workers.dev/manifest.json`, today from a copy
 of these workflows in the browser's repository (`docs/SHIELD.md` section 11 moves publishing here). The product page is
@@ -78,9 +78,9 @@ Security problems: `SECURITY.md`. Questions: saqrcorp@gmail.com.
 
 # SShield
 
-يحجب SShield الإعلانات والمتتبّعات والمواقع الخطرة. تنشره صقر تك مفتوح المصدر برخصة موزيلا العامة 2.0، ويكتشف زاحفه
-المواقع الخطرة الجديدة. في هذا المستودع الأجزاء التي يستطيع أي منتج استخدامها: محرك القوائم، وقواعد حزم القوائم
-الموقّعة، والزاحف الذي يفحص المواقع المشبوهة، والأدوات التي تنشر القوائم. ويستخدمه سديم، متصفح صقر تك.
+يحظر SShield الإعلانات والمتتبعات والمواقع الخطرة. وهو برنامج مفتوح المصدر من صقر تك، برخصة موزيلا العامة 2.0. في
+هذا المستودع الأجزاء التي يستطيع أي منتج استخدامها: محرك القوائم، وصيغة حزم القوائم وتوقيعها، والأدوات التي تبنيها
+وتنشرها، والزاحف الذي يكتشف المواقع الخطرة الجديدة، وصفحة المنتج. ومتصفح سديم أول من يستخدمه.
 
 الحالة: الحاجب داخل المتصفح والزاحف مبنيان ومختبَران، وتُنشر القوائم الموقّعة مرةً في اليوم تقريبًا على
 `https://sadim-shield.sqr.workers.dev/manifest.json` (من مستودع سديم إلى أن ينتقل النشر إلى هنا).

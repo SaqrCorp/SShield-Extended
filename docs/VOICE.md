@@ -61,6 +61,25 @@ Arabic pages write Arabic-Indic digits (٠١٢٣٤٥٦٧٨٩) in their words: co
 code samples, addresses and hosts, version numbers (153.9.0.1b1), licence and algorithm names (MPL-2.0, Ed25519,
 SHA-256) and phone numbers. English pages write Western digits.
 
+## One company voice (owner, 15 December 2026)
+
+Saqr Tech is a software and research company with a family of products, and every page speaks for it the same way:
+
+- The company is "Saqr Tech" («صقر تك»), the trade name until registration, read from `server.json` (`OPERATOR`).
+  A product is endorsed "by Saqr Tech" («من صقر تك»): the footer says "SShield is open source software by Saqr
+  Tech", as Orion's footer says "Made by Kagi" (https://orionbrowser.com/, read 2026-12-15).
+- The family is named by product and kind, the way Proton's footer lists "Proton Mail" and "Proton Drive"
+  (https://proton.me/, read 2026-12-15): Sadim browser, SShield, Wasl assistant, Nour search, Saqr Icons, Saqr Tech
+  Community. In Arabic: «متصفح سديم»، «مساعد وصل»، «محرّك بحث نور»، «أيقونات صقر». Not "our browser".
+- No regional or services framing: no market, nationality or region as a pitch, no agency words ("solutions",
+  "clients", "services we offer"). English and Arabic are the languages the products are written in, never a feature.
+- Seriousness comes from proof: a named feature, a number with its source, a dated release. Never "trusted by",
+  "leading", "world-class", "In today's", invented customers, figures, awards or quotes.
+- A beta says beta where it is offered: "the Sadim beta", «النسخة التجريبية من سديم», as Sadim's own download page
+  says "Beta, version 153.9.0.1b1" («نسخة تجريبية»).
+- Phishing is «التصيّد» on this page (Google's Arabic help writes «التصيّد الاحتيالي»,
+  https://support.google.com/chrome/answer/99020?hl=ar, read 2026-12-15).
+
 ## Also settled (owner, 15 December 2026)
 
 - Focus rings are 2 px, on every control; only `main`, which takes focus as the skip link's target, has none.
