@@ -103,7 +103,7 @@ export const content = {
       line: "Blocks ads and trackers in the Sadim browser, and stops phishing pages before they open.",
       lead: "Every check runs on your device, against signed lists rebuilt about once a day. No address you visit leaves the device.",
       // SShield comes built into Sadim; its download page names each platform.
-      primary: "Get SShield in the Sadim beta",
+      primary: "Get SShield in Sadim",
       primaryHref: `${SADIM}en/download/`,
       secondary: "Source code",
       bundle: "Current bundle: {date}, {n} lists, signature verified.",
@@ -402,7 +402,7 @@ export const content = {
       title: "SShield",
       line: "يحظر الإعلانات والمتتبعات في متصفح سديم، ويوقف صفحات التصيّد قبل أن تُفتح.",
       lead: "يجري كل فحصٍ على جهازك، مقابل قوائم موقّعة تُبنى مرةً في اليوم تقريبًا. ولا يغادره عنوانٌ تزوره.",
-      primary: "احصل على SShield في النسخة التجريبية من سديم",
+      primary: "احصل على SShield في سديم",
       primaryHref: `${SADIM}ar/download/`,
       secondary: "الشيفرة المصدرية",
       bundle: "الحزمة الحالية: {date}، فيها {n} قائمة، وتوقيعها صحيح.",
