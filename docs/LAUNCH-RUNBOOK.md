@@ -178,7 +178,7 @@ Names only. None changes for the move.
 | `SHIELD_CRAWLER_TOKEN`, `SADIM_SHIELD_SIGNING_KEY` | Never for a domain |
 | `SHIELD_CRAWLER_ENABLED`, `SHIELD_PUBLISH_ENABLED` | Only at the publishing cutover (`docs/SHIELD.md` section 11) |
 | Worker var `TURNSTILE_SITE_KEY` | Written by the crawler deploy; no edit |
-| Forwarder var `TARGET` | Only if the page Worker's workers.dev host changes (`tools/set-host.mjs` does not edit it) |
+| Forwarder var `TARGET` | Only if the page Worker's workers.dev host changes: `tools/set-host.mjs` rewrites it with `server.json`'s `site`, and the forwarder is then deployed again by hand on kimo |
 
 ## 10. Free limits and costs
 
