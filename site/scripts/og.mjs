@@ -88,7 +88,7 @@ function cardHtml(c) {
   <div class="main">
     ${c.eyebrow ? `<p class="eyebrow">${esc(c.eyebrow)}</p>` : ""}
     <h1>${esc(c.headline)}</h1>
-    <p class="sub">${esc(c.sub)}</p>
+    ${c.sub ? `<p class="sub">${esc(c.sub)}</p>` : ""}
   </div>
   <div class="foot"><span>${esc(c.foot)}</span><span>${esc(c.company)}</span></div>
 </div>`,

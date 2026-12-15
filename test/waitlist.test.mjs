@@ -82,10 +82,12 @@ function makeDb({ migrations = MIGRATIONS } = {}) {
   };
 }
 
-// The built answer pages stand in for the static assets.
+// The built waitlist and answer pages stand in for the static assets.
 const ASSETS = {
   fetch: async request => {
     const path = new URL(request.url).pathname;
+    const html = { headers: { "content-type": "text/html" } };
+    if (/^(\/ar)?\/waitlist\/$/.test(path)) return new Response(waitlistPage(path.startsWith("/ar/") ? "ar" : "en"), html);
     const m = /^(\/ar)?\/waitlist\/([a-z]+)\/$/.exec(path);
     if (!m || !WAITLIST_STATES.includes(m[2])) return new Response("asset", { status: 200 });
     return new Response(statePage(m[1] ? "ar" : "en", m[2]), { headers: { "content-type": "text/html" } });
@@ -190,13 +192,62 @@ test("the email and features are checked against fixed rules", async () => {
     assert.equal(cleanEmail(bad), null, String(bad));
   }
   const db = makeDb();
-  for (const fields of [{ ...good, email: "not an email" }, { ...good, feature: [] }, { ...good, feature: ["hourly", "everything"] }]) {
-    const res = await handleJoin(post(fields), { DB: db }, { now: NOW });
-    assert.equal(where(res), "/waitlist/check/");
-  }
+  const env = { DB: db, ASSETS };
+  // A field in error brings the form back, filled in, with the error beside
+  // the field (WCAG 3.3.1): the field is aria-invalid and described by it.
+  const again = async fields => {
+    const res = await handleJoin(post(fields), env, { now: NOW });
+    assert.equal(res.status, 400);
+    assert.equal(res.headers.get("content-security-policy"), PAGE_CSP);
+    assert.equal(res.headers.get("cache-control"), "no-store");
+    const html = await res.text();
+    assert.equal((html.match(/<form /g) ?? []).length, 1);
+    return html;
+  };
+  const emailError = 'aria-invalid="true" aria-describedby="wl-email-error"';
+  const featuresError = '<fieldset class="wl-features" aria-describedby="wl-features-error">';
+
+  const badEmail = await again({ ...good, email: "not an email" });
+  assert.ok(badEmail.includes(`<p class="wl-error" id="wl-email-error">`));
+  assert.ok(badEmail.includes(content.en.waitlist.form.errors.email.split("{example}")[0]));
+  assert.ok(badEmail.includes(`value="not an email" ${emailError} autofocus>`));
+  assert.ok(!badEmail.includes(featuresError));
+  // What was ticked stays ticked.
+  for (const f of FEATURES) assert.equal(badEmail.includes(`value="${f}" checked`), good.feature.includes(f), f);
+
+  const noFeature = await again({ ...good, feature: [] });
+  assert.ok(noFeature.includes(featuresError));
+  assert.ok(noFeature.includes(`<p class="wl-error" id="wl-features-error">`));
+  assert.ok(noFeature.includes(content.en.waitlist.form.errors.features));
+  assert.ok(noFeature.includes(`value="${FEATURES[0]}" aria-invalid="true" autofocus>`));
+  // The email as typed, trimmed.
+  assert.ok(noFeature.includes('value="Ops@Example.COM"'));
+  assert.ok(!noFeature.includes(emailError));
+
+  const unknown = await again({ ...good, feature: ["hourly", "everything"] });
+  assert.ok(unknown.includes(featuresError));
+  assert.ok(unknown.includes('value="hourly" checked aria-invalid="true" autofocus>'));
+
+  // Both wrong: both say so, and focus goes to the first, the features.
+  const both = await again({ lang: "en", email: "", feature: [] });
+  assert.ok(both.includes(featuresError));
+  assert.ok(both.includes(`spellcheck="false" id="wl-email" ${emailError}>`));
+
+  // What was typed goes back escaped.
+  const hostile = await again({ ...good, email: '"><script>alert(1)</script>' });
+  assert.doesNotMatch(hostile, /<script>alert/);
+  assert.ok(hostile.includes('value="&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;"'));
   assert.equal(db.rows().length, 0);
-  const ar = await handleJoin(post({ ...good, lang: "ar", feature: "x" }), { DB: db }, { now: NOW });
-  assert.equal(where(ar), "/ar/waitlist/check/");
+
+  const ar = await handleJoin(post({ ...good, lang: "ar", feature: "x" }), env, { now: NOW });
+  const arHtml = await ar.text();
+  assert.match(arHtml, /<html lang="ar" dir="rtl">/);
+  assert.ok(arHtml.includes(content.ar.waitlist.form.errors.features));
+  // Without the built page to write into, the check page.
+  assert.equal(where(await handleJoin(post({ ...good, feature: [] }), { DB: db }, { now: NOW })), "/waitlist/check/");
+  // A post that is not the form at all.
+  const odd = new Request(`${ORIGIN}/waitlist/join`, { method: "POST", headers: { origin: ORIGIN, "content-type": "text/plain" }, body: "x" });
+  assert.equal(where(await handleJoin(odd, env, { now: NOW })), "/waitlist/check/");
 });
 
 test("a form from another origin, or with no Origin, is refused; a filled honeypot keeps nothing", async () => {
@@ -493,7 +544,7 @@ test("rows from before the migration keep their email, feature, language and dat
 test("the Worker runs the waitlist's paths and the daily prune, and leaves the rest to the assets", async () => {
   const db = makeDb();
   const env = { DB: db, ASSETS };
-  assert.equal(await (await worker.fetch(new Request(`${ORIGIN}/waitlist/`), env)).text(), "asset");
+  assert.match(await (await worker.fetch(new Request(`${ORIGIN}/waitlist/`), env)).text(), /<form class="wl-form"/);
   assert.equal(await (await worker.fetch(new Request(`${ORIGIN}/waitlist/entries`), env)).text(), "asset");
   assert.equal((await worker.fetch(new Request(`${ORIGIN}/waitlist/api/entries`), env)).status, 404);
   assert.equal((await worker.fetch(new Request(`${ORIGIN}/waitlist/join`), env)).status, 405);
@@ -513,7 +564,7 @@ test("the Worker runs the waitlist's paths and the daily prune, and leaves the r
   assert.match(read("../.github/workflows/shield-site-deploy.yml"), /- "waitlist\/\*\*"/);
 });
 
-test("both languages show every feature, not on sale, with a form that works without script and says what is sent", () => {
+test("both languages show every feature, with no planning status, and a form that works without script and says what is sent", () => {
   const sent = {
     en: ["We send you one email to confirm, then one when it opens.", "Every email has a link to leave."],
     ar: ["نرسل إليك رسالةً واحدة لتأكيد بريدك، ثم رسالةً حين تُتاح الميزة.", "في كل رسالة رابطٌ للخروج من القائمة."],
@@ -527,9 +578,12 @@ test("both languages show every feature, not on sale, with a form that works wit
     const boxes = [...html.matchAll(/name="feature" value="([a-z]+)"/g)].map(m => m[1]);
     assert.deepEqual(boxes, [...FEATURES]);
     for (const f of FEATURE_LIST) assert.ok(html.includes(`<span class="wl-name">${f.name[lang]}</span>`), f.id);
-    // Once a feature; the card's alt text in <head> names it too.
-    assert.equal(html.split("<body>")[1].split(t.waitlist.status).length - 1, FEATURES.length);
+    // No "not on sale yet" or "once it is built": the page says what the terms hold.
+    assert.doesNotMatch(html, /on sale|once it is built|للبيع|حين تُبنى/i);
     assert.match(html, /type="email" name="email" required maxlength="254"/);
+    // The email's label names its field; the empty form shows no error.
+    assert.match(html, /<label class="wl-label" for="wl-email">/);
+    assert.doesNotMatch(html, /aria-invalid|autofocus|wl-error/);
     assert.doesNotMatch(html, /name="(tier|company)"/);
     assert.match(html, /<div class="wl-trap" aria-hidden="true">[\s\S]*name="website" tabindex="-1"/);
     for (const line of sent[lang]) assert.ok(html.includes(line), line);

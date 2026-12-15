@@ -10,10 +10,11 @@
 //
 //   POST /waitlist/join      the form on /waitlist/ and /ar/waitlist/: one
 //                            unconfirmed row per feature, then 303 to the
-//                            thanks, check or busy page in the form's
-//                            language. Joining again keeps the first row and
-//                            answers the same. A filled honeypot answers like
-//                            a join and stores nothing.
+//                            thanks or busy page in the form's language; a
+//                            field in error brings the form back (400) with
+//                            the error beside it. Joining again keeps the
+//                            first row and answers the same. A filled
+//                            honeypot answers like a join and stores nothing.
 //   GET  /waitlist/confirm?t=   confirms the email's unconfirmed rows.
 //   GET  /waitlist/leave?t=  a page with one "Leave the waitlist" button that
 //                            posts the same token; it deletes nothing, so a
@@ -41,6 +42,8 @@
 
 import { linkOrigin, WASL } from "../../lib/hosts.mjs";
 import FEATURE_FILE from "../../waitlist/features.json" with { type: "json" };
+import { content } from "../content.mjs";
+import { FORM_IN_PAGE, waitlistForm } from "../waitlist-form.mjs";
 
 export const APP = FEATURE_FILE.app;
 export const FEATURE_LIST = Object.freeze(FEATURE_FILE.features);
@@ -114,13 +117,22 @@ export function cleanEmail(value) {
   return email;
 }
 
-/** The fields of a form post, checked against the fixed lists; `problem` when one is wrong. */
+/**
+ * The fields of a form post, checked against the fixed lists. When one is
+ * wrong: `problems` names each field in error and `typed` keeps what was sent,
+ * so the form comes back filled in.
+ */
 export function readJoin(form) {
   const lang = LOCALES.includes(form.get("lang")) ? form.get("lang") : "en";
   if (form.get("website")) return { lang, trap: true };
   const email = cleanEmail(form.get("email"));
   const features = [...new Set(form.getAll("feature"))];
-  if (!email || features.length == 0 || !features.every(f => FEATURES.includes(f))) return { lang, problem: true };
+  const known = features.filter(f => FEATURES.includes(f));
+  const problems = { email: !email, features: known.length == 0 || known.length != features.length };
+  if (problems.email || problems.features) {
+    const typed = String(form.get("email") ?? "").trim().slice(0, LIMITS.emailChars);
+    return { lang, problems, typed: { email: typed, features: known } };
+  }
   return { lang, email, features };
 }
 
@@ -185,6 +197,19 @@ function see(url, lang, state) {
   return new Response(null, { status: 303, headers: { location: new URL(statePath(lang, state), url).href, ...NO_STORE } });
 }
 
+const pageHeaders = { "content-type": "text/html; charset=utf-8", "content-security-policy": PAGE_CSP, ...NO_STORE };
+
+// A post with a field in error: the built waitlist page in the form's
+// language, its form written again with each error beside its field and what
+// was typed (site/waitlist-form.mjs). Without the page, the check page.
+async function formAgain(url, env, entry) {
+  const asset = env.ASSETS && (await env.ASSETS.fetch(new Request(new URL(content[entry.lang].waitlist.path, url))));
+  const html = asset?.ok ? await asset.text() : "";
+  if (!FORM_IN_PAGE.test(html)) return see(url, entry.lang, "check");
+  const form = waitlistForm(content[entry.lang], entry);
+  return new Response(html.replace(FORM_IN_PAGE, () => form), { status: 400, headers: pageHeaders });
+}
+
 /**
  * @param {Request} request
  * @param {{DB?: object}} env
@@ -201,7 +226,7 @@ export async function handleJoin(request, env, { now = Date.now() } = {}) {
   }
   const entry = readJoin(new URLSearchParams(text));
   if (entry.trap) return see(url, entry.lang, "thanks");
-  if (entry.problem) return see(url, entry.lang, "check");
+  if (entry.problems) return formAgain(url, env, entry);
   if (!env.DB) return see(url, entry.lang, "busy");
   const address = request.headers.get("cf-connecting-ip") ?? "";
   if (!(await countJoin(env.DB, address, now))) return see(url, entry.lang, "busy");
@@ -219,10 +244,7 @@ export const TOKEN_SLOT = "__TOKEN__";
 async function statePageResponse(request, env, lang, state, token = "") {
   const asset = await env.ASSETS.fetch(new Request(new URL(statePath(lang, state), request.url)));
   const html = (await asset.text()).replaceAll(TOKEN_SLOT, token);
-  return new Response(request.method == "HEAD" ? null : html, {
-    status: 200,
-    headers: { "content-type": "text/html; charset=utf-8", "content-security-policy": PAGE_CSP, ...NO_STORE },
-  });
+  return new Response(request.method == "HEAD" ? null : html, { status: 200, headers: pageHeaders });
 }
 
 // A link whose token is not on the list: the language the browser asks for.

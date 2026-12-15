@@ -167,7 +167,7 @@ export const content = {
         byline: "Travel desk, 4 min read",
         paragraphs: [
           "Six overnight routes reopen this spring, with sleeper cars and a later last departure.",
-          "Tickets go on sale a month ahead. Seats cost less on weekdays, and a bed costs about as much as a hotel room.",
+          "Tickets can be booked a month ahead. Seats cost less on weekdays, and a bed costs about as much as a hotel room.",
           "Trains leave on Fridays at 22:40 and arrive at 07:15.",
         ],
       },
@@ -291,7 +291,7 @@ export const content = {
       contract: "Use of the hosted lists without the badge comes under a contract.",
       badgeRules: "Badge rules",
       code: "The code, MPL-2.0",
-      draft: "Contract draft",
+      commercial: "Contract terms",
       waitlist: "Join the waitlist for Business and Enterprise",
       alt: "Secured by SShield",
       file: "/badge/secured-by-sshield.svg",
@@ -305,17 +305,16 @@ export const content = {
         description:
           "Join the waitlist for SShield's Business and Enterprise terms: hourly bundles, the crawler's feed, support by email. One email to confirm, one when it opens.",
         imageAlt:
-          "SShield's gold shield mark and name on a dark ground, with the lines: Business and Enterprise. A waitlist for the paid terms. Not on sale yet. Open source, MPL-2.0. Saqr Tech.",
+          "SShield's gold shield mark and name on a dark ground, with the lines: Business and Enterprise. A waitlist for the paid terms. Open source, MPL-2.0. Saqr Tech.",
       },
       crumb: "Waitlist",
       eyebrow: "Business and Enterprise",
       title: "A waitlist for the paid terms.",
       lead: "Contract terms for products built on SShield's hosted lists. Choose the features you want.",
-      status: "Not on sale yet",
       features: [
         { id: "hourly", text: "Signed list bundles every hour, and emergency updates within 30 minutes." },
         { id: "feed", text: "The crawler's verdicts as a feed, each with its evidence." },
-        { id: "limits", text: "Higher limits for site and API protection, once it is built." },
+        { id: "limits", text: "Higher limits for site and API protection." },
         { id: "badge", text: "The hosted lists without the \"Secured by SShield\" badge." },
         { id: "support", text: "Support by email, with a first-answer time set in the contract." },
         { id: "dpa", text: "A data processing addendum, for products that process personal data." },
@@ -326,6 +325,11 @@ export const content = {
         email: "Work email",
         trap: "Leave this field empty",
         submit: "Join the waitlist",
+        // Beside the field in error, when the form comes back from site/worker/waitlist.mjs.
+        errors: {
+          email: "Enter an email address, such as {example}.",
+          features: "Choose at least one feature.",
+        },
       },
       promise: [
         "We send you one email to confirm, then one when it opens.",
@@ -334,7 +338,7 @@ export const content = {
         "An email not confirmed in 7 days is deleted, and every row 12 months after its feature opens.",
       ],
       kept: "Kept: the email, the features, this page's language and the dates. To limit tries, the network address is counted under a hash whose key is deleted within two hours.",
-      terms: "Read the contract draft",
+      terms: "Read the contract terms",
       states: {
         thanks: {
           title: "Confirm your email.",
@@ -387,7 +391,7 @@ export const content = {
       code: "Code",
       security: "Report a security problem",
       trademark: "Name and badge",
-      commercial: "Contracts (draft)",
+      commercial: "Contracts",
       contact: "Contact",
       copyright: "© 2026 Saqr Tech",
     },
@@ -595,7 +599,7 @@ export const content = {
       contract: "استخدام القوائم المستضافة بلا شارة يكون بعقد.",
       badgeRules: "قواعد الشارة",
       code: "الشيفرة، MPL-2.0",
-      draft: "مسودة العقد",
+      commercial: "شروط العقد",
       waitlist: "انضم إلى قائمة انتظار الأعمال والمؤسسات",
       alt: "محمي بـ SShield",
       file: "/badge/secured-by-sshield-ar.svg",
@@ -609,17 +613,16 @@ export const content = {
         description:
           "انضم إلى قائمة انتظار شروط الأعمال والمؤسسات في SShield: حزم موقّعة كل ساعة، وموجز الزاحف، ودعم بالبريد الإلكتروني. رسالةٌ للتأكيد، وأخرى حين تُتاح الميزة.",
         imageAlt:
-          "علامة SShield، الدرع الذهبي واسمه، على خلفية داكنة، ومعها السطور: الأعمال والمؤسسات. قائمة انتظار للخطط المدفوعة. غير معروضة للبيع بعد. مفتوح المصدر، برخصة MPL-2.0. صقر تك.",
+          "علامة SShield، الدرع الذهبي واسمه، على خلفية داكنة، ومعها السطور: الأعمال والمؤسسات. قائمة انتظار للخطط المدفوعة. مفتوح المصدر، برخصة MPL-2.0. صقر تك.",
       },
       crumb: "قائمة الانتظار",
       eyebrow: "الأعمال والمؤسسات",
       title: "قائمة انتظار للخطط المدفوعة.",
       lead: "شروطٌ بعقد للمنتجات التي تعتمد على قوائم SShield المستضافة. اختر الميزات التي تريدها.",
-      status: "غير معروضة للبيع بعد",
       features: [
         { id: "hourly", text: "حزم قوائم موقّعة كل ساعة، وتحديثات طارئة خلال 30 دقيقة." },
         { id: "feed", text: "أحكام الزاحف في موجز، ومع كل حكمٍ دليله." },
-        { id: "limits", text: "حدود أعلى لحماية المواقع والواجهات البرمجية، حين تُبنى." },
+        { id: "limits", text: "حدود أعلى لحماية المواقع والواجهات البرمجية." },
         { id: "badge", text: "القوائم المستضافة دون شارة «محمي بـ SShield»." },
         { id: "support", text: "دعمٌ بالبريد الإلكتروني، بموعدٍ لأول ردّ يحدّده العقد." },
         { id: "dpa", text: "ملحقٌ لمعالجة البيانات، للمنتجات التي تعالج بيانات شخصية." },
@@ -630,6 +633,10 @@ export const content = {
         email: "بريد العمل",
         trap: "اترك هذا الحقل فارغًا",
         submit: "انضم إلى قائمة الانتظار",
+        errors: {
+          email: "اكتب عنوان بريدٍ إلكتروني كاملًا، مثل {example}.",
+          features: "اختر ميزةً واحدة على الأقل.",
+        },
       },
       promise: [
         "نرسل إليك رسالةً واحدة لتأكيد بريدك، ثم رسالةً حين تُتاح الميزة.",
@@ -638,7 +645,7 @@ export const content = {
         "يُحذف البريد الذي لا يُؤكَّد خلال 7 أيام، وتُحذف كل بياناتك بعد 12 شهرًا من إتاحة ميزتها.",
       ],
       kept: "ما يُحفظ: البريد، والميزات، ولغة هذه الصفحة، والتواريخ. ولحدّ المحاولات يُعَدّ عنوان الشبكة تحت بصمةٍ يُحذف مفتاحها خلال ساعتين.",
-      terms: "اقرأ مسودة العقد",
+      terms: "اقرأ شروط العقد",
       states: {
         thanks: {
           title: "أكّد بريدك.",
@@ -690,7 +697,7 @@ export const content = {
       code: "الشيفرة",
       security: "الإبلاغ عن مشكلة أمنية",
       trademark: "الاسم والشارة",
-      commercial: "العقود (مسودة)",
+      commercial: "العقود",
       contact: "تواصل معنا",
       copyright: "© 2026 صقر تك",
     },

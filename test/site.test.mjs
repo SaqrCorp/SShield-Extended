@@ -227,6 +227,114 @@ test("motion only moves opacity and transform, and only without prefers-reduced-
   }
 });
 
+// Each style rule of styles.css: the at-rules it sits in, its selectors and
+// its declarations.
+function cssRules() {
+  const css = readFileSync(join(out, "styles.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const found = [];
+  const stack = [];
+  let prelude = "";
+  const declare = () => {
+    const decl = prelude.trim();
+    prelude = "";
+    const top = stack.at(-1);
+    if (!top || !decl.includes(":")) return;
+    const at = decl.indexOf(":");
+    top.decls[decl.slice(0, at).trim()] = decl.slice(at + 1).trim();
+  };
+  for (const ch of css) {
+    if (ch == "{") {
+      const head = prelude.trim();
+      prelude = "";
+      const rule = { head, at: stack.map(r => r.head), selectors: head.split(",").map(s => s.trim().replace(/\s+/g, " ")), decls: {} };
+      stack.push(rule);
+      if (!head.startsWith("@") && !rule.at.some(h => h.startsWith("@keyframes"))) found.push(rule);
+    } else if (ch == "}") {
+      declare();
+      stack.pop();
+    } else if (ch == ";") declare();
+    else prelude += ch;
+  }
+  return found;
+}
+
+// WCAG's contrast ratio of two #rrggbb colours.
+function contrast(a, b) {
+  const lum = hex =>
+    [1, 3, 5]
+      .map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+      .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+test("Arabic keeps its joining and its room: no letter-spacing reaches it, headings at 1.6 and text at 1.7 or more", () => {
+  const rules = cssRules();
+  const reset = rules.find(r => r.head.startsWith(":lang(ar) :is(") && r.decls["letter-spacing"] == "0");
+  assert.ok(reset, "the Arabic letter-spacing reset");
+  const covered = new Set(reset.head.slice(":lang(ar) :is(".length, -1).split(",").map(s => s.trim()));
+  for (const rule of rules) {
+    const spacing = rule.decls["letter-spacing"];
+    if (!spacing || /^(0|normal)$/.test(spacing)) continue;
+    for (const selector of rule.selectors) assert.ok(covered.has(selector), `${selector} sets letter-spacing: ${spacing} and is not in the Arabic reset`);
+  }
+  // Nothing italic or uppercase anywhere on the page.
+  for (const rule of rules) {
+    assert.notEqual(rule.decls["font-style"], "italic", rule.head);
+    assert.equal(rule.decls["text-transform"], undefined, rule.head);
+  }
+  // Every Arabic line height on the page: headings 1.6, the rest 1.7 or more.
+  // The pictures of the browser keep the browser's own 1.6.
+  const lineHeight = head => Number(rules.find(r => r.head == head)?.decls["line-height"]);
+  assert.ok(lineHeight(":lang(ar)") >= 1.7);
+  assert.ok(lineHeight(":lang(ar) .eyebrow") >= 1.7);
+  for (const rule of rules) {
+    if (!rule.head.startsWith(":lang(ar)") || !rule.decls["line-height"] || rule.head.includes(".pic")) continue;
+    const heading = rule.selectors.every(s => /\bh[1-3]$/.test(s));
+    assert.ok(Number(rule.decls["line-height"]) >= (heading ? 1.6 : 1.7), `${rule.head}: ${rule.decls["line-height"]}`);
+  }
+});
+
+test("control edges and the ticked box are 3:1 against the page in both schemes", () => {
+  const rules = cssRules();
+  const tokens = scheme => {
+    const root = rules.find(r => r.head == ":root" && r.at.length == (scheme == "dark" ? 1 : 0) && (scheme == "light" || r.at[0] == "@media (prefers-color-scheme: dark)"));
+    return root.decls;
+  };
+  const light = tokens("light");
+  const dark = { ...light, ...tokens("dark") };
+  const value = (set, v) => {
+    const m = /^var\((--[\w-]+)\)$/.exec(v);
+    return m ? value(set, set[m[1]]) : v;
+  };
+  for (const set of [light, dark]) {
+    for (const ground of ["--bg", "--bg-soft"]) {
+      const bg = value(set, set[ground]);
+      assert.ok(contrast(value(set, set["--control-line"]), bg) >= 3, `--control-line on ${ground}`);
+      assert.ok(contrast(value(set, set["--accent-text"]), bg) >= 3, `--accent-text on ${ground}`);
+    }
+  }
+  const decl = (head, prop) => rules.find(r => r.head == head)?.decls[prop] ?? "";
+  for (const head of [".wl-field input", ".btn-line", ".lang", ".nav a.nav-get"]) {
+    assert.match(decl(head, "border") + decl(head, "border-color"), /var\(--control-line\)/, head);
+  }
+  assert.equal(decl('.wl-form input[type="checkbox"]', "accent-color"), "var(--accent-text)");
+});
+
+test("one gold button a page, and no planning status in the copy", () => {
+  const strings = [];
+  const walk = v => (typeof v == "string" ? strings.push(v) : v && typeof v == "object" && Object.values(v).forEach(walk));
+  walk(content);
+  const copy = strings.join("\n");
+  assert.doesNotMatch(copy, /\bdraft\b|on sale|once it is built|coming soon|مسودة|للبيع|حين تُبنى/i);
+  for (const path of ["index.html", "ar/index.html", "waitlist/index.html", "ar/waitlist/index.html"]) {
+    assert.equal((read(path).match(/class="btn btn-gold/g) ?? []).length, 1, path);
+  }
+  const navGet = cssRules().find(r => r.head == ".nav a.nav-get");
+  assert.doesNotMatch(JSON.stringify(navGet.decls), /gold/);
+});
+
 test("the figures come from a verified manifest and are left out without one", async () => {
   const manifest = {
     issued: "2026-12-13T06:00:00Z",
