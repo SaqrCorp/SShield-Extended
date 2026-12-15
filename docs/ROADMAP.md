@@ -35,7 +35,7 @@ inside the Workers free limits.
 ## Next: protecting accounts
 
 An account module (`accounts/`), runtime-neutral (WebCrypto only). The first version is built (`docs/ACCOUNTS.md`):
-breached passwords, the password rules, the attempt limits and the takeover signals. Passkeys and DBSC are next. How
+breached passwords, the password rules, the attempt limits and the takeover signals. How
 Google, Apple and Microsoft do each step, and the ranked list for Saqr ID, are in
 `docs/research/2026-12-14-big-tech-account-protection.md`.
 
@@ -44,10 +44,30 @@ Google, Apple and Microsoft do each step, and the ranked list for Saqr ID, are i
 - **NIST SP 800-63B-4 and ASVS 5.0 rules**: at least 15 characters for a password used alone, 8 with a second factor,
   no composition rules, at most 100 consecutive failures per account before an emailed unlock, with known devices
   counted on their own so a stranger never locks the owner out (ASVS 6.2.4, 6.2.12, 6.3.1).
-- **Passkeys** with `@simplewebauthn/server` (MIT).
+- **Passkeys** on WebCrypto alone, no dependency: CBOR, COSE keys (ES256, EdDSA, RS256) and the ceremony checks, user
+  verification required, attestation "none".
 - **Takeover signals**: a new country or network with a new device, many accounts from one address, a password reset
   followed by a second-factor change. Each is a score the product decides on, never a silent block.
 - **Device-bound sessions** (DBSC) where the browser supports it, as an extra.
+
+Built first in Saqr ID (SaqrCorp/Wasl#241, `docs/research/2026-12-15-account-protection.md` there), as SShield
+account protection:
+
+| Shipped in Saqr ID | What it does |
+| --- | --- |
+| Passkeys | Sign in with a passkey alone or at the two-step step; the WebAuthn checks are WebCrypto only, tested with a virtual authenticator |
+| Sign-in step-up | A right password from a new device with a risk signal (SShield's medium score, Tor, a hosting network, another country within 2 hours) on an account without two-step needs an emailed code |
+| Recovery undo | Securing the account removes two-step and passkeys added from a new-device session in the last 7 days |
+| Security checkup and events | The account's summary and its recent security events (kind, time, client; 90 days, at most 50) |
+
+Next for this module:
+
+- **Upstream** the WebAuthn checks and the step-up signals from Saqr ID into `accounts/`, with their tests, so other
+  products take them from here.
+- **Advanced protection**: an opt-in mode with passkeys only and slower recovery, as Google's Advanced Protection.
+- **Cooling-off delays** before a new factor or a recovery change takes full effect.
+- **DBSC** once browsers beyond Chrome on Windows ship it.
+- **CAEP and RISC** events to tell connected products when an account is secured or a session ends.
 
 ## Later: the hosted service
 
