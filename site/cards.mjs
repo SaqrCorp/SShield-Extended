@@ -13,14 +13,15 @@ import { content } from "./content.mjs";
 
 export const CARD = { width: 1200, height: 630, type: "image/png" };
 
-// kind: "home" or "waitlist". eyebrow sits above the headline, sub under it,
-// foot at the bottom with the company's name across from it.
+// kind: "home" or "waitlist". eyebrow sits above the headline, sub (when
+// there is one) under it, foot at the bottom with the company's name across
+// from it.
 export function card(lang, kind) {
   const t = content[lang];
   const base = { lang, dir: t.dir, file: `/og/${kind}-${lang}.png`, foot: t.hero.eyebrow, company: t.footer.company.label };
   if (kind == "waitlist") {
     const w = t.waitlist;
-    return { ...base, eyebrow: w.eyebrow, headline: w.title, sub: w.status, alt: w.meta.imageAlt };
+    return { ...base, eyebrow: w.eyebrow, headline: w.title, sub: "", alt: w.meta.imageAlt };
   }
   // The mark and name sit above; the headline is the line under the page's name.
   return { ...base, eyebrow: "", headline: t.hero.line, sub: t.privacy.title, alt: t.meta.imageAlt };

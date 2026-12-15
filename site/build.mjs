@@ -25,10 +25,11 @@ import { fileURLToPath } from "node:url";
 
 import { CARD, ICON_FILES, INK, card } from "./cards.mjs";
 import { CODE, EMAIL, LINKS, LIVE_MANIFEST, SITE, content } from "./content.mjs";
-import { esc, icon } from "./html.mjs";
+import { esc, icon, more } from "./html.mjs";
 import { dangerPicture, prefsPicture, stagePicture } from "./pictures.mjs";
 import { fetchStats, sourceLists } from "./stats.mjs";
-import { FEATURE_LIST, FEATURES, TOKEN_SLOT } from "./worker/waitlist.mjs";
+import { waitlistForm } from "./waitlist-form.mjs";
+import { FEATURES, TOKEN_SLOT } from "./worker/waitlist.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const SERVER = JSON.parse(readFileSync(join(here, "..", "server.json"), "utf8"));
@@ -224,10 +225,6 @@ function sectionHead(s, id, { lead = s.lead } = {}) {
       <h2 id="${id}-title">${esc(s.title)}</h2>
       ${lead ? `<p class="lead">${esc(lead)}</p>` : ""}
     </div>`;
-}
-
-function more(href, text) {
-  return `<a class="arrow-link" href="${href}"><span>${esc(text)}</span>${icon("arrow-right", "flip")}</a>`;
 }
 
 // The hero: the name, one line on what it does, the way to get it and the
@@ -457,7 +454,7 @@ function body(t) {
       <ul class="links" data-reveal>
         <li>${more(LINKS.trademark, u.badgeRules)}</li>
         <li>${more(LINKS.licence, u.code)}</li>
-        <li>${more(LINKS.commercial, u.draft)}</li>
+        <li>${more(LINKS.commercial, u.commercial)}</li>
         <li>${more(t.waitlist.path, u.waitlist)}</li>
       </ul>
     </div>
@@ -536,30 +533,15 @@ ${footer(t)}
 `;
 }
 
-// The waitlist for the planned paid terms: each feature with its status, as a
-// checkbox, and the email, and what is sent. The features' names are
-// waitlist/features.json's, the same names the emails use.
-// A plain form post: site/worker/waitlist.mjs answers 303 to one of the
-// pages statePage() writes.
+// The waitlist for the paid terms: the features as checkboxes, the email, and
+// what is sent (site/waitlist-form.mjs, which the Worker also writes when a
+// post comes back wrong). A plain form post: site/worker/waitlist.mjs answers
+// 303 to one of the pages statePage() writes.
 function waitlist(t) {
   const w = t.waitlist;
-  const f = w.form;
   if (w.features.map(x => x.id).join() != FEATURES.join()) {
     throw new Error("site: the waitlist's features in content.mjs must be waitlist/features.json's, in order");
   }
-  const name = id => FEATURE_LIST.find(x => x.id == id).name[t.lang];
-  const fill1 = text => esc(text).split("{email}").join(`<a href="${LINKS.email}">${EMAIL}</a>`);
-  const items = w.features
-    .map(
-      x => `<li>
-          <label class="wl-item">
-            <input type="checkbox" name="feature" value="${x.id}">
-            <span class="wl-text"><span class="wl-name">${esc(name(x.id))}</span><span class="wl-desc">${esc(x.text)}</span></span>
-            <span class="wl-status">${esc(w.status)}</span>
-          </label>
-        </li>`
-    )
-    .join("\n        ");
   return `<section class="section wl" aria-labelledby="waitlist-title">
   <div class="wrap">
     <div class="section-head">
@@ -567,31 +549,7 @@ function waitlist(t) {
       <h1 id="waitlist-title">${esc(w.title)}</h1>
       <p class="lead">${esc(w.lead)}</p>
     </div>
-    <form class="wl-form" method="post" action="/waitlist/join" aria-labelledby="join-title">
-      <input type="hidden" name="lang" value="${t.lang}">
-      <fieldset class="wl-features">
-        <legend class="wl-legend">${esc(f.features)}</legend>
-        <ul class="wl-list">
-        ${items}
-        </ul>
-      </fieldset>
-      <div class="wl-side">
-        <h2 class="wl-join" id="join-title">${esc(f.title)}</h2>
-        <label class="wl-field">
-          <span class="wl-label">${esc(f.email)}</span>
-          <input type="email" name="email" required maxlength="254" autocomplete="email" inputmode="email" dir="ltr" spellcheck="false">
-        </label>
-        <div class="wl-trap" aria-hidden="true">
-          <label>${esc(f.trap)} <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
-        </div>
-        <button class="btn btn-gold wl-submit" type="submit"><span>${esc(f.submit)}</span>${icon("arrow-right", "flip")}</button>
-        <ul class="wl-promise">
-          ${w.promise.map(line => `<li>${fill1(line)}</li>`).join("\n          ")}
-        </ul>
-        <p class="note wl-kept">${icon("lock")}<span>${esc(w.kept)}</span></p>
-        ${more(LINKS.commercial, w.terms)}
-      </div>
-    </form>
+    ${waitlistForm(t)}
   </div>
 </section>`;
 }

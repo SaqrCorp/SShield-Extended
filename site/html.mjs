@@ -2,8 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// What site/build.mjs and site/pictures.mjs both write with: escaping, and a
-// Saqr Icons icon that fails loudly when its name is not in site/icons.mjs.
+// What site/build.mjs, site/pictures.mjs and site/waitlist-form.mjs write
+// with: escaping, a Saqr Icons icon that fails loudly when its name is not in
+// site/icons.mjs, and the arrow link.
 
 import { ICONS } from "./icons.mjs";
 
@@ -21,4 +22,8 @@ export function icon(name, cls = "") {
     throw new Error(`site: no icon "${name}" in site/icons.mjs`);
   }
   return `<svg class="icon${cls ? ` ${cls}` : ""}" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" focusable="false">${body}</svg>`;
+}
+
+export function more(href, text) {
+  return `<a class="arrow-link" href="${href}"><span>${esc(text)}</span>${icon("arrow-right", "flip")}</a>`;
 }

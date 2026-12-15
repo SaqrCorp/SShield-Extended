@@ -43,6 +43,9 @@
   --text-muted: var(--slate);
   --line: #e4e4df;
   --line-strong: #c9cac4;
+  /* The edge of a field, a checkbox or an outlined button: 3:1 or more on
+   * --bg and --bg-soft in both schemes (WCAG 1.4.11). */
+  --control-line: #6f7682;
   --accent-text: var(--gold-text);
   --shadow: 0 1px 2px rgb(20 23 29 / 0.05), 0 18px 40px -16px rgb(20 23 29 / 0.22);
 
@@ -63,6 +66,7 @@
     --text-muted: #aab1bc;
     --line: #272c35;
     --line-strong: #3a414c;
+    --control-line: #7d8390;
     --accent-text: var(--gold);
     --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 18px 40px -16px rgb(0 0 0 / 0.6);
   }
@@ -111,12 +115,21 @@ h3 {
   text-wrap: balance;
 }
 
+/* Arabic headings need room above and below their letters: 1.6 at least. */
 :lang(ar) h1,
 :lang(ar) h2,
 :lang(ar) h3 {
-  letter-spacing: 0;
-  line-height: 1.45;
+  line-height: 1.6;
   font-weight: 600;
+}
+
+/* No tracking reaches Arabic: letter-spacing breaks the joining of its
+ * letters (W3C ALREQ). Every rule in this file that sets letter-spacing is
+ * named here, and test/site.test.mjs fails on one that is not. Its
+ * specificity is above each of theirs, so the order in the file does not
+ * matter. */
+:lang(ar) :is(h1, h2, h3, .eyebrow, .section-head h2, .scene-words h2, .statement h2, .hero h1, .hero-line, .cap h3, .figure dd, .crawl-step h3, .step h3, .pic p.art-title, .wl h1) {
+  letter-spacing: 0;
 }
 
 p,
@@ -247,20 +260,16 @@ main:focus {
 }
 
 .lang {
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-line);
   color: var(--text);
 }
 
+/* Outlined, not gold: the hero's button is the page's one gold action. */
 .nav a.nav-get {
   margin-inline-start: 0.5rem;
-  background: var(--gold);
-  color: var(--ink);
+  border: 1px solid var(--control-line);
+  color: var(--text);
   font-weight: 600;
-}
-
-.nav a.nav-get:hover {
-  background: #e4b552;
-  color: var(--ink);
 }
 
 @media (max-width: 58rem) {
@@ -284,6 +293,10 @@ main:focus {
   font-weight: 600;
   letter-spacing: 0.01em;
   line-height: 1.4;
+}
+
+:lang(ar) .eyebrow {
+  line-height: 1.7;
 }
 
 .eyebrow::before {
@@ -338,7 +351,7 @@ main:focus {
 }
 
 .btn-line {
-  border-color: var(--line-strong);
+  border-color: var(--control-line);
   color: var(--text);
 }
 
@@ -395,7 +408,6 @@ main:focus {
 :lang(ar) .scene-words h2,
 :lang(ar) .statement h2 {
   font-size: clamp(1.625rem, 3.2vw, 2.375rem);
-  letter-spacing: 0;
 }
 
 .section-head .lead {
@@ -446,7 +458,7 @@ main:focus {
 }
 
 :lang(ar) .hero h1 {
-  line-height: 1.2;
+  line-height: 1.6;
 }
 
 /* The line under the name: what SShield does for the reader. */
@@ -462,8 +474,7 @@ main:focus {
 
 :lang(ar) .hero-line {
   font-size: clamp(1.25rem, 2.3vw, 1.625rem);
-  letter-spacing: 0;
-  line-height: 1.6;
+  line-height: 1.7;
 }
 
 .hero-side .actions {
@@ -2189,7 +2200,6 @@ main:focus {
 
 :lang(ar) .wl h1 {
   font-size: clamp(1.875rem, 4vw, 3rem);
-  letter-spacing: 0;
 }
 
 .wl-form {
@@ -2233,7 +2243,7 @@ main:focus {
 
 .wl-item {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 0.35rem 1rem;
   align-items: start;
   padding-block: 1.15rem;
@@ -2259,26 +2269,32 @@ main:focus {
   color: var(--text-muted);
 }
 
-.wl-status {
-  color: var(--text-muted);
-  font-size: 0.875rem;
-  white-space: nowrap;
-}
-
-@media (max-width: 36rem) {
-  .wl-item {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-  .wl-status {
-    grid-column: 2;
-  }
-}
-
+/* A ticked box in --accent-text: 5.35:1 on white, where gold is 2.17:1. */
 .wl-form input[type="checkbox"] {
   inline-size: 1.25rem;
   block-size: 1.25rem;
   margin: 0.2rem 0 0;
-  accent-color: var(--gold);
+  accent-color: var(--accent-text);
+}
+
+/* A field's error, next to the field (site/waitlist-form.mjs). */
+.wl-error {
+  display: flex;
+  gap: 0.5rem;
+  align-items: start;
+  margin: 0;
+  color: var(--text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.wl-error .icon {
+  margin-block-start: 0.2em;
+  color: var(--accent-text);
+}
+
+.wl-legend + .wl-error {
+  margin-block-end: 0.75rem;
 }
 
 .wl-side {
@@ -2299,11 +2315,16 @@ main:focus {
 .wl-field input {
   min-block-size: 2.75rem;
   padding-inline: 0.85rem;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--control-line);
   border-radius: 0.55rem;
   background: var(--bg);
   color: var(--text);
   font: inherit;
+}
+
+.wl-field input[aria-invalid="true"] {
+  border-color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--text);
 }
 
 .wl-field input:focus-visible {
