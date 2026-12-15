@@ -214,6 +214,11 @@ function see(at, lang, state) {
 export const formOrigins = url => [new URL(url).origin, canonicalOrigin("site")].filter(Boolean);
 
 const pageHeaders = { "content-type": "text/html; charset=utf-8", "content-security-policy": PAGE_CSP, ...NO_STORE };
+// The form written again keeps the waitlist page's Referrer-Policy
+// (site/public/_headers): under no-referrer a browser posts it with
+// Origin: null, handleJoin refuses that, and the corrected email is lost.
+export const PAGE_REFERRER = "strict-origin-when-cross-origin";
+const formHeaders = { ...pageHeaders, "referrer-policy": PAGE_REFERRER };
 
 // A post with a field in error: the built waitlist page in the form's
 // language, its form written again with each error beside its field and what
@@ -223,7 +228,7 @@ async function formAgain(url, origin, env, entry) {
   const html = asset?.ok ? await asset.text() : "";
   if (!FORM_IN_PAGE.test(html)) return see(origin, entry.lang, "check");
   const form = waitlistForm(content[entry.lang], entry);
-  return new Response(html.replace(FORM_IN_PAGE, () => form), { status: 400, headers: pageHeaders });
+  return new Response(html.replace(FORM_IN_PAGE, () => form), { status: 400, headers: formHeaders });
 }
 
 /**

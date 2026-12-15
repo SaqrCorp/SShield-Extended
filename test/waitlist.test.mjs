@@ -25,6 +25,7 @@ import {
   FEATURE_LIST,
   LIMITS,
   PAGE_CSP,
+  PAGE_REFERRER,
   SIGNATURE_HEADER,
   WASL_KEY_URL,
   WASL_KEY_URLS,
@@ -253,6 +254,16 @@ test("the email and features are checked against fixed rules", async () => {
   // A post that is not the form at all.
   const odd = new Request(`${ORIGIN}/waitlist/join`, { method: "POST", headers: { origin: ORIGIN, "content-type": "text/plain" }, body: "x" });
   assert.equal(where(await handleJoin(odd, env, { now: NOW })), "/waitlist/check/");
+
+  // The form written again posts like the first one: a browser sends Origin
+  // only under the assets' Referrer-Policy, never under no-referrer.
+  const res = await handleJoin(post({ ...good, email: "still not" }), env, { now: NOW });
+  assert.equal(res.headers.get("referrer-policy"), PAGE_REFERRER);
+  assert.ok(read("../site/public/_headers").includes(`Referrer-Policy: ${PAGE_REFERRER}\n`));
+  // What that browser sends then is taken, and lands on the thanks page.
+  const retry = await handleJoin(post(good), env, { now: NOW });
+  assert.equal(retry.status, 303);
+  assert.match(retry.headers.get("location"), /\/waitlist\/thanks\/$/);
 });
 
 test("a form from another origin, or with no Origin, is refused; a filled honeypot keeps nothing", async () => {
