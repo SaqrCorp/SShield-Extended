@@ -140,6 +140,10 @@ test("rateLimit counts an IPv6 address by its /64, so a new address in the same 
   assert.ok(binding.keys.has("all:2001:db8:1:2::/64"));
   assert.equal(addressKey("2001:db8::1"), addressKey("2001:db8:0:0:ffff::2"));
   assert.equal(addressKey("::ffff:192.0.2.1"), "192.0.2.1");
+  assert.equal(addressKey("::ffff:c000:201"), "192.0.2.1");
+  assert.equal(addressKey("::ffff:c000:202"), "192.0.2.2");
+  assert.equal(addressKey("2001:db8:1:2::192.0.2.1"), "2001:db8:1:2::/64");
+  assert.equal(addressKey("2001:db8:1:2::192.0.2.1"), addressKey("2001:db8:1:2::192.0.2.2"));
   assert.equal(addressKey("192.0.2.1"), "192.0.2.1");
   assert.equal(addressKey("unknown"), "unknown");
 });
