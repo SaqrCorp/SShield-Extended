@@ -1,8 +1,9 @@
 # Workers static assets headers. The one script is /motion.js, from this origin;
 # the one form, the waitlist, posts to this origin (site/worker/); each page's
-# web app manifest is on this origin too.
+# web app manifest is on this origin too. connect-src lets a page read its own
+# files (Lighthouse reads robots.txt that way); nothing on the page fetches.
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; manifest-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()

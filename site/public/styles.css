@@ -186,7 +186,9 @@ main:focus {
   flex: none;
 }
 
-[dir="rtl"] .icon.flip {
+/* :dir() follows the nearest dir, so the English half of the two-language
+ * 404 page, inside an rtl <html>, keeps its arrows. */
+.icon.flip:dir(rtl) {
   transform: scaleX(-1);
 }
 
