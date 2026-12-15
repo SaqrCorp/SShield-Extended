@@ -19,7 +19,7 @@ them adds a condition to those lists or limits what their licences let you do wi
 | | Community | Business `[CONFIRM]` | Enterprise `[CONFIRM]` |
 | --- | --- | --- | --- |
 | Code (MPL-2.0) | Yes | Yes | Yes |
-| Hosted bundle updates | Every 6 hours | Every hour | Every hour, plus emergency updates within 30 minutes |
+| Hosted bundle updates | About once a day | Every hour | Every hour, plus emergency updates within 30 minutes |
 | SShield's own crawler verdicts | In the public bundle | Feed with evidence | Feed with evidence, private submissions |
 | Site and API protection (planned) | Free limits | Higher limits | Agreed limits |
 | "Secured by SShield" badge | Required | Removed | Removed |

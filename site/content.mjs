@@ -92,7 +92,7 @@ export const content = {
     meta: {
       title: "SShield blocks ads, trackers and phishing pages in Sadim",
       description:
-        "SShield blocks ads, trackers and phishing pages in the Sadim browser. Each check runs on your device against lists signed every six hours. Open source, MPL-2.0.",
+        "SShield blocks ads, trackers and phishing pages in the Sadim browser. Each check runs on your device against signed lists, rebuilt about once a day. Open source, MPL-2.0.",
       imageAlt:
         "SShield's gold shield mark and name on a dark ground, with the lines: Blocks ads and trackers in the Sadim browser, and stops phishing pages before they open. Checks run on the device. Open source, MPL-2.0. Saqr Tech.",
     },
@@ -103,13 +103,13 @@ export const content = {
       eyebrow: "Open source, MPL-2.0",
       title: "SShield",
       line: "Blocks ads and trackers in the Sadim browser, and stops phishing pages before they open.",
-      lead: "Every check runs on your device, against signed lists rebuilt every six hours. No address you visit leaves it.",
+      lead: "Every check runs on your device, against signed lists rebuilt about once a day. No address you visit leaves it.",
       // SShield comes built into Sadim; its download page names each platform.
       primary: "Get SShield in Sadim",
       primaryHref: `${SADIM}en/download/`,
       secondary: "Source code",
       bundle: "Current bundle: {date}, {n} lists, signature verified.",
-      fallback: "A new bundle every six hours.",
+      fallback: "A new bundle about once a day.",
     },
     browser: {
       title: "In the browser",
@@ -260,13 +260,13 @@ export const content = {
     },
     how: {
       eyebrow: "Publishing",
-      title: "A new bundle every six hours.",
+      title: "A new bundle about once a day.",
       steps: [
         { title: "Fetch", text: "Each list from its publisher, with its licence." },
         { title: "Clean", text: "Hosts that must never be blocked whole are removed." },
         { title: "Test", text: "A bundle that fails a fixed check is not published." },
         { title: "Sign", text: "Each list named by its sha256. The manifest signed with Ed25519." },
-        { title: "Publish", text: "A bundle every six hours. An emergency file, checked every 30 minutes." },
+        { title: "Publish", text: "A bundle about once a day, which the browser checks for every six hours. An emergency file, checked every 30 minutes." },
       ],
     },
     developers: {
@@ -401,7 +401,7 @@ export const content = {
     meta: {
       title: "SShield يحجب الإعلانات والمتتبّعات وصفحات التصيّد في سديم",
       description:
-        "يحجب SShield الإعلانات والمتتبّعات وصفحات التصيّد في متصفح سديم. يجري كل فحص على جهازك، مقابل قوائم تُبنى وتُوقَّع كل ست ساعات. مفتوح المصدر برخصة MPL-2.0.",
+        "يحجب SShield الإعلانات والمتتبّعات وصفحات التصيّد في متصفح سديم. يجري كل فحص على جهازك، مقابل قوائم تُبنى وتُوقَّع مرةً في اليوم تقريبًا. مفتوح المصدر برخصة MPL-2.0.",
       imageAlt:
         "علامة SShield، الدرع الذهبي واسمه، على خلفية داكنة، ومعها السطور: يحجب الإعلانات والمتتبّعات في متصفح سديم، ويوقف صفحات التصيّد قبل أن تُفتح. يجري الفحص على الجهاز. مفتوح المصدر، برخصة MPL-2.0. صقر تك.",
     },
@@ -412,12 +412,12 @@ export const content = {
       eyebrow: "مفتوح المصدر، برخصة MPL-2.0",
       title: "SShield",
       line: "يحجب الإعلانات والمتتبّعات في متصفح سديم، ويوقف صفحات التصيّد قبل أن تُفتح.",
-      lead: "يجري كل فحصٍ على جهازك، مقابل قوائم موقّعة تُبنى كل ست ساعات. ولا يغادره عنوانٌ تزوره.",
+      lead: "يجري كل فحصٍ على جهازك، مقابل قوائم موقّعة تُبنى مرةً في اليوم تقريبًا. ولا يغادره عنوانٌ تزوره.",
       primary: "احصل على SShield في سديم",
       primaryHref: `${SADIM}ar/download/`,
       secondary: "الشيفرة المصدرية",
       bundle: "الحزمة الحالية: {date}، فيها {n} قائمة، وتوقيعها صحيح.",
-      fallback: "حزمة جديدة كل ست ساعات.",
+      fallback: "حزمة جديدة مرةً في اليوم تقريبًا.",
     },
     browser: {
       title: "في المتصفح",
@@ -564,13 +564,13 @@ export const content = {
     },
     how: {
       eyebrow: "النشر",
-      title: "حزمة جديدة كل ست ساعات.",
+      title: "حزمة جديدة مرةً في اليوم تقريبًا.",
       steps: [
         { title: "الجلب", text: "كل قائمة من ناشرها، ومعها رخصتها." },
         { title: "التنظيف", text: "تخرج النطاقات التي لا يجوز حجبها كاملة." },
         { title: "الاختبار", text: "لا تُنشر حزمة تفشل في أي فحص ثابت." },
         { title: "التوقيع", text: "لكل قائمة بصمتها sha256، والبيان موقّع بمفتاح Ed25519." },
-        { title: "النشر", text: "حزمة كل ست ساعات، وملف طوارئ يُفحص كل 30 دقيقة." },
+        { title: "النشر", text: "حزمة مرةً في اليوم تقريبًا، يبحث عنها المتصفح كل ست ساعات، وملف طوارئ يُفحص كل 30 دقيقة." },
       ],
     },
     developers: {
