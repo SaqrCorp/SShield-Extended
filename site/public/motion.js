@@ -14,6 +14,47 @@
 // view, and styles.css plays the same keyframes in time.
 //
 // With prefers-reduced-motion nothing is hidden and nothing moves.
+//
+// It also runs the main page's waitlist panel (site/build.mjs notice()). The
+// panel shows without script, its close button hidden. This file shows the
+// button; a click hides the panel and keeps, on this device only, the time of
+// the click under one localStorage key. The panel stays hidden for 30 days
+// after it, then shows again. Nothing is sent anywhere. The check runs as soon
+// as the page is parsed, before the rest, so a closed panel is hidden early.
+
+const PANEL_KEY = "sshield-waitlist-panel-closed";
+const PANEL_DAYS = 30;
+
+function panel() {
+  const box = document.getElementById("waitlist-panel");
+  if (!box) return;
+  const close = box.querySelector(".notice-close");
+  const now = Date.now();
+  let closedAt = NaN;
+  try {
+    closedAt = Number(localStorage.getItem(PANEL_KEY));
+  } catch {
+    // Storage blocked: the panel shows and its button still hides it.
+  }
+  const age = now - closedAt;
+  if (age >= 0 && age < PANEL_DAYS * 864e5) {
+    box.hidden = true;
+    return;
+  }
+  close.hidden = false;
+  close.addEventListener("click", () => {
+    box.hidden = true;
+    try {
+      localStorage.setItem(PANEL_KEY, String(Date.now()));
+    } catch {
+      // Not kept: the panel shows again on the next page.
+    }
+    // Focus was on the button, now gone: give it to the page's content.
+    document.getElementById("main")?.focus({ preventScroll: true });
+  });
+}
+
+panel();
 
 const root = document.documentElement;
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;

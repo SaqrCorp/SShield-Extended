@@ -10,7 +10,8 @@
 // manifest per language, sitemap.xml and robots.txt (every absolute address
 // from content.mjs SITE), and site/public/ copied as it is. The link preview
 // cards and icons in site/public/ are drawn by site/scripts/og.mjs. Node 24, no packages; the pages run one
-// same-origin script, /motion.js, and read whole without it. The pictures
+// same-origin script, /motion.js (which also closes the main page's waitlist
+// panel), and read whole without it. The pictures
 // of SShield in a browser are site/pictures.mjs; the numbers come from the
 // live signed manifest (site/stats.mjs) and are left out when it cannot be
 // verified. Run: node site/build.mjs [outDir]
@@ -220,6 +221,21 @@ function header(t, other, { home = "", otherPath = other.path } = {}) {
     <a class="lang" href="${otherPath}" hreflang="${other.lang}" lang="${other.lang}">${icon("languages")}<span>${esc(t.switchLabel)}</span></a>
   </div>
 </header>`;
+}
+
+// The panel under the main page's header: the paid terms are not on sale yet,
+// and the way to the waitlist in the page's language. The waitlist's own pages
+// do not show it. Without script it shows and its close button stays hidden;
+// motion.js shows the button, hides the panel on a click and keeps it hidden
+// for 30 days with one localStorage key on the device.
+function notice(t) {
+  const p = t.waitlist.panel;
+  return `<aside class="notice" id="waitlist-panel" aria-label="${esc(t.waitlist.crumb)}">
+  <div class="wrap notice-bar">
+    <p class="notice-body"><span>${esc(p.text)}</span> <a href="${t.waitlist.path}">${esc(p.link)}</a></p>
+    <button class="notice-close" type="button" aria-label="${esc(p.close)}" hidden>${icon("x")}</button>
+  </div>
+</aside>`;
 }
 
 const eyebrow = (text, tag = "p", id = "") =>
@@ -547,6 +563,7 @@ export function page(lang, stats = null) {
 ${head(t, other)}
 <body>
 ${header(t, other)}
+${notice(t)}
 <main id="main" tabindex="-1">
 ${hero(t, lang, stats)}
 ${figures(t, lang, stats)}
