@@ -1,0 +1,66 @@
+name: Site audit
+
+# SShield's daily watch over Saqr Tech's own websites, mail domain and
+# dashboards (tools/site-audit.mjs, docs/SECURITY-BASELINE.md). Reports go to
+# the orphan branch site-audit (latest.json, latest.md, reports/<date>.json);
+# each high or medium finding keeps one issue labelled site-audit, edited by
+# each run and closed when the finding goes away. The run fails only when a
+# serious finding is new since the last report. Reads public pages and DNS
+# only; changes nothing on Cloudflare.
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: site-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    name: Websites, mail and dashboards
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Previous report
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git ls-remote --exit-code --heads "$remote" site-audit > /dev/null; then
+            git clone --quiet --depth 1 --branch site-audit "$remote" audit-data
+          else
+            git init --quiet -b site-audit audit-data
+            git -C audit-data remote add origin "$remote"
+          fi
+      - name: Audit
+        id: audit
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SHIELD_CRAWLER_TOKEN: ${{ secrets.SHIELD_CRAWLER_TOKEN }}
+        run: |
+          set +e
+          node tools/site-audit.mjs --out audit-data --issues
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+      - name: Save the report
+        working-directory: audit-data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit --quiet -m "Site audit $(date -u +%F)"
+          git push --quiet origin site-audit
+      - name: Fail on a new finding
+        if: steps.audit.outputs.code != '0'
+        run: exit 1

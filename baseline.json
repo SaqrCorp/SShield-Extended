@@ -1,0 +1,81 @@
+{
+  "comment": "What SShield expects of Saqr Tech's own websites, mail domain and dashboards (docs/SECURITY-BASELINE.md). tools/zone-baseline.mjs applies the zone and email parts to Cloudflare on Free plans; tools/site-audit.mjs checks every part each day from .github/workflows/site-audit.yml. Site addresses come from server.json by key (from) where it holds them; the rest are written here. Change a value here, never in the tools.",
+  "zone": {
+    "name": "saqrcorp.tech",
+    "settings": {
+      "always_use_https": "on",
+      "automatic_https_rewrites": "on",
+      "min_tls_version": "1.2",
+      "tls_1_3": "on"
+    },
+    "hsts": { "enabled": true, "max_age": 31536000, "include_subdomains": true, "preload": false, "nosniff": true },
+    "dnssec": true,
+    "caa": ["letsencrypt.org", "pki.goog; cansignhttpexchanges=yes", "ssl.com", "sectigo.com"],
+    "managedRuleset": "77454fe2d30c4220b5701f6fdfb893ba",
+    "rateLimit": {
+      "description": "sshield-baseline: sign-in and form posts",
+      "paths": [
+        "/api/auth/login",
+        "/api/auth/login/2fa",
+        "/api/auth/signup",
+        "/api/auth/password",
+        "/api/auth/reset/request",
+        "/api/auth/reset/confirm",
+        "/api/auth/verify-email",
+        "/api/auth/verify-email/resend",
+        "/api/auth/passkey",
+        "/api/auth/start",
+        "/api/admin/reauth",
+        "/waitlist/join",
+        "/auth/signin"
+      ],
+      "requests": 10,
+      "period": 10,
+      "timeout": 10
+    },
+    "botFightMode": false
+  },
+  "email": {
+    "comment": "Every routed address forwards to server.json's contact, once Cloudflare shows it verified.",
+    "addresses": ["hello", "security", "tls-reports"],
+    "catchAll": "drop",
+    "dmarc": { "p": "none", "sp": "reject", "fo": "1" },
+    "nullSpf": ["wasl", "id", "community", "sadim", "icons", "nour", "sshield", "cms", "mta-sts"],
+    "tlsRpt": "tls-reports",
+    "mtaSts": true
+  },
+  "access": {
+    "comment": "Only with --with-access, and only once the account has a Zero Trust organisation (Cloudflare asks for a payment method even on the free plan). Apps cover paths on the zone's hosts; the workers.dev hosts stay outside Access (docs/SECURITY-BASELINE.md, Dashboards). Allowed in: server.json's contact, plus any address in emails.",
+    "emails": [],
+    "sessionDuration": "24h",
+    "apps": [
+      { "name": "Wasl admin", "domains": ["wasl.saqrcorp.tech/admin", "wasl.saqrcorp.tech/api/admin"] },
+      { "name": "Community moderation", "domains": ["community.saqrcorp.tech/mod"] }
+    ]
+  },
+  "audit": {
+    "headers": [
+      "strict-transport-security",
+      "content-security-policy",
+      "x-content-type-options",
+      "referrer-policy",
+      "permissions-policy",
+      "cross-origin-opener-policy"
+    ],
+    "certDays": 21,
+    "sites": [
+      { "name": "company", "from": "company", "paths": ["/en/", "/ar/"] },
+      { "name": "wasl", "from": "wasl", "paths": ["/", "/admin"], "redirects": ["/", "/auth/callback"] },
+      { "name": "saqr-id", "url": "https://id.sqr.workers.dev/", "paths": ["/"], "connect": "/connect" },
+      { "name": "sadim", "from": "sadim", "paths": ["/"] },
+      { "name": "icons", "from": "icons", "paths": ["/"] },
+      { "name": "community", "from": "community", "paths": ["/en", "/ar"], "redirects": ["/auth/signin"] },
+      { "name": "nour", "from": "nour", "paths": ["/"], "redirects": ["/auth/signin"] },
+      { "name": "nour-about", "url": "https://about.nourengine.workers.dev/", "paths": ["/"] },
+      { "name": "sshield", "from": "site", "paths": ["/", "/ar/"] },
+      { "name": "sshield-lists", "from": "server", "paths": ["/manifest.json"], "headers": ["x-content-type-options"] }
+    ],
+    "secretPaths": ["/.git/config", "/.env", "/.dev.vars", "/wrangler.toml", "/.DS_Store", "/server/.env"],
+    "lookalikes": { "brand": "saqrtech", "days": 7 }
+  }
+}

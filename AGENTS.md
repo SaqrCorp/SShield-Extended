@@ -1,0 +1,60 @@
+# AGENTS.md: SShield-Extended
+
+A short map for anyone, person or agent, changing this repository. What SShield is and how to run it: `README.md`.
+How the blocker and the signed bundles work: `docs/SHIELD.md`. How Saqr Tech's own sites, mail and dashboards are
+secured: `docs/SECURITY-BASELINE.md`.
+
+## Commands
+
+| Task | Command |
+| --- | --- |
+| Tests (as CI) | `node --test test/*.test.mjs`; `node tools/brands.mjs --check`; `cargo test --locked` in `engine/` |
+| Crawler | `npm ci && npm test` in `crawler/` and `crawler-worker/` |
+| Brand list | edit `crawler/data/brands.json`, then `node tools/brands.mjs` (writes `lib/brands.mjs`) |
+| Page | `node site/build.mjs` (writes `site/dist/`) |
+| Zone baseline | `node tools/zone-baseline.mjs` (plan), `--apply` (writes; owner only, needs `CLOUDFLARE_API_TOKEN`) |
+| Site audit | `node tools/site-audit.mjs [--out DIR]`; daily in `.github/workflows/site-audit.yml` |
+| A Worker bundle | `npx wrangler@4.173.1 deploy --dry-run -c <dir>/wrangler.toml` |
+
+## Layout
+
+| Path | What it is |
+| --- | --- |
+| `engine/` | Rust: the engine over Brave's adblock crate and the dangerous-site lookup |
+| `lib/` | Bundle format and signatures (`rules.mjs`), dangerous-list parsing shared by tools and the edge (`danger.mjs`), look-alike checks, `hosts.mjs` (reads `server.json`) |
+| `tools/` | Build, sign, publish and check bundles; `zone-baseline.mjs` and `site-audit.mjs` for Saqr Tech's own services |
+| `edge/` | Headers, request guard, rate limit and dangerous-link check for any Worker (`edge/README.md`) |
+| `mail/mta-sts/` | The MTA-STS policy and the Worker that serves it |
+| `accounts/` | Account protection any product can copy (`docs/ACCOUNTS.md`) |
+| `crawler/`, `crawler-worker/` | The dangerous-site crawler and its free Worker (`docs/DETECTION.md`) |
+| `site/` | The SShield page and its waitlist Worker |
+| `server.json` | The one place for Saqr Tech's public addresses, the contact and the operator |
+| `baseline.json` | What the zone, the mail domain and each site must have; the watcher's site list |
+| `test/` | Node tests for all of the above |
+
+## Rules that are easy to break
+
+- **Licence header.** Every code file starts with the MPL-2.0 header. No packages at the root.
+- **Addresses.** Code reads hosts, the contact and the operator from `server.json` through `lib/hosts.mjs`;
+  `test/hosts.test.mjs` fails on a literal in any `.mjs` outside `test/`. Other hosts go in `baseline.json`.
+- **Workers.** An entry exports only `default`. No `account_id` in any `wrangler.toml`. Wrangler is
+  `npx wrangler@4.173.1`, never installed.
+- **Workflows.** `ubuntu-24.04`, actions pinned by commit, `permissions: {}` at the top and grants per job.
+- **Free plans only.** Every Cloudflare feature used must be on a free plan; say so with its source and date in
+  `docs/SECURITY-BASELINE.md` or `docs/DEPENDENCIES.md`, and mark what the documentation did not settle as not
+  verified.
+- **Nothing live from a pull request.** The zone tool writes only with `--apply`, run by the owner. The watcher reads
+  public pages and DNS, edits its own issues and never comments.
+- **Brands.** A brand reaches the browser only with a verified domain (date, source page on its own domain, evidence).
+  Tokens that are everyday words stay out (`EXCLUDED_TOKENS` in `tools/brands.mjs`). Saqr Tech's own brand
+  (`saqrtech`) lists only joined names such as `saqrtech`, `nourengine` and `sadimbrowser`: `nour`, `wasl`, `saqr`,
+  `sadim` and `zaki` are common Arabic words and names, and would flag ordinary sites.
+- **Dependencies.** Each one, services included, has a row in `docs/DEPENDENCIES.md`.
+- **Copy.** No em or en dashes, no hype words, never a line selling language support. English and Arabic are equal;
+  Arabic is written natively with Arabic-Indic digits, and CSS uses logical properties.
+- **Secrets.** Never committed. The signing key lives only in the `shield` environment.
+
+## Archived notes
+
+The previous long map, the change log and the owner's earlier decisions were moved on 2026-12-13 to the private
+repository SaqrCorp/SadimBrowser-internal. A pull request gives its change log row in its description.

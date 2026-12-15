@@ -1,0 +1,157 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+// Checks a Worker runs before its own code (docs/SECURITY-BASELINE.md,
+// "Websites"): the methods a site answers, a cap on request bodies, paths
+// that only a scanner asks for, and a per-address rate limit through
+// Cloudflare's Workers rate limiting binding. Plain module, no packages.
+//
+// Each check returns a Response to send instead, or null to go on.
+
+/** Methods with no body: what a static page answers. */
+export const READ_METHODS = Object.freeze(["GET", "HEAD"]);
+
+/** 64 KiB: more than any form on a Saqr Tech page sends. */
+export const MAX_BODY_BYTES = 64 * 1024;
+
+// Names a backup or editor copy ends with (index.php.bak, config.old, .swp).
+const BACKUP_SUFFIXES = [".bak", ".backup", ".old", ".orig", ".save", ".swp", ".swo", ".tmp", "~", ".sql", ".sqlite", ".db"];
+// Files at any depth that hold secrets or server config even without a dot.
+const SECRET_NAMES = new Set(["wp-config.php", "web.config", "id_rsa", "id_ed25519", "credentials.json", "secrets.json", "docker-compose.yml", "dump.sql"]);
+
+const plain = (status, body, headers = {}) =>
+  new Response(body, {
+    status,
+    headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", ...headers },
+  });
+
+/**
+ * Does this path ask for something only a scanner wants: a dot file or
+ * folder anywhere (/.git/config, /.env, /a/.DS_Store) except /.well-known/,
+ * a backup copy (*.bak, *~, *.sql), or a named secrets file? The path is
+ * read decoded and in lower case, so /%2Egit and /.GIT count too.
+ *
+ * @param {string} pathname
+ * @param {{allow?: string[]}} [options] path prefixes that stay open (for example "/.well-known/")
+ */
+export function isSecretPath(pathname, { allow = ["/.well-known/"] } = {}) {
+  let path;
+  try {
+    path = decodeURIComponent(pathname).toLowerCase();
+  } catch {
+    // Malformed escapes: nothing a page links to.
+    return true;
+  }
+  path = path.replace(/\\/g, "/");
+  if (allow.some(prefix => path.startsWith(prefix))) {
+    return false;
+  }
+  for (const segment of path.split("/")) {
+    if (!segment) {
+      continue;
+    }
+    if (segment.startsWith(".") || SECRET_NAMES.has(segment)) {
+      return true;
+    }
+    if (BACKUP_SUFFIXES.some(suffix => segment.length > suffix.length && segment.endsWith(suffix))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * The request checks that need no state, in order: method, path, body size.
+ * Answers 405 with Allow, 404 for a secrets path (the same as a missing
+ * page, so a scanner learns nothing), 413 when Content-Length is over the
+ * cap or 411 when a body comes with no length and lengths are required.
+ *
+ * @param {Request} request
+ * @param {object} [o]
+ * @param {string[]} [o.methods] allowed methods; HEAD is answered wherever GET is
+ * @param {number} [o.maxBodyBytes]
+ * @param {boolean} [o.requireLength] refuse a body sent without Content-Length (chunked); read such bodies with readCapped otherwise
+ * @param {boolean|{allow?: string[]}} [o.secretPaths] false to skip the path check, or its options
+ */
+export function guard(request, { methods = READ_METHODS, maxBodyBytes = MAX_BODY_BYTES, requireLength = false, secretPaths = true } = {}) {
+  const allowed = new Set(methods.map(m => m.toUpperCase()));
+  if (allowed.has("GET")) {
+    allowed.add("HEAD");
+  }
+  if (!allowed.has(request.method)) {
+    return plain(405, "Method not allowed\n", { allow: [...allowed].join(", ") });
+  }
+  if (secretPaths && isSecretPath(new URL(request.url).pathname, secretPaths === true ? undefined : secretPaths)) {
+    return plain(404, "Not found\n");
+  }
+  if (request.body) {
+    const length = request.headers.get("content-length");
+    if (length === null) {
+      if (requireLength) {
+        return plain(411, "Length required\n");
+      }
+    } else if (!/^\d+$/.test(length) || Number(length) > maxBodyBytes) {
+      return plain(413, "Request too large\n");
+    }
+  }
+  return null;
+}
+
+/**
+ * Read a body, stopping at maxBytes. Content-Length can be missing or wrong
+ * (chunked uploads), so this counts what arrives and cancels the stream past
+ * the cap. Returns the bytes, or null when the body was too large.
+ */
+export async function readCapped(request, maxBytes = MAX_BODY_BYTES) {
+  if (!request.body) {
+    return new Uint8Array(0);
+  }
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) {
+      break;
+    }
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(total);
+  let at = 0;
+  for (const c of chunks) {
+    out.set(c, at);
+    at += c.byteLength;
+  }
+  return out;
+}
+
+/** The visitor's address as Cloudflare saw it, or "unknown" outside Cloudflare. */
+export function clientAddress(request) {
+  return request.headers.get("cf-connecting-ip") || "unknown";
+}
+
+/**
+ * A rate limit through the Workers rate limiting binding ([[ratelimits]] in
+ * wrangler.toml, a period of 10 or 60 seconds). The count is kept per
+ * Cloudflare location and is approximate, so it slows a script hammering one
+ * route; it is not an exact quota (Durable Objects are, docs/ROADMAP.md).
+ * With no binding (local tests, a Worker that has none) it lets everything
+ * through. Answers 429 with Retry-After.
+ *
+ * @param {Request} request
+ * @param {{limit(o: {key: string}): Promise<{success: boolean}>}|undefined} binding
+ * @param {{key?: string, scope?: string, period?: number}} [o] key defaults to the address; scope separates routes that share a binding
+ */
+export async function rateLimit(request, binding, { key, scope = "all", period = 60 } = {}) {
+  if (!binding || typeof binding.limit != "function") {
+    return null;
+  }
+  const { success } = await binding.limit({ key: `${scope}:${key ?? clientAddress(request)}` });
+  return success ? null : plain(429, "Too many requests\n", { "retry-after": String(period) });
+}

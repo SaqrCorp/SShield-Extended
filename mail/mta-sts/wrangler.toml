@@ -1,0 +1,17 @@
+# The MTA-STS policy Worker for Saqr Tech's mail domain
+# (docs/SECURITY-BASELINE.md, "Email"). Script only, no bindings, no secrets.
+# Deployed by hand by the owner once the zone is active on Cloudflare, on the
+# account that holds the zone (CLOUDFLARE_ACCOUNT_ID; this file names no account):
+#
+#   npx wrangler@4.173.1 deploy -c mail/mta-sts/wrangler.toml
+#
+# A custom domain needs the zone active, so this deploy fails while the zone
+# is pending. tools/zone-baseline.mjs writes the matching _mta-sts TXT record.
+name = "mta-sts"
+main = "index.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = false
+routes = [{ pattern = "mta-sts.saqrcorp.tech", custom_domain = true }]
+
+[observability]
+enabled = false
