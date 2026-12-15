@@ -24,7 +24,7 @@ through untouched; `scheduled`, `queue` and `email` handlers are kept as they ar
 | Module | Exports | What it does |
 | --- | --- | --- |
 | `headers.mjs` | `securityHeaders`, `withSecurityHeaders`, `csp`, `hsts`, `CSP_BASE`, `PERMISSIONS`, `HSTS_MAX_AGE` | HSTS, CSP (merged over a `default-src 'none'` base; a malformed directive or source throws), nosniff, `X-Frame-Options`, referrer, permissions, COOP and CORP. Any header can be `false` or a whole string |
-| `guard.mjs` | `guard`, `isSecretPath`, `readCapped`, `rateLimit`, `clientAddress`, `READ_METHODS`, `MAX_BODY_BYTES` | 405 for other methods, 404 for scanner paths (`/.git/`, `/.env`, `*.bak`, ...; `/.well-known/` stays open), 413 past the body cap, and a per-address limit through the Workers rate limiting binding (429 with `Retry-After`; no binding means no limit) |
+| `guard.mjs` | `guard`, `isSecretPath`, `readCapped`, `rateLimit`, `addressKey`, `clientAddress`, `READ_METHODS`, `MAX_BODY_BYTES` | 405 for other methods, 404 for scanner paths (`/.git/`, `/.env`, `*.bak`, ...; `/.well-known/` stays open), 413 past the body cap, and a per-address limit through the Workers rate limiting binding, an IPv6 address counted by its /64 (429 with `Retry-After`; no binding means no limit) |
 | `danger.mjs` | `loadDangerLists`, `DangerCheck`, `dangerousLinks`, `linksIn` | SShield's signed dangerous-site lists, verified against the pinned keys, to refuse links to phishing pages in what people post. Lists over `maxBytes` (1 MiB by default) are skipped to stay inside Workers Free's 10 ms of CPU |
 
 The rate limiting binding goes in the Worker's `wrangler.toml`:

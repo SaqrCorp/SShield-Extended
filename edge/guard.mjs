@@ -137,6 +137,32 @@ export function clientAddress(request) {
 }
 
 /**
+ * The key an address is counted under: IPv4 as it is, IPv6 by its /64. One
+ * IPv6 connection usually holds a whole /64, so a count per address would let
+ * it send each request from a new one. An IPv4 address written as IPv6 counts
+ * as that IPv4 address; other text is kept as it is.
+ */
+export function addressKey(address) {
+  const a = String(address ?? "").toLowerCase();
+  if (!a.includes(":")) {
+    return a;
+  }
+  if (a.includes(".")) {
+    // ::ffff:192.0.2.1 is that IPv4 address.
+    return a.slice(a.lastIndexOf(":") + 1);
+  }
+  const halves = a.split("::");
+  const part = s => (s ? s.split(":") : []);
+  const head = part(halves[0]);
+  const tail = halves.length == 2 ? part(halves[1]) : [];
+  const groups = halves.length == 2 ? [...head, ...Array(Math.max(0, 8 - head.length - tail.length)).fill("0"), ...tail] : head;
+  if (halves.length > 2 || groups.length != 8 || !groups.slice(0, 4).every(g => /^[0-9a-f]{1,4}$/.test(g))) {
+    return a;
+  }
+  return `${groups.slice(0, 4).map(g => Number.parseInt(g, 16).toString(16)).join(":")}::/64`;
+}
+
+/**
  * A rate limit through the Workers rate limiting binding ([[ratelimits]] in
  * wrangler.toml, a period of 10 or 60 seconds). The count is kept per
  * Cloudflare location and is approximate, so it slows a script hammering one
@@ -146,12 +172,12 @@ export function clientAddress(request) {
  *
  * @param {Request} request
  * @param {{limit(o: {key: string}): Promise<{success: boolean}>}|undefined} binding
- * @param {{key?: string, scope?: string, period?: number}} [o] key defaults to the address; scope separates routes that share a binding
+ * @param {{key?: string, scope?: string, period?: number}} [o] key defaults to the address (an IPv6 one by its /64); scope separates routes that share a binding
  */
 export async function rateLimit(request, binding, { key, scope = "all", period = 60 } = {}) {
   if (!binding || typeof binding.limit != "function") {
     return null;
   }
-  const { success } = await binding.limit({ key: `${scope}:${key ?? clientAddress(request)}` });
+  const { success } = await binding.limit({ key: `${scope}:${key ?? addressKey(clientAddress(request))}` });
   return success ? null : plain(429, "Too many requests\n", { "retry-after": String(period) });
 }
