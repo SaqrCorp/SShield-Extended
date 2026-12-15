@@ -3,8 +3,9 @@ Copyright 2026 Saqr Tech.
 
 SShield's own code is under the Mozilla Public License 2.0 (LICENSE).
 
-The engine (engine/) links Brave's adblock-rust crate (MPL-2.0) and sha2
-(MIT or Apache-2.0); versions and reasons are in docs/DEPENDENCIES.md.
+The engine (engine/) links Brave's adblock-rust crate (MPL-2.0), sha2 and
+regex (each MIT or Apache-2.0); versions and reasons are in
+docs/DEPENDENCIES.md.
 
 A signed SShield bundle carries third-party lists as separate data files.
 None is compiled into SShield's code, and each keeps its own licence:
@@ -15,15 +16,17 @@ None is compiled into SShield's code, and each keeps its own licence:
 - uAssets filters, privacy, badware risks, resource abuse, unbreak, quick
   fixes, cookie notices and other annoyances
   (https://github.com/uBlockOrigin/uAssets): GPL-3.0.
-- The resources file: stand-ins and scriptlets from uBlock Origin
-  (https://github.com/gorhill/uBlock), GPL-3.0. The source of each is the
-  tagged uBlock checkout named in the bundle's manifest.
+- The resources file: stand-ins and scriptlets from uBlock Origin 1.77.4
+  (https://github.com/gorhill/uBlock/tree/1.77.4), GPL-3.0. The bundle's
+  manifest names its source, licence and licence page beside it.
 - Phishing.Database domains and links
   (https://github.com/Phishing-Database/Phishing.Database): MIT.
   Copyright (c) 2018-2025 Mitchell Krog, Nissar Chababy, Phishing.Database
   Contributors. The full permission notice travels in sources.json and at the
   top of each cleaned list file.
 - SShield crawler verdicts: MPL-2.0, Saqr Tech.
+- SShield tracking parameters (filters/sshield-tracking-params.txt): MPL-2.0,
+  Saqr Tech.
 
 sources.json is the authoritative list: each entry names its licence and the
 page that states it. Lists hosted on abuse.ch, openphish.com or

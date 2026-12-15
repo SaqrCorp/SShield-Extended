@@ -28,7 +28,7 @@ https://sshield.saqrcorp.tech/ (also answered at https://secure.sshield.workers.
 | `waitlist/features.json` | The waitlist's features; setting `open: true` makes the waitlist mail its confirmed sign-ups |
 | `test/` | Node tests for all of the above; `test/vectors/` is shared with the Rust tests |
 | `.github/workflows/` | Tests, publishing, the crawler and the page deploys, and the daily site audit |
-| `docs/` | `SHIELD.md` (how the blocker, bundles and signing work), `ACCOUNTS.md` (account protection), `SECURITY-BASELINE.md` (how Saqr Tech's own sites, mail and dashboards are secured and watched), `DETECTION.md` (the crawler), `DEPENDENCIES.md`, `ROADMAP.md`, `LAUNCH-RUNBOOK.md` (the day Saqr Tech has its own domain), `WEBSITE-RESEARCH.md` (what the page takes from other product sites), `VOICE.md` (the phrases the page never uses), `research/` (dated research: 2026-12-14, how Google, Apple and Microsoft protect accounts and what Saqr ID should take from them) |
+| `docs/` | `SHIELD.md` (how the blocker, bundles and signing work), `ACCOUNTS.md` (account protection), `SECURITY-BASELINE.md` (how Saqr Tech's own sites, mail and dashboards are secured and watched), `DETECTION.md` (the crawler), `DEPENDENCIES.md`, `ROADMAP.md`, `LAUNCH-RUNBOOK.md` (the day Saqr Tech has its own domain), `WEBSITE-RESEARCH.md` (what the page takes from other product sites), `VOICE.md` (the phrases the page never uses), `research/` (dated research: 2026-12-14, how Google, Apple and Microsoft protect accounts and what Saqr ID should take from them; 2026-12-15, SShield against uBlock Origin and Brave Shields, measured) |
 
 ## Set up and test
 
