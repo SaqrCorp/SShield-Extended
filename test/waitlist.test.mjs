@@ -541,7 +541,7 @@ test("rows from before the migration keep their email, feature, language and dat
   assert.doesNotMatch(JSON.stringify(db.sqlite.prepare("PRAGMA table_info(waitlist)").all()), /tier|company|invited_at/);
 });
 
-test("the Worker runs the waitlist's paths and the daily prune, and leaves the rest to the assets", async () => {
+test("the Worker runs the waitlist's paths and the hourly prune, and leaves the rest to the assets", async () => {
   const db = makeDb();
   const env = { DB: db, ASSETS };
   assert.match(await (await worker.fetch(new Request(`${ORIGIN}/waitlist/`), env)).text(), /<form class="wl-form"/);
@@ -556,7 +556,8 @@ test("the Worker runs the waitlist's paths and the daily prune, and leaves the r
   // Once the page has a canonical address the script sees every path, to send the old host's page views there.
   if (SETTINGS.canonical.site) assert.match(wrangler, /^run_worker_first = true$/m);
   else assert.match(wrangler, /run_worker_first = \["\/waitlist\/join", "\/waitlist\/confirm", "\/waitlist\/leave", "\/waitlist\/api\/\*"\]/);
-  assert.match(wrangler, /\[triggers\]\ncrons = \["\d+ \d+ \* \* \*"\]/);
+  // Every hour, so a rate-limit key is gone within two hours of its hour even when nobody joins, as the page says.
+  assert.match(wrangler, /\[triggers\]\ncrons = \["\d+ \* \* \* \*"\]/);
   assert.doesNotMatch(wrangler, /send_email|RESEND|WAITLIST_READ_TOKEN/);
   // The pages this script answers with carry the assets' policy.
   assert.ok(read("../site/public/_headers").includes(`Content-Security-Policy: ${PAGE_CSP}\n`));
@@ -566,8 +567,8 @@ test("the Worker runs the waitlist's paths and the daily prune, and leaves the r
 
 test("both languages show every feature, with no planning status, and a form that works without script and says what is sent", () => {
   const sent = {
-    en: ["We send you one email to confirm, then one when it opens.", "Every email has a link to leave."],
-    ar: ["نرسل إليك رسالةً واحدة لتأكيد بريدك، ثم رسالةً حين تُتاح الميزة.", "في كل رسالة رابطٌ للخروج من القائمة."],
+    en: ["We send you one email to confirm, then one when each feature you chose opens.", "Every email has a link to leave."],
+    ar: ["نرسل إليك رسالةً واحدة لتأكيد بريدك، ثم رسالةً حين تُتاح كل ميزة اخترتها.", "في كل رسالة رابطٌ للخروج من القائمة."],
   };
   for (const lang of ["en", "ar"]) {
     const t = content[lang];

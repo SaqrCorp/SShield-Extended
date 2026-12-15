@@ -20,7 +20,7 @@ import { CARD, CARDS, ICON_FILES, cardLines } from "../site/cards.mjs";
 import { SITE, content } from "../site/content.mjs";
 import { num } from "../site/html.mjs";
 import { ICONS } from "../site/icons.mjs";
-import { standardLists } from "../site/pictures.mjs";
+import { prefsLabel, standardLists } from "../site/pictures.mjs";
 import { fetchStats, sourceLists, statsFrom } from "../site/stats.mjs";
 
 function shape(value) {
@@ -184,8 +184,20 @@ test("the pictures say what they show, with the lists' own numbers", () => {
     const html = pages[lang];
     // Two drawn pictures, each one image with a label, and the hero's capture.
     assert.equal((html.match(/class="pic pic-[a-z]+" role="img" aria-label="/g) ?? []).length, 2, lang);
-    assert.ok(t.settings.label.includes(` ${num(lang, lists)} `), lang);
+    assert.ok(html.includes(` ${num(lang, lists)} `), lang);
     assert.ok(html.includes(t.ui.prefs.inUse.replace("{n}", num(lang, lists))), lang);
+    assert.doesNotMatch(html, /\{date\}|\{n\}/, lang);
+  }
+});
+
+test("the Settings picture counts the live bundle's lists when the build has them", () => {
+  const stats = { issued: "2026-12-15", lists: 13, blockRules: 1, dangerous: 1, rules: {}, standard: 11 };
+  for (const lang of ["en", "ar"]) {
+    const t = content[lang];
+    const html = page(lang, stats);
+    assert.ok(html.includes(t.ui.prefs.inUse.replace("{n}", num(lang, 11))), lang);
+    assert.ok(html.includes(prefsLabel(t, lang, stats)), lang);
+    assert.ok(prefsLabel(t, lang, stats).includes(num(lang, 11)), lang);
   }
 });
 
@@ -472,7 +484,7 @@ test("the figures come from a verified manifest and are left out without one", a
   const stats = statsFrom(manifest);
   assert.deepEqual(
     { ...stats, rules: undefined },
-    { issued: "2026-12-13", lists: 3, blockRules: 130000, dangerous: 300000, rules: undefined },
+    { issued: "2026-12-13", lists: 3, blockRules: 130000, dangerous: 300000, rules: undefined, standard: 3 },
   );
   for (const lang of ["en", "ar"]) {
     const html = page(lang, stats);
@@ -611,4 +623,10 @@ test("the sitemap, robots.txt and manifests name the page's one origin", () => {
     assert.ok(pages[lang].includes('<link rel="apple-touch-icon" href="/apple-touch-icon.png">'), lang);
   }
   assert.match(read("_headers"), /manifest-src 'self'/);
+});
+
+test("the Arabic word for the hours between checks fits the number", () => {
+  // «ساعات» counts 3 to 10; another checkHours in server.json needs «ساعة» (11 and up) or «ساعتان».
+  const { checkHours } = JSON.parse(readFileSync(new URL("../server.json", import.meta.url), "utf8"));
+  assert.ok(checkHours >= 3 && checkHours <= 10, `site/content.mjs ar.stats.hours for ${checkHours}`);
 });

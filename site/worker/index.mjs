@@ -5,7 +5,7 @@
 // The page Worker `secure` (site/wrangler.toml). Static assets answer every
 // path but those in run_worker_first, so a page view never runs this script
 // and never counts against the free plan's Worker requests. Those paths are
-// the waitlist's (site/worker/waitlist.mjs), and the daily Cron Trigger prunes
+// the waitlist's (site/worker/waitlist.mjs), and the hourly Cron Trigger prunes
 // its rows.
 //
 // Once server.json names the page's canonical address (canonical.site), a page

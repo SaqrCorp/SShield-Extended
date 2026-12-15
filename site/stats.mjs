@@ -28,6 +28,8 @@ export function statsFrom(manifest) {
     lists: manifest.lists.length,
     blockRules: sum(list => list.category == "ads" || list.category == "trackers"),
     dangerous: sum(list => list.category == "dangerous"),
+    // The lists a browser uses at Standard: all but the annoyances.
+    standard: manifest.lists.filter(list => list.category != "annoyances").length,
     rules: Object.fromEntries(manifest.lists.map(list => [list.id, list.rules])),
   };
 }
