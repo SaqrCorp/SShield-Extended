@@ -9,8 +9,14 @@ Plans, not results. Each item names what it needs and how we will know it works.
    when `tools/check-live.mjs` passes on a bundle this repository signed.
 2. **Sadim reads from here.** The browser pins a commit of this repository and checks that its preferences match
    `server.json`; then the browser repository stops publishing.
-3. **adblock 0.13.** Move the engine from adblock 0.12.1 to 0.13.2 and rerun the canaries and the benchmark.
-4. **More dangerous-site sources** whose licence allows a business to ship them: PhishTank and the CC0 abuse.ch sets
+3. **adblock 0.13.** Move the engine from adblock 0.12.1 to 0.13 (0.13.7 on 2026-12-10: `$to`, `$method`, generic
+   hiding rules no longer dropped) when Firefox ESR vendors it: the browser links the copy Firefox ships, and 0.13
+   changes the compiled format and the API (`docs/SHIELD.md` section 4). Then `urlskip.rs` can read the 17 `to=`
+   matchers it skips today. Rerun the canaries and the benchmark.
+4. **Gaps against other blockers**, ranked in `docs/research/2026-12-15-sshield-vs-ublock-origin-brave.md`:
+   scriptlets before a page's first script, CNAME uncloaking, `$removeparam` kept on unsubscribe pages, and a
+   logger. Hiding an element by hand is in Sadim since 2026-12-15 ("Hide this element").
+5. **More dangerous-site sources** whose licence allows a business to ship them: PhishTank and the CC0 abuse.ch sets
    (Feodo Tracker, SSLBL) fetched from mirrors that are not on a refused host; HaGeZi's lists (GPL-3.0, the licence
    ships with them). Not OpenPhish Community, free URLhaus, ThreatFox or MalwareBazaar, or Disconnect.
 
