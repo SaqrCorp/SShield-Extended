@@ -5,7 +5,7 @@ engine, the format and signatures of the list bundles, the tools that build and 
 dangerous sites, and the product page. The Sadim browser is the first client. Code is under the Mozilla Public License
 2.0.
 
-Signed lists are published every six hours at `https://sadim-shield.sqr.workers.dev/manifest.json`, today from a copy
+Signed lists are published about once a day at `https://sadim-shield.sqr.workers.dev/manifest.json`, today from a copy
 of these workflows in the browser's repository (`docs/SHIELD.md` section 11 moves publishing here). The product page is
 https://secure.sshield.workers.dev/.
 
@@ -47,7 +47,8 @@ page: `node site/build.mjs`.
 Everything deploys from GitHub Actions on Cloudflare's free plan, and every deploy first checks that the account is
 the one `server.json` names (`tools/cloudflare.mjs`):
 
-- `shield-publish.yml`: every six hours, fetches and builds the bundle with no secret, signs it in the `shield`
+- `shield-publish.yml`: scheduled every six hours (GitHub starts scheduled runs late or skips them, so a bundle
+  arrives about once a day), fetches and builds the bundle with no secret, signs it in the `shield`
   environment and deploys the static Worker `sadim-shield` (`wrangler.toml`). Off until `SHIELD_PUBLISH_ENABLED`.
 - `shield-site-deploy.yml`: the page and its waitlist Worker `secure` (`site/wrangler.toml`), daily and on a push
   that changes `site/`, `brand/` or `waitlist/`.
@@ -81,7 +82,7 @@ Security problems: `SECURITY.md`. Questions: saqrcorp@gmail.com.
 المواقع الخطرة الجديدة. في هذا المستودع الأجزاء التي يستطيع أي منتج استخدامها: محرك القوائم، وقواعد حزم القوائم
 الموقّعة، والزاحف الذي يفحص المواقع المشبوهة، والأدوات التي تنشر القوائم. ويستخدمه سديم، متصفح صقر تك.
 
-الحالة: الحاجب داخل المتصفح والزاحف مبنيان ومختبَران، وتُنشر القوائم الموقّعة كل ست ساعات على
+الحالة: الحاجب داخل المتصفح والزاحف مبنيان ومختبَران، وتُنشر القوائم الموقّعة مرةً في اليوم تقريبًا على
 `https://sadim-shield.sqr.workers.dev/manifest.json` (من مستودع سديم إلى أن ينتقل النشر إلى هنا).
 وفي `accounts/` حماية الحسابات: قواعد كلمات المرور، وفحص كلمات المرور المسرّبة، وحدود المحاولات الفاشلة، ومؤشرات الاستيلاء على الحساب (`docs/ACCOUNTS.md`). حماية المواقع والواجهات البرمجية مخطط لها في `docs/ROADMAP.md`.
 

@@ -22,7 +22,7 @@ the browser's `SadimShieldRules.sys.mjs`.
 | Dangerous sites | Same, before the filter lists | Stops opening a page on its phishing lists, checked on the device, with Firefox's deceptive-site page in SShield's words (section 12) |
 | Hiding | Content process, every frame | Hides ad slots with a user style sheet and procedural rules (`:has-text()`, `:upward()`) |
 | Scriptlets | Content process, the page's own world | Runs the lists' small fix-up scripts (for example, stopping an anti-ad-blocker check) |
-| Updates | Parent process | Downloads a signed bundle every 6 hours and signed emergency rules every 30 minutes, checks them, compiles a new engine off the main thread and swaps it in |
+| Updates | Parent process | Checks for a signed bundle every 6 hours and for signed emergency rules every 30 minutes, verifies what arrives, compiles a new engine off the main thread and swaps it in |
 | Site panel | Firefox's trust panel | One switch for the site, what was stopped by category, and the hosts |
 | Settings | Privacy and Security | On or off, Standard or Strict, "Warn me about dangerous sites", list status, "Check now", the sites where SShield is off |
 
@@ -263,7 +263,7 @@ decide as stated) and `changes` (per list, rules added and removed and up to fiv
 ### 6.1 Fetching and the server
 
 One server job fetches the upstream lists, never each browser: list hosts see one request per run, not one per user.
-`.github/workflows/shield-publish.yml` runs every 6 hours on `main`, as often as the browser checks the bundle. Its first job holds no secret: it runs
+`.github/workflows/shield-publish.yml` is scheduled every 6 hours on `main`, as often as the browser checks the bundle. GitHub starts scheduled runs late or skips them under load, so in practice a new bundle arrives about once a day (14 to 22 hours apart in December 2026). Its first job holds no secret: it runs
 `previous.mjs`, `fetch.mjs` and `build.mjs --previous`, and keeps the bundle as an artifact. Its second job runs in
 the `shield` environment: it signs the manifest and the emergency file, checks the result with `sign.mjs verify` and
 `scripts/check-protection.mjs --manifest` (so a bundle that the browser or the release gate would refuse is never
@@ -617,7 +617,7 @@ Limits are in `SadimShieldRules.sys.mjs`: a cleaned dangerous list at most 16 Mi
 MiB (the links file was 65.8 MB), a bundle at most 48 MiB. Every bundle with a changed dangerous list downloads that
 whole file again; the lists change daily, so this is the largest download SShield makes. To keep it small, the links
 file is hashed (a third of the size), files are content addressed so an unchanged list is never fetched again,
-requests revalidate with `If-None-Match`, and the server job rebuilds the dangerous lists every 6 hours. Diffs
+requests revalidate with `If-None-Match`, and the server job rebuilds the dangerous lists about once a day. Diffs
 and a shorter link hash are open (section 11).
 
 ### 12.5 Release gate

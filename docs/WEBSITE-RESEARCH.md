@@ -45,7 +45,7 @@ Graph and Twitter tags, heading outline, footer), and what each pattern means fo
 
 ## What does not fit
 
-- **A newsroom or changelog row.** SShield has no dated release notes of its own; bundles change every six hours and
+- **A newsroom or changelog row.** SShield has no dated release notes of its own; bundles change about once a day and
   their date is already beside the figures. A news row would need stories that do not exist.
 - **A platform-detecting download button.** The page runs one script for motion and the download lives on Sadim's
   page, which already lists each platform.

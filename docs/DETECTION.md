@@ -468,7 +468,7 @@ The honest list. Each line says what Google (or another large service) has and w
 | Human review at scale | Fewer false listings | Two independent checks, expiry and an allowlist; a person signs every list |
 | URL expressions: every host suffix and path prefix of a page looked up in the list | A listed directory or a listed page under another query is caught | Done on this device for the dangerous lists (`docs/SHIELD.md` 12.3): up to 30 hashes per page load. Not done: Safe Browsing's repeated percent-unescape |
 | Client-side checks on the page (a login or card field on an address that imitates a brand) | Catches imitations on no list yet | Done for the address only, on this device, with no request and no log: a bar over the page (`docs/SHIELD.md` 12.7). Not done: reading the page's content or its look, and brands outside the list of about a hundred |
-| Real-time checks of every page load | Closes the window between a site going live and a list update; the majority of phishing sites live under 10 minutes (Google, 2024) | Cannot match. A 6-hour bundle and 30-minute emergency rules are the floor; most short-lived sites will be gone before they are listed |
+| Real-time checks of every page load | Closes the window between a site going live and a list update; the majority of phishing sites live under 10 minutes (Google, 2024) | Cannot match. A bundle about once a day and 30-minute emergency rules are the floor; most short-lived sites will be gone before they are listed |
 
 What this means in practice: the crawler's best catches are the slower, broader attacks (look-alike sites that live for
 days, ClickFix pages, fake updates, miners, skimmers on shops) and the new ones nobody has listed. It will miss short
