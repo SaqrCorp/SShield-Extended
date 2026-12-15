@@ -72,14 +72,12 @@ for (const list of signed.payload.lists) {
   console.log(list.id, list.rules, list.sha256);
 }`;
 
-// What the pictures of the browser show (site/pictures.mjs). The counts are the
-// ads and the tracker on the picture's page; the date is the first signed
-// bundle's; the lists in use at Standard are counted from sources.json at build
-// time, and test/site.test.mjs checks the labels against them.
+// What the two drawn pictures show (site/pictures.mjs): the phishing page's
+// host and the first signed bundle's date. The lists in use at Standard are
+// counted from sources.json at build time, and test/site.test.mjs checks the
+// labels against them. The hero is a capture of Sadim, not a drawing
+// (site/build.mjs CAPTURE).
 export const PICTURES = {
-  host: "news.example",
-  blockedHosts: ["ads.example", "tracker.example"],
-  counts: { ads: 2, trackers: 1 },
   dangerHost: "account-verify.example",
   listsDate: "2026-12-12",
 };
@@ -116,7 +114,7 @@ export const content = {
       steps: [
         {
           title: "The page loads without its ads.",
-          text: "SShield matches each request against the lists before it is sent. The two ads and the tracker on this page are never fetched.",
+          text: "SShield matches each request against the lists before it is sent. The ad and the two trackers on this page are never fetched.",
         },
         {
           title: "The count sits in the address bar.",
@@ -127,8 +125,10 @@ export const content = {
           text: "A click on the mark opens the site panel: a switch for this site, each kind with its count, and the hosts it stopped.",
         },
       ],
+      // The hero's capture (site/public/shots/): its alt text and its source.
       label:
-        "A browser window on a news article. SShield's mark at the end of the address bar shows 3, and its site panel is open: SShield is on for this site, with 2 ads and 1 tracker stopped.",
+        "Sadim in its light theme on a news article at news.example. SShield's mark at the end of the address bar shows 3, and the site panel under it is open: SShield is on for this site, with 1 ad and 2 trackers blocked, and the three hosts it blocked.",
+      source: "Sadim 153.9.0.1b1 on Linux, captured 15 December 2026.",
     },
     stats: {
       eyebrow: "In the bundle",
@@ -157,28 +157,10 @@ export const content = {
     },
     // The browser's own words for SShield, from SaqrCorp/SadimBrowser's
     // components/sadimshield/locales/*/shield.ftl and features/locales/*/features.ftl
-    // (pull requests 39 and 41 there). The browser's name is "The browser" here.
-    // The article is the picture's sample page.
+    // (pull requests 39 and 41 there), for the drawn pictures. The browser's
+    // name is "The browser" here. The Arabic follows the page's glossary
+    // (docs/VOICE.md).
     ui: {
-      tab: "News",
-      ad: "Ad",
-      article: {
-        title: "Night trains return to six routes",
-        byline: "Travel desk, 4 min read",
-        paragraphs: [
-          "Six overnight routes reopen this spring, with sleeper cars and a later last departure.",
-          "Tickets can be booked a month ahead. Seats cost less on weekdays, and a bed costs about as much as a hotel room.",
-          "Trains leave on Fridays at 22:40 and arrive at 07:15.",
-        ],
-      },
-      panel: {
-        site: "SShield on this site",
-        siteText: "Blocks ads, trackers and harmful sites.",
-        ads: "Ads",
-        trackers: "Trackers",
-        hosts: "Sites blocked on this page",
-        settings: "SShield settings",
-      },
       warning: {
         title: "Dangerous site ahead",
         text: "The browser stopped this page because it was reported as a phishing site: a site that pretends to be a bank, a shop or an account you use, to take your passwords or card numbers.",
@@ -403,11 +385,11 @@ export const content = {
     dir: "rtl",
     path: "/ar/",
     meta: {
-      title: "SShield يحجب الإعلانات والمتتبّعات وصفحات التصيّد في سديم",
+      title: "SShield يحظر الإعلانات والمتتبعات وصفحات التصيّد في سديم",
       description:
-        "يحجب SShield الإعلانات والمتتبّعات وصفحات التصيّد في متصفح سديم. يجري كل فحص على جهازك، مقابل قوائم تُبنى وتُوقَّع مرةً في اليوم تقريبًا. مفتوح المصدر برخصة MPL-2.0.",
+        "يحظر SShield الإعلانات والمتتبعات وصفحات التصيّد في متصفح سديم. يجري كل فحص على جهازك، مقابل قوائم تُبنى وتُوقَّع مرةً في اليوم تقريبًا. مفتوح المصدر برخصة MPL-2.0.",
       imageAlt:
-        "علامة SShield، الدرع الذهبي واسمه، على خلفية داكنة، ومعها السطور: يحجب الإعلانات والمتتبّعات في متصفح سديم، ويوقف صفحات التصيّد قبل أن تُفتح. يجري الفحص على الجهاز. مفتوح المصدر، برخصة MPL-2.0. صقر تك.",
+        "علامة SShield، الدرع الذهبي واسمه، على خلفية داكنة، ومعها السطور: يحظر الإعلانات والمتتبعات في متصفح سديم، ويوقف صفحات التصيّد قبل أن تُفتح. يجري الفحص على الجهاز. مفتوح المصدر، برخصة MPL-2.0. صقر تك.",
     },
     skip: "انتقل إلى المحتوى",
     nav: { browser: "في المتصفح", lists: "القوائم", crawler: "الزاحف", developers: "للمطوّرين", use: "الرخصة", get: "احصل على SShield" },
@@ -415,7 +397,7 @@ export const content = {
     hero: {
       eyebrow: "مفتوح المصدر، برخصة MPL-2.0",
       title: "SShield",
-      line: "يحجب الإعلانات والمتتبّعات في متصفح سديم، ويوقف صفحات التصيّد قبل أن تُفتح.",
+      line: "يحظر الإعلانات والمتتبعات في متصفح سديم، ويوقف صفحات التصيّد قبل أن تُفتح.",
       lead: "يجري كل فحصٍ على جهازك، مقابل قوائم موقّعة تُبنى مرةً في اليوم تقريبًا. ولا يغادره عنوانٌ تزوره.",
       primary: "احصل على SShield في سديم",
       primaryHref: `${SADIM}ar/download/`,
@@ -428,7 +410,7 @@ export const content = {
       steps: [
         {
           title: "تُفتح الصفحة بلا إعلاناتها.",
-          text: "يطابق SShield كل طلب بالقوائم قبل أن يُرسَل، فلا يُجلَب إعلانا هذه الصفحة ولا متتبّعُها.",
+          text: "يطابق SShield كل طلب بالقوائم قبل أن يُرسَل، فلا يُجلَب إعلانُ هذه الصفحة ولا متتبعاها.",
         },
         {
           title: "العدد في شريط العنوان.",
@@ -440,12 +422,13 @@ export const content = {
         },
       ],
       label:
-        "نافذة متصفح على مقال إخباري. تُظهر علامة SShield في آخر شريط العنوان العدد 3، ولوحة الموقع مفتوحة: SShield يعمل في هذا الموقع، وأوقف إعلانين ومتتبّعًا واحدًا.",
+        "متصفح سديم بسمته الفاتحة على مقال إخباري في news.example. تُظهر علامة SShield في آخر شريط العنوان العدد ٣، ولوحة الموقع مفتوحة تحتها: SShield يعمل في هذا الموقع، وقد حظر إعلانًا واحدًا ومتتبعَين، وتحتهما النطاقات الثلاثة التي حظرها.",
+      source: "سديم 153.9.0.1b1 على لينكس، التُقطت في ١٥ ديسمبر ٢٠٢٦.",
     },
     stats: {
       eyebrow: "في الحزمة",
       title: "ما تحمله الحزمة الحالية.",
-      blockRules: "قاعدة للإعلانات والمتتبّعات",
+      blockRules: "قاعدة للإعلانات والمتتبعات",
       dangerous: "نطاقًا ورابطًا للتصيّد",
       lists: "قائمة، لكلٍّ منها رخصتها",
       hours: "ساعات بين فحصٍ وآخر لحزمة جديدة",
@@ -465,31 +448,12 @@ export const content = {
       title: "في الإعدادات قسمٌ له وحده.",
       text: "تشغيلٌ أو إيقاف، قياسيٌّ أو صارم، والتحذير من المواقع الخطرة، وتاريخ القوائم المستخدمة، والتحقق من جديدها، والمواقع التي أوقفته فيها.",
       label:
-        "إعدادات المتصفح وقسم SShield مفتوح: الحظر مفعّل، والمستوى قياسي، والقوائم بتاريخ 12 ديسمبر 2026 ومنها 12 مستخدمة، وزر تحقّق الآن، والتحذير من المواقع الخطرة مفعّل.",
+        "إعدادات المتصفح وقسم SShield مفتوح: الحظر مفعّل، والمستوى قياسي، والقوائم بتاريخ ١٢ ديسمبر ٢٠٢٦ ومنها ١٢ مستخدمة، وزر تحقّق الآن، والتحذير من المواقع الخطرة مفعّل.",
     },
     // كلمات المتصفح نفسها عن SShield، من ملفات shield.ftl وfeatures.ftl في
-    // SaqrCorp/SadimBrowser (طلبا الدمج 39 و41 هناك). اسم المتصفح هنا «المتصفح».
-    // والمقال صفحة المثال في الصورة.
+    // SaqrCorp/SadimBrowser (طلبا الدمج 39 و41 هناك)، للصورتين المرسومتين.
+    // اسم المتصفح هنا «المتصفح»، والكلمات على مسرد الصفحة (docs/VOICE.md).
     ui: {
-      tab: "أخبار",
-      ad: "إعلان",
-      article: {
-        title: "قطارات الليل تعود إلى ستة خطوط",
-        byline: "قسم السفر، قراءة في 4 دقائق",
-        paragraphs: [
-          "تعود ستة خطوط ليلية هذا الربيع، بمقصوراتٍ للنوم وموعدٍ أخير أكثر تأخرًا.",
-          "تُطرح التذاكر قبل الرحلة بشهر، والمقاعد أرخص في أيام الأسبوع، وثمن السرير قريب من ثمن غرفة في فندق.",
-          "تغادر القطارات أيام الجمعة في 22:40، وتصل في 07:15.",
-        ],
-      },
-      panel: {
-        site: "SShield في هذا الموقع",
-        siteText: "يحظر الإعلانات وأدوات التتبع والمواقع الضارة.",
-        ads: "الإعلانات",
-        trackers: "أدوات التتبع",
-        hosts: "المواقع المحجوبة في هذه الصفحة",
-        settings: "إعدادات SShield",
-      },
       warning: {
         title: "أمامك موقع خطِر",
         text: "أوقف المتصفح هذه الصفحة لأن بلاغات وصفتها بأنها موقع تصيّد: موقع يتظاهر بأنه بنك أو متجر أو حساب تستعمله، ليأخذ كلمات السر أو أرقام البطاقات.",
@@ -501,10 +465,10 @@ export const content = {
       prefs: {
         title: "الإعدادات",
         rail: ["عام", "البحث", "SShield", "الخصوصية والأمان", "VPN"],
-        enabled: "احظر الإعلانات وأدوات التتبع والمواقع الضارة",
+        enabled: "احظر الإعلانات والمتتبعات والمواقع الضارة",
         level: "المستوى",
         standard: "قياسي",
-        standardText: "موصى به. يحظر الإعلانات وأدوات التتبع والمواقع الضارة.",
+        standardText: "موصى به. يحظر الإعلانات والمتتبعات والمواقع الضارة.",
         strict: "صارم",
         strictText: "يخفي أيضًا إشعارات ملفات تعريف الارتباط والنوافذ المنبثقة وغيرها من المزعجات. قد تتعطل بعض المواقع.",
         lists: "قوائم بتاريخ {date}",
@@ -524,7 +488,7 @@ export const content = {
       columns: { list: "القائمة", kind: "النوع", level: "المستوى", rules: "القواعد", licence: "الرخصة" },
       kinds: {
         ads: "إعلانات",
-        trackers: "متتبّعات",
+        trackers: "متتبعات",
         harmful: "ضارّة",
         fixes: "إصلاحات",
         annoyances: "مزعجات",
@@ -562,7 +526,7 @@ export const content = {
     accounts: {
       eyebrow: "الحسابات",
       title: "تسجيل الدخول إلى Saqr ID يعمل بـ SShield.",
-      text: "تُقارَن كل كلمة مرور جديدة بتسريبات البيانات المعروفة، ولا يغادر الخادمَ منها إلا خمسة أحرف من تجزئتها. وتُبطَّأ محاولات الدخول الفاشلة المتكررة، وبعد 100 محاولة يحتاج الجهاز الجديد إلى رمز يُرسَل بالبريد. ولا يتأثر بهذا الأجهزة التي سجّلت الدخول من قبل. ويُقيَّم كل دخول من جهاز أو دولة أو شبكة جديدة.",
+      text: "تُقارَن كل كلمة مرور جديدة بتسريبات البيانات المعروفة، ولا يغادر الخادمَ منها إلا خمسة أحرف من تجزئتها. وتُبطَّأ محاولات الدخول الفاشلة المتكررة، وبعد ١٠٠ محاولة يحتاج الجهاز الجديد إلى رمز يُرسَل بالبريد. ولا يتأثر بهذا الأجهزة التي سجّلت الدخول من قبل. ويُقيَّم كل دخول من جهاز أو دولة أو شبكة جديدة.",
       note: "وحدة الحسابات ملفات JavaScript بسيطة بلا حزم، برخصة MPL-2.0، ويستطيع أي منتج أن يبني عليها تسجيل الدخول.",
       link: "اقرأ تصميم وحدة الحسابات",
     },
@@ -571,20 +535,20 @@ export const content = {
       title: "حزمة جديدة مرةً في اليوم تقريبًا.",
       steps: [
         { title: "الجلب", text: "كل قائمة من ناشرها، ومعها رخصتها." },
-        { title: "التنظيف", text: "تخرج النطاقات التي لا يجوز حجبها كاملة." },
+        { title: "التنظيف", text: "تخرج النطاقات التي لا يجوز حظرها كاملة." },
         { title: "الاختبار", text: "لا تُنشر حزمة تفشل في أي فحص ثابت." },
         { title: "التوقيع", text: "لكل قائمة بصمتها sha256، والبيان موقّع بمفتاح Ed25519." },
-        { title: "النشر", text: "حزمة مرةً في اليوم تقريبًا، يبحث عنها المتصفح كل ست ساعات، وملف طوارئ يُفحص كل 30 دقيقة." },
+        { title: "النشر", text: "حزمة مرةً في اليوم تقريبًا، يبحث عنها المتصفح كل ست ساعات، وملف طوارئ يُفحص كل ٣٠ دقيقة." },
       ],
     },
     developers: {
       eyebrow: "للمطوّرين",
-      title: "يتحقق العميل من كل حزمة قبل أن يحجب.",
+      title: "يتحقق العميل من كل حزمة قبل أن يحظر.",
       lead: "الفحوص وحدات JavaScript بسيطة بلا حزم خارجية. تُرجع الدالة verifyEnvelope البيان إذا وقّعه مفتاحٌ مثبّت، وتُرجع null في غير ذلك.",
       checksTitle: "يرفض العميل أي حزمة ما لم تكن",
       checks: [
         "موقّعة بمفتاح Ed25519 مثبّت",
-        "صادرة خلال آخر 7 أيام",
+        "صادرة خلال آخر ٧ أيام",
         "سارية لم تنتهِ صلاحيتها",
         "تحمل قائمة مواقع خطرة غير فارغة",
         "مطابِقة لبصمة sha256 لكل قائمة",
@@ -620,7 +584,7 @@ export const content = {
       title: "قائمة انتظار للخطط المدفوعة.",
       lead: "شروطٌ بعقد للمنتجات التي تعتمد على قوائم SShield المستضافة. اختر الميزات التي تريدها.",
       features: [
-        { id: "hourly", text: "حزم قوائم موقّعة كل ساعة، وتحديثات طارئة خلال 30 دقيقة." },
+        { id: "hourly", text: "حزم قوائم موقّعة كل ساعة، وتحديثات طارئة خلال ٣٠ دقيقة." },
         { id: "feed", text: "أحكام الزاحف في موجز، ومع كل حكمٍ دليله." },
         { id: "limits", text: "حدود أعلى لحماية المواقع والواجهات البرمجية." },
         { id: "badge", text: "القوائم المستضافة دون شارة «محمي بـ SShield»." },
@@ -642,7 +606,7 @@ export const content = {
         "نرسل إليك رسالةً واحدة لتأكيد بريدك، ثم رسالةً حين تُتاح الميزة.",
         "في كل رسالة رابطٌ للخروج من القائمة.",
         "تصل الرسائل من {email}.",
-        "يُحذف البريد الذي لا يُؤكَّد خلال 7 أيام، وتُحذف كل بياناتك بعد 12 شهرًا من إتاحة ميزتها.",
+        "يُحذف البريد الذي لا يُؤكَّد خلال ٧ أيام، وتُحذف كل بياناتك بعد ١٢ شهرًا من إتاحة ميزتها.",
       ],
       kept: "ما يُحفظ: البريد، والميزات، ولغة هذه الصفحة، والتواريخ. ولحدّ المحاولات يُعَدّ عنوان الشبكة تحت بصمةٍ يُحذف مفتاحها خلال ساعتين.",
       terms: "اقرأ شروط العقد",
@@ -674,7 +638,7 @@ export const content = {
         },
         gone: {
           title: "لم يعد هذا الرابط يعمل.",
-          text: "هذا البريد ليس في قائمة الانتظار: إما خرج منها، وإما لم يُؤكَّد خلال 7 أيام. يمكنك الانضمام من جديد.",
+          text: "هذا البريد ليس في قائمة الانتظار: إما خرج منها، وإما لم يُؤكَّد خلال ٧ أيام. يمكنك الانضمام من جديد.",
         },
         back: "العودة إلى قائمة الانتظار",
       },
@@ -699,7 +663,7 @@ export const content = {
       trademark: "الاسم والشارة",
       commercial: "العقود",
       contact: "تواصل معنا",
-      copyright: "© 2026 صقر تك",
+      copyright: "© ٢٠٢٦ صقر تك",
     },
     notFound: { title: "الصفحة غير موجودة", text: "هذا العنوان ليس ضمن صفحة SShield.", back: "اذهب إلى صفحة SShield" },
   },

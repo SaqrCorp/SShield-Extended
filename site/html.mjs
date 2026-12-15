@@ -3,8 +3,9 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 // What site/build.mjs, site/pictures.mjs and site/waitlist-form.mjs write
-// with: escaping, a Saqr Icons icon that fails loudly when its name is not in
-// site/icons.mjs, and the arrow link.
+// with: escaping, numbers and dates in the page's language, a Saqr Icons icon
+// that fails loudly when its name is not in site/icons.mjs, and the arrow
+// link.
 
 import { ICONS } from "./icons.mjs";
 
@@ -15,6 +16,14 @@ export function esc(text) {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
 }
+
+// Arabic pages write Arabic-Indic digits (owner, 15 December 2026; docs/VOICE.md
+// "Digits"); English pages write Western ones. Code, addresses and version
+// numbers keep Western digits in both, so they are never passed through here.
+export const locale = lang => (lang == "ar" ? "ar-EG-u-nu-arab" : "en-GB");
+export const num = (lang, n) => new Intl.NumberFormat(locale(lang)).format(n);
+export const day = (lang, iso, dateStyle = "long") =>
+  new Intl.DateTimeFormat(locale(lang), { dateStyle, timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 
 export function icon(name, cls = "") {
   const body = ICONS[name];

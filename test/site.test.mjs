@@ -3,18 +3,22 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 // The SShield page (site/): both languages say the same things, the pages load
-// nothing from another origin and run only /motion.js, the pictures say what
-// the lists hold, the motion stays behind prefers-reduced-motion, and the
-// words follow the house rules.
+// nothing from another origin and run only /motion.js, the hero is a real
+// capture of Sadim and the pictures say what the lists hold, the motion stays
+// behind prefers-reduced-motion, the words follow the house rules and the
+// Arabic glossary and digits, focus rings are 2 px, and each page stays inside
+// its budget.
 
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { build, page } from "../site/build.mjs";
+import { brotliCompressSync, constants } from "node:zlib";
+import { CAPTURE, build, page } from "../site/build.mjs";
 import { CARD, CARDS, ICON_FILES, cardLines } from "../site/cards.mjs";
-import { PICTURES, SITE, content } from "../site/content.mjs";
+import { SITE, content } from "../site/content.mjs";
+import { num } from "../site/html.mjs";
 import { ICONS } from "../site/icons.mjs";
 import { standardLists } from "../site/pictures.mjs";
 import { fetchStats, sourceLists, statsFrom } from "../site/stats.mjs";
@@ -136,7 +140,8 @@ test("the words keep the house rules", () => {
   const text = JSON.stringify(content) + Object.values(pages).join("");
   assert.doesNotMatch(text, /[\u2013\u2014]/, "no en or em dashes");
   // Sadim's beta is public (its download page, read 2026-12-14): the page names
-  // it where it links it, and the pictures still say "the browser".
+  // it where it links it and under its capture, and the drawn pictures still
+  // say "the browser".
   for (const lang of ["en", "ar"]) assert.doesNotMatch(JSON.stringify(content[lang].ui), /\bSadim\b|سديم/, lang);
   assert.doesNotMatch(text, /\b(revolutionary|world-class|next-generation|game-changing|cutting-edge|unparalleled)\b/i);
   // Voice rules for the page: no regional pitch, no claim of a first, no lifeless corporate words, no exclamation marks.
@@ -172,21 +177,141 @@ test("the words keep the house rules", () => {
 });
 
 test("the pictures say what they show, with the lists' own numbers", () => {
-  const { ads, trackers } = PICTURES.counts;
   const lists = standardLists();
   assert.ok(lists > 0);
   for (const lang of ["en", "ar"]) {
     const t = content[lang];
     const html = pages[lang];
-    // Three pictures, each one image with a label.
-    assert.equal((html.match(/class="pic pic-[a-z]+" role="img" aria-label="/g) ?? []).length, 3, lang);
-    assert.match(t.browser.label, new RegExp(`\\b${ads + trackers}\\b`), lang);
-    assert.match(t.settings.label, new RegExp(`\\b${lists}\\b`), lang);
-    assert.ok(html.includes(t.ui.prefs.inUse.replace("{n}", lists)), lang);
-    assert.match(html, /<span class="panel-n">2<\/span>/, lang);
+    // Two drawn pictures, each one image with a label, and the hero's capture.
+    assert.equal((html.match(/class="pic pic-[a-z]+" role="img" aria-label="/g) ?? []).length, 2, lang);
+    assert.ok(t.settings.label.includes(` ${num(lang, lists)} `), lang);
+    assert.ok(html.includes(t.ui.prefs.inUse.replace("{n}", num(lang, lists))), lang);
   }
-  assert.equal(ads, 2);
-  assert.equal(trackers, 1);
+});
+
+// A WebP's width and height, from its VP8, VP8L or VP8X chunk.
+function webpSize(file) {
+  const data = readFileSync(file);
+  assert.equal(data.toString("latin1", 0, 4), "RIFF", file);
+  assert.equal(data.toString("latin1", 8, 12), "WEBP", file);
+  const chunk = data.toString("latin1", 12, 16);
+  if (chunk == "VP8 ") return { width: data.readUInt16LE(26) & 0x3fff, height: data.readUInt16LE(28) & 0x3fff };
+  if (chunk == "VP8L") {
+    const bits = data.readUInt32LE(21);
+    return { width: (bits & 0x3fff) + 1, height: ((bits >> 14) & 0x3fff) + 1 };
+  }
+  assert.equal(chunk, "VP8X", file);
+  return { width: data.readUIntLE(24, 3) + 1, height: data.readUIntLE(27, 3) + 1 };
+}
+
+test("the hero is a capture of Sadim, described in its alt and named under it (owner, 15 December 2026)", () => {
+  for (const lang of ["en", "ar"]) {
+    const t = content[lang];
+    const file = join(out, CAPTURE.file(lang));
+    assert.ok(existsSync(file), file);
+    assert.deepEqual(webpSize(file), { width: CAPTURE.width, height: CAPTURE.height }, lang);
+    const start = pages[lang].indexOf('<section class="hero"');
+    const hero = pages[lang].slice(start, pages[lang].indexOf("</section>", start));
+    const figure = hero.match(/<figure class="capture">\s*<img ([^>]*)>\s*<figcaption>([^<]*)<\/figcaption>\s*<\/figure>/);
+    assert.ok(figure, lang);
+    const [, img, caption] = figure;
+    assert.ok(img.includes(`src="${CAPTURE.file(lang)}"`), lang);
+    assert.ok(img.includes(`alt="${t.browser.label}"`), lang);
+    assert.ok(img.includes(`width="${CAPTURE.width}" height="${CAPTURE.height}"`), lang);
+    assert.equal(caption, t.browser.source, lang);
+    assert.match(caption, /\b153\.9\.0\.1b1\b/, lang);
+    // The alt says what the panel shows: the count, and the ad and trackers.
+    assert.ok(t.browser.label.includes(num(lang, 3)), lang);
+  }
+});
+
+// Every string in a value, walked.
+const strings = value =>
+  typeof value == "string" ? [value] : value && typeof value == "object" ? Object.values(value).flatMap(strings) : [];
+
+// The words a page shows: its text and its alt, labels and titles, without its
+// markup, scripts, styles, code and the runs set left to right.
+function pageText(html) {
+  const body = html.slice(html.indexOf("<body"));
+  const attrs = [...body.matchAll(/\s(?:alt|aria-label|title|placeholder)="([^"]*)"/g)].map(m => m[1]);
+  const text = body
+    .replace(/<(script|style|pre|code)\b[^>]*>[\s\S]*?<\/\1>/g, " ")
+    .replace(/<(bdi|span|a|p)\b[^>]*\bdir="ltr"[^>]*>[\s\S]*?<\/\1>/g, " ")
+    .replace(/<[^>]+>/g, " ");
+  return [text, ...attrs].join("\n").replaceAll("&quot;", '"').replaceAll("&amp;", "&").replaceAll("&nbsp;", " ");
+}
+
+test("Arabic uses the glossary: المتتبعات for trackers and يحظر for block (owner, 15 December 2026)", () => {
+  const arabic = [
+    ...strings(content.ar),
+    ...["ar/index.html", "ar/waitlist/index.html"].map(path => pageText(read(path))),
+  ].join("\n");
+  assert.doesNotMatch(arabic, /أدوات التتبع/, "trackers are المتتبعات");
+  assert.doesNotMatch(arabic, /حجب|محجوب/, "block is يحظر, محظور, حظر");
+  assert.doesNotMatch(arabic, /متتب\u0651/, "المتتبعات is written without a shadda");
+  assert.match(arabic, /المتتبعات/);
+  assert.match(arabic, /يحظر/);
+});
+
+test("Arabic pages write Arabic-Indic digits outside code, addresses and versions (owner, 15 December 2026)", () => {
+  // What keeps Western digits: names that carry them, versions, and addresses.
+  const kept = /MPL-2\.0|Ed25519|SHA-256|sha256|\b\d+(\.\d+)+(b\d+)?\b|https?:\/\/\S+|[\w.-]+\.(example|dev|com|net|org)\b|\/[\w/.-]*/gi;
+  const paths = ["ar/index.html", "ar/waitlist/index.html", "404.html"];
+  for (const kind of ["check", "busy", "thanks", "confirmed", "left", "leaving", "gone"]) {
+    const path = `ar/waitlist/${kind}/index.html`;
+    if (existsSync(join(out, path))) paths.push(path);
+  }
+  for (const path of paths) {
+    const text = pageText(read(path)).replace(kept, " ");
+    const arabic = path == "404.html" ? text.split("\n").filter(line => /\p{Script=Arabic}/u.test(line)).join("\n") : text;
+    assert.doesNotMatch(arabic, /[0-9]/, `${path}: ${arabic.match(/.{0,30}[0-9].{0,10}/)?.[0]}`);
+  }
+  assert.match(pages.ar, /[\u0660-\u0669]/);
+});
+
+test("focus rings are 2 px, and only the skip target drops its outline (owner, 15 December 2026)", () => {
+  let rings = 0;
+  for (const rule of cssRules()) {
+    for (const prop of ["outline", "outline-width"]) {
+      const value = rule.decls[prop];
+      if (value == undefined) continue;
+      if (/^(none|0)\b/.test(value)) {
+        assert.deepEqual(rule.selectors, ["main:focus"], `${rule.head}: ${prop}: ${value}`);
+        continue;
+      }
+      assert.match(value, /^2px\b/, `${rule.head}: ${prop}: ${value}`);
+      rings++;
+    }
+  }
+  assert.ok(rings > 0);
+  // main takes focus only as the skip link's target.
+  for (const html of [pages.en, pages.ar]) assert.match(html, /<main id="main" tabindex="-1"/);
+});
+
+test("each home page loads under 180,000 bytes, every font counted", () => {
+  // Text is counted as brotli at quality 11, the way Cloudflare sends it, and
+  // fonts and images as they are. Every font the stylesheet declares counts,
+  // whether or not the page needs it, so this is an upper bound on a real load.
+  const size = path => {
+    const data = readFileSync(join(out, path));
+    return /\.(html|css|js|svg)$/.test(path)
+      ? brotliCompressSync(data, { params: { [constants.BROTLI_PARAM_QUALITY]: 11 } }).length
+      : data.length;
+  };
+  for (const path of ["index.html", "ar/index.html"]) {
+    const html = read(path);
+    const files = new Set([path]);
+    for (const [link] of html.matchAll(/<link [^>]*>/g)) {
+      // The stylesheet, the preloaded font and the one icon a browser picks.
+      if (/rel="(stylesheet|preload)"|rel="icon"[^>]*image\/svg/.test(link)) files.add(link.match(/href="\/([^"]+)"/)[1]);
+    }
+    for (const [, src] of html.matchAll(/<(?:img|script) [^>]*src="\/([^"]+)"/g)) files.add(src);
+    for (const css of [...files].filter(f => f.endsWith(".css"))) {
+      for (const [, url] of read(css).matchAll(/url\("\/([^"]+)"\)/g)) files.add(url);
+    }
+    const total = [...files].reduce((sum, f) => sum + size(f), 0);
+    assert.ok(total < 180_000, `${path}: ${total} bytes from ${[...files].join(", ")}`);
+  }
 });
 
 test("motion only moves opacity and transform, and only without prefers-reduced-motion", () => {
@@ -351,11 +476,11 @@ test("the figures come from a verified manifest and are left out without one", a
   );
   for (const lang of ["en", "ar"]) {
     const html = page(lang, stats);
-    assert.ok(html.includes("130,000"), lang);
-    assert.ok(html.includes("300,000"), lang);
+    assert.ok(html.includes(num(lang, 130000)), lang);
+    assert.ok(html.includes(num(lang, 300000)), lang);
     // Only the lists the bundle holds get a row.
     assert.equal((html.match(/<td class="num">/g) ?? []).length, 3, lang);
-    assert.doesNotMatch(page(lang, null), /130,000|stats-title/, lang);
+    assert.doesNotMatch(page(lang, null), new RegExp(`${num(lang, 130000)}|stats-title`), lang);
   }
   assert.ok(sourceLists().some(list => list.id == "easylist"));
 

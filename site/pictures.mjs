@@ -2,15 +2,14 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// The pictures of SShield in a browser, drawn in HTML and CSS: no screenshot to
-// keep current, nothing from another origin, and every word in them is the
-// browser's own (content.mjs `ui`, from SaqrCorp/SadimBrowser's shield.ftl and
-// features.ftl). What they show follows that repository: SShield's button at
-// the end of the address bar with the page's count and the site panel under it
-// (pull request 39), the dangerous-site page (patches/0163, docs/SHIELD.md
-// section 12.3) and Settings' SShield section (pull request 41). SShield's mark
-// is brand/sshield-icon.svg as published, never redrawn; in light it sits on
-// an ink disc, as in the browser, because its gold is under 3:1 on white.
+// The drawn pictures of SShield in a browser, in HTML and CSS: the
+// dangerous-site page (patches/0163, docs/SHIELD.md section 12.3) and
+// Settings' SShield section (SaqrCorp/SadimBrowser pull request 41). Every
+// word in them is the browser's (content.mjs `ui`), with the page's glossary
+// and digits (docs/VOICE.md). SShield's mark is brand/sshield-icon.svg as
+// published, never redrawn; in light it sits on an ink disc, as in the
+// browser, because its gold is under 3:1 on white. The hero is not drawn: it
+// is a capture of Sadim (site/build.mjs capture()).
 //
 // Each picture is one role="img" with a label that says what its last frame
 // shows. The markup is that last frame: without motion, without script or with
@@ -21,7 +20,7 @@
 import { readFileSync } from "node:fs";
 
 import { PICTURES } from "./content.mjs";
-import { esc, icon } from "./html.mjs";
+import { esc, icon, locale, num } from "./html.mjs";
 
 // The lists a browser uses at Standard: every list in sources.json but the
 // annoyances, which only Strict adds (docs/SHIELD.md section 3).
@@ -30,10 +29,10 @@ export function standardLists() {
   return lists.filter(list => list.category != "annoyances").length;
 }
 
-// The date as the browser writes it, Intl's medium date in the page's language.
-export function listsDate(lang) {
-  return new Intl.DateTimeFormat(lang, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(PICTURES.listsDate));
-}
+// The date as the browser writes it, Intl's medium date in the page's
+// language: en-US's in English, and Arabic-Indic digits in Arabic.
+export const listsDate = lang =>
+  new Intl.DateTimeFormat(lang == "ar" ? locale(lang) : lang, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(PICTURES.listsDate));
 
 const mark = (cls = "") => `<span class="mark${cls ? ` ${cls}` : ""}"><img src="/brand/sshield-icon.svg" alt="" width="16" height="16"></span>`;
 const host = text => `<bdi class="url-host" dir="ltr">${esc(text)}</bdi>`;
@@ -44,50 +43,11 @@ function tabs(title) {
 </div>`;
 }
 
-function toolbar(address, shield = "") {
+function toolbar(address) {
   return `<div class="win-bar">
 ${icon("arrow-left", "flip")}${icon("arrow-right", "flip bar-extra")}${icon("rotate-cw", "bar-extra")}
-<span class="url"><span class="url-site">${icon("sliders-horizontal")}</span>${address}${shield}</span>
+<span class="url"><span class="url-site">${icon("sliders-horizontal")}</span>${address}</span>
 ${icon("menu")}
-</div>`;
-}
-
-// The address bar's SShield button with the page's count, and the site panel
-// that opens under it, over a sample article. The count steps 1, 2, 3 as the
-// page's ads and tracker are stopped; nothing shows at 0, as in the browser.
-export function stagePicture(t) {
-  const u = t.ui;
-  const p = u.panel;
-  const a = u.article;
-  const { ads, trackers } = PICTURES.counts;
-  const total = ads + trackers;
-  const digits = Array.from({ length: total }, (_, i) => `<span>${i + 1}</span>`).join("");
-  const shield = `<span class="url-shield">${mark()}<span class="tally m a-tally"><span class="tally-strip m a-count">${digits}</span></span></span>`;
-  return `<div class="pic pic-stage" role="img" aria-label="${esc(t.browser.label)}">
-<div class="win">
-${tabs(u.tab)}
-${toolbar(host(PICTURES.host), shield)}
-<div class="win-body">
-<div class="page">
-<p class="art-title">${esc(a.title)}</p>
-<p class="art-byline">${esc(a.byline)}</p>
-<span class="art-photo"></span>
-${a.paragraphs.map(text => `<p class="art-p">${esc(text)}</p>`).join("\n")}
-<span class="ad ad-top m a-ad1"><span>${esc(u.ad)}</span></span>
-<span class="ad ad-side m a-ad2"><span>${esc(u.ad)}</span></span>
-</div>
-<div class="panel m a-panel">
-<p class="panel-head">${mark()}<span>SShield</span></p>
-<p class="panel-row"><span class="panel-text"><span class="panel-label">${esc(p.site)}</span><span class="panel-desc">${esc(p.siteText)}</span></span><span class="switch is-on"></span></p>
-<ul class="panel-counts">
-<li><span>${esc(p.ads)}</span><span class="panel-n">${ads}</span></li>
-<li><span>${esc(p.trackers)}</span><span class="panel-n">${trackers}</span></li>
-</ul>
-<ul class="panel-hosts">${PICTURES.blockedHosts.map(h => `<li>${host(h)}</li>`).join("")}</ul>
-<p class="panel-button">${esc(p.settings)}</p>
-</div>
-</div>
-</div>
 </div>`;
 }
 
@@ -145,7 +105,7 @@ ${toolbar(host("about:preferences"))}
 <p class="pref pref-wide">${radio(false)}<span class="pref-text"><span>${esc(s.strict)}</span><span class="pref-desc">${esc(s.strictText)}</span></span></p>
 </div>
 <div class="card m a-row3">
-<div class="pref pref-status"><span class="status"><span class="status-now m a-done"><span>${esc(s.lists.replace("{date}", listsDate(lang)))}</span><span class="pref-desc">${esc(s.inUse.replace("{n}", standardLists()))}</span></span><span class="status-was m a-checking"><span>${esc(s.checking)}</span></span></span><span class="pref-btn m a-check">${esc(s.checkNow)}</span></div>
+<div class="pref pref-status"><span class="status"><span class="status-now m a-done"><span>${esc(s.lists.replace("{date}", listsDate(lang)))}</span><span class="pref-desc">${esc(s.inUse.replace("{n}", num(lang, standardLists())))}</span></span><span class="status-was m a-checking"><span>${esc(s.checking)}</span></span></span><span class="pref-btn m a-check">${esc(s.checkNow)}</span></div>
 <p class="pref">${check(true)}<span>${esc(s.dangerous)}</span></p>
 <p class="pref pref-wide"><span class="pref-text"><span>${esc(s.exceptions)}</span><span class="pref-desc">${esc(s.none)}</span></span></p>
 </div>
