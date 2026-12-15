@@ -47,6 +47,10 @@
    * --bg and --bg-soft in both schemes (WCAG 1.4.11). */
   --control-line: #6f7682;
   --accent-text: var(--gold-text);
+  /* A field in error and its message: 6.57:1 on --bg, 6.02:1 on --bg-soft.
+   * Gold says "note"; an error needs its own colour (and its icon and words,
+   * so colour is never the only sign, WCAG 1.4.1). */
+  --danger: #b42318;
   --shadow: 0 1px 2px rgb(20 23 29 / 0.05), 0 18px 40px -16px rgb(20 23 29 / 0.22);
 
   --font: "Inter", "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -68,6 +72,8 @@
     --line-strong: #3a414c;
     --control-line: #7d8390;
     --accent-text: var(--gold);
+    /* 6.44:1 on --bg, 6.00:1 on --bg-soft. */
+    --danger: #f97066;
     --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 18px 40px -16px rgb(0 0 0 / 0.6);
   }
 }
@@ -128,7 +134,7 @@ h3 {
  * named here, and test/site.test.mjs fails on one that is not. Its
  * specificity is above each of theirs, so the order in the file does not
  * matter. */
-:lang(ar) :is(h1, h2, h3, .eyebrow, .section-head h2, .scene-words h2, .statement h2, .hero h1, .hero-line, .cap h3, .figure dd, .crawl-step h3, .step h3, .wl h1) {
+:lang(ar) :is(h1, h2, h3, .eyebrow, .section-head h2, .scene-words h2, .split > div > h2, .hero h1, .hero-line, .cap h3, .figure dd, .crawl-step h3, .step h3, .wl h1) {
   letter-spacing: 0;
 }
 
@@ -231,6 +237,30 @@ main:focus {
   display: block;
   inline-size: auto;
   block-size: 2.5rem;
+}
+
+/* "by Saqr Tech" beside the wordmark, as every Saqr Tech product names its
+ * maker; behind a hairline, quieter than the nav. On a phone the footer
+ * says it instead. */
+.endorse {
+  margin-inline-start: 0.85rem;
+  padding-inline-start: 0.85rem;
+  border-inline-start: 1px solid var(--line-strong);
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  white-space: nowrap;
+}
+
+.brand:hover .endorse {
+  color: var(--text);
+}
+
+@media (max-width: 40rem) {
+  .endorse {
+    display: none;
+  }
 }
 
 .nav {
@@ -397,21 +427,29 @@ main:focus {
   margin-block-end: clamp(2rem, 4vw, 3rem);
 }
 
+/* One size for every section's heading, the two statements (Privacy,
+ * Accounts) included: their h2 sits straight in a split column. */
 .section-head h2,
 .scene-words h2,
-.statement h2 {
+.split > div > h2 {
   font-size: clamp(1.875rem, 3.8vw, 2.75rem);
   letter-spacing: -0.03em;
 }
 
 :lang(ar) .section-head h2,
 :lang(ar) .scene-words h2,
-:lang(ar) .statement h2 {
+:lang(ar) .split > div > h2 {
   font-size: clamp(1.625rem, 3.2vw, 2.375rem);
 }
 
 .section-head .lead {
   margin-block-start: 1rem;
+}
+
+/* In a column, what follows the heading (a note, a status, a list) belongs
+ * to it: a step closer than the next section. */
+.split > div > .section-head:not(:last-child) {
+  margin-block-end: 1.5rem;
 }
 
 .split {
@@ -835,10 +873,6 @@ main:focus {
 
 /* A statement: the heading on one side, what it means on the other. */
 
-.statement h2 {
-  font-size: clamp(2rem, 4.6vw, 3.25rem);
-}
-
 .statement .lead {
   color: var(--text);
   font-size: clamp(1.125rem, 1.8vw, 1.3125rem);
@@ -1012,9 +1046,36 @@ main:focus {
   font-size: 0.875rem;
 }
 
-.foot-end p {
-  padding-block-start: 1.5rem;
+/* The last row, as on Saqr Tech's other sites: the copyright at the start,
+ * the other language at the end. */
+.foot-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  padding-block-start: 1rem;
   border-block-start: 1px solid var(--line);
+}
+
+.foot-lang {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-block-size: 2.75rem;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.foot-lang:hover {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.foot-lang .icon {
+  inline-size: 1rem;
+  block-size: 1rem;
 }
 
 @media (max-width: 48rem) {
@@ -1980,14 +2041,18 @@ main:focus {
   gap: 0.5rem;
   align-items: start;
   margin: 0;
-  color: var(--text);
+  color: var(--danger);
   font-size: 0.9375rem;
   font-weight: 600;
 }
 
 .wl-error .icon {
   margin-block-start: 0.2em;
-  color: var(--accent-text);
+}
+
+/* The features in error: the rule over the list takes the error's colour. */
+.wl-features[aria-describedby] .wl-list {
+  border-block-start: 2px solid var(--danger);
 }
 
 .wl-legend + .wl-error {
@@ -2020,8 +2085,8 @@ main:focus {
 }
 
 .wl-field input[aria-invalid="true"] {
-  border-color: var(--text);
-  box-shadow: inset 0 0 0 1px var(--text);
+  border-color: var(--danger);
+  box-shadow: inset 0 0 0 1px var(--danger);
 }
 
 .wl-field input:focus-visible {
@@ -2098,4 +2163,9 @@ main:focus {
   inline-size: 2rem;
   block-size: 2rem;
   color: var(--accent-text);
+}
+
+/* The answers that say something went wrong (check, busy, leaving, gone). */
+.wl-state-icon.is-warn {
+  color: var(--danger);
 }

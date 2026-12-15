@@ -191,10 +191,17 @@ function logo(cls = "brand-logo") {
   return `<picture><source srcset="/brand/sshield-logo.svg" media="(prefers-color-scheme: dark)"><img class="${cls}" src="/brand/sshield-logo-light.svg" alt="SShield" width="145" height="44"></picture>`;
 }
 
+// The header's lockup: the wordmark and its maker, "by Saqr Tech", as
+// Saqr Tech's other products name it. One link home, read as "SShield by Saqr
+// Tech".
+const lockup = t => `${logo()}<span class="endorse">${esc(t.footer.endorsement)}</span>`;
+
 // home: the main page's path when this page is another one, so the nav's
 // links lead back to its sections.
 function header(t, other, { home = "", otherPath = other.path } = {}) {
   const n = t.nav;
+  // In the header the brand link holds the lockup, not the bare wordmark.
+  const logo = () => lockup(t);
   return `<a class="skip" href="#main">${esc(t.skip)}</a>
 <header class="top">
   <div class="wrap bar">
@@ -475,7 +482,8 @@ function body(t) {
 </section>`;
 }
 
-function footer(t) {
+// otherPath: this page in the other language, for the last row's switch.
+function footer(t, other, otherPath = other.path) {
   const f = t.footer;
   return `<footer class="foot">
   <div class="wrap foot-grid">
@@ -515,7 +523,12 @@ function footer(t) {
       </ul>
     </nav>
   </div>
-  <div class="wrap foot-end"><p>${esc(f.copyright)}</p></div>
+  <div class="wrap foot-end">
+    <div class="foot-bar">
+      <p>${esc(f.copyright)}</p>
+      <a class="foot-lang" href="${otherPath}" hreflang="${other.lang}" lang="${other.lang}">${icon("languages")}<span>${esc(t.switchLabel)}</span></a>
+    </div>
+  </div>
 </footer>`;
 }
 
@@ -536,7 +549,7 @@ ${lists(t, lang, stats)}
 ${crawler(t, lang, stats)}
 ${body(t)}
 </main>
-${footer(t)}
+${footer(t, other)}
 </body>
 </html>
 `;
@@ -584,7 +597,7 @@ ${header(t, other, { home: t.path, otherPath: other.waitlist.path })}
 <main id="main" tabindex="-1">
 ${waitlist(t)}
 </main>
-${footer(t)}
+${footer(t, other, other.waitlist.path)}
 </body>
 </html>
 `;
@@ -616,7 +629,7 @@ ${header(t, other, { home: t.path, otherPath: statePath(other, state) })}
 <section class="section wl-state" aria-labelledby="state-title">
   <div class="wrap">
     <div class="nf">
-      ${icon(["check", "busy", "leaving", "gone"].includes(state) ? "triangle-exclamation-point" : "shield-check", "wl-state-icon")}
+      ${["check", "busy", "leaving", "gone"].includes(state) ? icon("triangle-exclamation-point", "wl-state-icon is-warn") : icon("shield-check", "wl-state-icon")}
       <h1 id="state-title">${esc(s[state].title)}</h1>
       <p>${text}</p>
       ${
@@ -628,7 +641,7 @@ ${header(t, other, { home: t.path, otherPath: statePath(other, state) })}
   </div>
 </section>
 </main>
-${footer(t)}
+${footer(t, other, statePath(other, state))}
 </body>
 </html>
 `;

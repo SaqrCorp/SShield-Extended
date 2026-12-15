@@ -362,6 +362,8 @@ export const content = {
       family: "More from Saqr Tech",
       // The publisher is the operator in server.json: the trade name until the company is registered.
       company: { label: OPERATOR.en, href: `${COMPANY}en/` },
+      // Beside the wordmark in the header, as Sadim's footer and card say it.
+      endorsement: `by ${OPERATOR.en}`,
       wasl: { label: "Wasl, our assistant", href: `${WASL}welcome` },
       nour: { label: "Nour, our search", href: `${NOUR}?hl=en` },
       sadim: { label: "Sadim, our browser", href: `${SADIM}en/` },
@@ -651,6 +653,7 @@ export const content = {
       made: "SShield أداة مفتوحة المصدر تنشرها {company}.",
       family: "المزيد من صقر تك",
       company: { label: OPERATOR.ar, href: `${COMPANY}ar/` },
+      endorsement: `من ${OPERATOR.ar}`,
       wasl: { label: "وصل، مساعدنا", href: `${WASL}welcome?lang=ar` },
       nour: { label: "نور، محرّك بحثنا", href: `${NOUR}?hl=ar` },
       sadim: { label: "سديم، متصفحنا", href: `${SADIM}ar/` },
