@@ -42,13 +42,14 @@ jobs:
         run: node tools/check-live.mjs
 
       - name: Page
-        # A redirect counts as an answer: once the page has its own domain,
-        # the workers.dev host answers 301 there (docs/LAUNCH-RUNBOOK.md).
+        # Redirects are followed: once the page has its own domain, the
+        # workers.dev host answers 301 there (docs/LAUNCH-RUNBOOK.md), and the
+        # page at the end must answer too.
         run: |
           set -euo pipefail
           site="$(jq -r .site server.json)"
           for path in "" ar/ waitlist/; do
-            if ! curl -fsS -o /dev/null --max-time 30 "$site$path"; then
+            if ! curl -fsSL -o /dev/null --max-time 30 "$site$path"; then
               echo "::error title=The page does not answer::$site$path"
               exit 1
             fi
