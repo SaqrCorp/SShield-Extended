@@ -27,6 +27,11 @@
 
 import { COMMUNITY, COMPANY, CONTACT, ICONS_SITE, LIVE_MANIFEST, NOUR, OPERATOR, SADIM, SITE, WASL } from "../lib/hosts.mjs";
 
+// The sign-up code on the link to Wasl (SaqrCorp/Wasl
+// packages/core/src/signupRef.ts): Wasl keeps the first code a device sees and
+// counts the accounts made after it. A channel label, nothing about a reader.
+const WASL_REF = "sshield";
+
 // SShield's pages on Saqr Tech Community, the forum and help centre: its help
 // articles, its forum, and its ideas, where members suggest changes and vote.
 const community = lang => ({
@@ -367,7 +372,7 @@ export const content = {
       endorsement: `by ${OPERATOR.en}`,
       // The publisher is the operator in server.json: the trade name until the company is registered.
       company: { label: OPERATOR.en, href: `${COMPANY}en/` },
-      wasl: { label: "Wasl assistant", href: `${WASL}welcome` },
+      wasl: { label: "Wasl assistant", href: `${WASL}welcome?ref=${WASL_REF}` },
       nour: { label: "Nour search", href: `${NOUR}?hl=en` },
       sadim: { label: "Sadim browser", href: `${SADIM}en/` },
       icons: { label: "Saqr Icons", href: ICONS_SITE },
@@ -659,7 +664,7 @@ export const content = {
       family: "المزيد من صقر تك",
       endorsement: `من ${OPERATOR.ar}`,
       company: { label: OPERATOR.ar, href: `${COMPANY}ar/` },
-      wasl: { label: "مساعد وصل", href: `${WASL}welcome?lang=ar` },
+      wasl: { label: "مساعد وصل", href: `${WASL}welcome?lang=ar&ref=${WASL_REF}` },
       nour: { label: "محرّك بحث نور", href: `${NOUR}?hl=ar` },
       sadim: { label: "متصفح سديم", href: `${SADIM}ar/` },
       icons: { label: "أيقونات صقر", href: `${ICONS_SITE}ar/` },

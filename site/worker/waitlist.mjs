@@ -27,6 +27,9 @@
 //     GET  pending?limit=N   the emails to send, oldest first
 //     POST sent {ids}        marks them sent
 //     GET  entries           counts per feature and state, and the rows
+//     GET  revenue           what SShield could earn, for Wasl's /admin
+//                            "Revenue and marketing" (REVENUE): nothing
+//                            is on sale and nothing is sponsored
 //
 // waitlist/features.json names each feature in both languages, its link and
 // whether it is open; whoever ships a feature sets open: true in that pull
@@ -540,8 +543,23 @@ export async function handleApi(request, env, { now = Date.now(), key = defaultK
     return json({ updated });
   }
   if (route == "GET /waitlist/api/entries") return json(await entries(env.DB, features));
+  if (route == "GET /waitlist/api/revenue") return json(REVENUE);
   return notFound();
 }
+
+/**
+ * What SShield could earn, in the shape every app answers Wasl with
+ * (SaqrCorp/Wasl packages/core/src/revenue.ts): the planned Business and
+ * Enterprise terms (COMMERCIAL.md), with no price and no switch, since
+ * nothing is on sale. SShield shows no sponsored content, has no API plans
+ * and no keys.
+ */
+export const REVENUE = Object.freeze({
+  streams: [{ id: "hosted-tiers", state: "planned", switchName: null, priced: false }],
+  sponsored: null,
+  plans: [],
+  keys: [],
+});
 
 /** The calendar date `months` before `now`, in ms. */
 export function monthsBefore(now, months) {
