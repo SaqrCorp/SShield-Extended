@@ -614,9 +614,9 @@ test("both languages show every feature, with no planning status, and a form tha
       assert.ok(s.includes(t.waitlist.states[state].title.replaceAll('"', "&quot;")), `${lang} ${state}`);
       assert.ok(s.includes(`href="${t.waitlist.path}"`));
     }
-    // The home page links it twice, from the badge terms and the footer's Business and Enterprise; the "next" section is gone.
+    // The home page links it three times, from the panel under the header, the badge terms and the footer's Business and Enterprise; the "next" section is gone.
     const home = page(lang);
-    assert.equal(home.split(`href="${t.waitlist.path}"`).length - 1, 2, lang);
+    assert.equal(home.split(`href="${t.waitlist.path}"`).length - 1, 3, lang);
     assert.ok(home.includes(`<li><a href="${t.waitlist.path}">${t.waitlist.eyebrow}</a></li>`), lang);
     assert.ok(home.includes(t.privacy.waitlist), lang);
   }

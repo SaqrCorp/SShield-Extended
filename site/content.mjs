@@ -299,7 +299,7 @@ export const content = {
       // The panel under the header on the main page (site/build.mjs notice()):
       // the paid terms by the names the waitlist's description gives them.
       panel: {
-        text: "Business and Enterprise terms are not on sale yet: hourly bundles, the crawler's feed and support by email.",
+        text: "Business and Enterprise terms: hourly bundles, the crawler's feed and support by email.",
         link: "Join the waitlist",
         close: "Close",
       },
@@ -599,7 +599,7 @@ export const content = {
       },
       crumb: "قائمة الانتظار",
       panel: {
-        text: "لم تُطرح شروط الأعمال والمؤسسات للبيع بعد: حزمٌ موقّعة كل ساعة، وموجز الزاحف، ودعمٌ بالبريد الإلكتروني.",
+        text: "شروط الأعمال والمؤسسات: حزمٌ موقّعة كل ساعة، وموجز الزاحف، ودعمٌ بالبريد الإلكتروني.",
         link: "انضم إلى قائمة الانتظار",
         close: "إغلاق",
       },

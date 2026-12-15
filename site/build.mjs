@@ -223,8 +223,8 @@ function header(t, other, { home = "", otherPath = other.path } = {}) {
 </header>`;
 }
 
-// The panel under the main page's header: the paid terms are not on sale yet,
-// and the way to the waitlist in the page's language. The waitlist's own pages
+// The panel under the main page's header: what the paid terms hold, and the
+// way to the waitlist in the page's language. The waitlist's own pages
 // do not show it. Without script it shows and its close button stays hidden;
 // motion.js shows the button, hides the panel on a click and keeps it hidden
 // for 30 days with one localStorage key on the device.
