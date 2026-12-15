@@ -541,7 +541,7 @@ test("rows from before the migration keep their email, feature, language and dat
   assert.doesNotMatch(JSON.stringify(db.sqlite.prepare("PRAGMA table_info(waitlist)").all()), /tier|company|invited_at/);
 });
 
-test("the Worker runs the waitlist's paths and the daily prune, and leaves the rest to the assets", async () => {
+test("the Worker runs the waitlist's paths and the hourly prune, and leaves the rest to the assets", async () => {
   const db = makeDb();
   const env = { DB: db, ASSETS };
   assert.match(await (await worker.fetch(new Request(`${ORIGIN}/waitlist/`), env)).text(), /<form class="wl-form"/);
