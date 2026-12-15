@@ -556,7 +556,8 @@ test("the Worker runs the waitlist's paths and the daily prune, and leaves the r
   // Once the page has a canonical address the script sees every path, to send the old host's page views there.
   if (SETTINGS.canonical.site) assert.match(wrangler, /^run_worker_first = true$/m);
   else assert.match(wrangler, /run_worker_first = \["\/waitlist\/join", "\/waitlist\/confirm", "\/waitlist\/leave", "\/waitlist\/api\/\*"\]/);
-  assert.match(wrangler, /\[triggers\]\ncrons = \["\d+ \d+ \* \* \*"\]/);
+  // Every hour, so a rate-limit key is gone within two hours of its hour even when nobody joins, as the page says.
+  assert.match(wrangler, /\[triggers\]\ncrons = \["\d+ \* \* \* \*"\]/);
   assert.doesNotMatch(wrangler, /send_email|RESEND|WAITLIST_READ_TOKEN/);
   // The pages this script answers with carry the assets' policy.
   assert.ok(read("../site/public/_headers").includes(`Content-Security-Policy: ${PAGE_CSP}\n`));

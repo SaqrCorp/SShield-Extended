@@ -20,19 +20,30 @@
 import { readFileSync } from "node:fs";
 
 import { PICTURES } from "./content.mjs";
-import { esc, icon, locale, num } from "./html.mjs";
+import { day, esc, icon, locale, num } from "./html.mjs";
 
-// The lists a browser uses at Standard: every list in sources.json but the
-// annoyances, which only Strict adds (docs/SHIELD.md section 3).
-export function standardLists() {
+// The lists a browser uses at Standard: every list but the annoyances, which
+// only Strict adds (docs/SHIELD.md section 3). Counted in the verified live
+// manifest when the build has it (site/stats.mjs), so the drawing agrees with
+// the bundle the page names; otherwise in sources.json.
+export function standardLists(stats = null) {
+  if (stats?.standard) return stats.standard;
   const { lists } = JSON.parse(readFileSync(new URL("../sources.json", import.meta.url), "utf8"));
   return lists.filter(list => list.category != "annoyances").length;
 }
 
 // The date as the browser writes it, Intl's medium date in the page's
-// language: en-US's in English, and Arabic-Indic digits in Arabic.
-export const listsDate = lang =>
-  new Intl.DateTimeFormat(lang == "ar" ? locale(lang) : lang, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(PICTURES.listsDate));
+// language: en-US's in English, and Arabic-Indic digits in Arabic. The live
+// bundle's date when the build has it, PICTURES.listsDate otherwise.
+export const listsDate = (lang, stats = null) =>
+  new Intl.DateTimeFormat(lang == "ar" ? locale(lang) : lang, { dateStyle: "medium", timeZone: "UTC" }).format(
+    new Date(stats?.issued ?? PICTURES.listsDate)
+  );
+
+// The Settings picture's label: what its last frame shows, with the same date
+// and count as the picture.
+export const prefsLabel = (t, lang, stats = null) =>
+  t.settings.label.replace("{date}", day(lang, stats?.issued ?? PICTURES.listsDate)).replace("{n}", num(lang, standardLists(stats)));
 
 const mark = (cls = "") => `<span class="mark${cls ? ` ${cls}` : ""}"><img src="/brand/sshield-icon.svg" alt="" width="16" height="16"></span>`;
 const host = text => `<bdi class="url-host" dir="ltr">${esc(text)}</bdi>`;
@@ -81,7 +92,7 @@ ${icon("triangle-exclamation-point", "warn-icon")}
 // section's rows arrive, and Check now shows "Checking" before the lists' date
 // comes back. The pill carries its own copy of the item, in the colour on the
 // accent, so the item underneath never needs to change colour.
-export function prefsPicture(t, lang) {
+export function prefsPicture(t, lang, stats = null) {
   const s = t.ui.prefs;
   const railIcons = ["settings", "search", "shield-check", "lock", "globe"];
   const rail = s.rail
@@ -90,7 +101,7 @@ export function prefsPicture(t, lang) {
   const pill = `<span class="rail-pill m a-pill">${icon(railIcons[2])}<span>${esc(s.rail[2])}</span></span>`;
   const check = on => `<span class="box${on ? " is-on" : ""}"></span>`;
   const radio = on => `<span class="radio${on ? " is-on" : ""}"></span>`;
-  return `<div class="pic pic-prefs" role="img" aria-label="${esc(t.settings.label)}">
+  return `<div class="pic pic-prefs" role="img" aria-label="${esc(prefsLabel(t, lang, stats))}">
 <div class="win">
 ${tabs(s.title)}
 ${toolbar(host("about:preferences"))}
@@ -105,7 +116,7 @@ ${toolbar(host("about:preferences"))}
 <p class="pref pref-wide">${radio(false)}<span class="pref-text"><span>${esc(s.strict)}</span><span class="pref-desc">${esc(s.strictText)}</span></span></p>
 </div>
 <div class="card m a-row3">
-<div class="pref pref-status"><span class="status"><span class="status-now m a-done"><span>${esc(s.lists.replace("{date}", listsDate(lang)))}</span><span class="pref-desc">${esc(s.inUse.replace("{n}", num(lang, standardLists())))}</span></span><span class="status-was m a-checking"><span>${esc(s.checking)}</span></span></span><span class="pref-btn m a-check">${esc(s.checkNow)}</span></div>
+<div class="pref pref-status"><span class="status"><span class="status-now m a-done"><span>${esc(s.lists.replace("{date}", listsDate(lang, stats)))}</span><span class="pref-desc">${esc(s.inUse.replace("{n}", num(lang, standardLists(stats))))}</span></span><span class="status-was m a-checking"><span>${esc(s.checking)}</span></span></span><span class="pref-btn m a-check">${esc(s.checkNow)}</span></div>
 <p class="pref">${check(true)}<span>${esc(s.dangerous)}</span></p>
 <p class="pref pref-wide"><span class="pref-text"><span>${esc(s.exceptions)}</span><span class="pref-desc">${esc(s.none)}</span></span></p>
 </div>

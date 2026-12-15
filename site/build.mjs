@@ -531,7 +531,7 @@ ${header(t, other)}
 ${hero(t, lang, stats)}
 ${figures(t, lang, stats)}
 ${scene(t, "danger", dangerPicture(t))}
-${scene(t, "settings", prefsPicture(t, lang), true)}
+${scene(t, "settings", prefsPicture(t, lang, stats), true)}
 ${lists(t, lang, stats)}
 ${crawler(t, lang, stats)}
 ${body(t)}

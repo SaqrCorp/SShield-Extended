@@ -90,7 +90,7 @@ export const content = {
     meta: {
       title: "SShield blocks ads, trackers and phishing pages in Sadim",
       description:
-        "SShield blocks ads, trackers and phishing pages in the Sadim browser. Each check runs on your device against signed lists, rebuilt about once a day. Open source, MPL-2.0.",
+        "SShield blocks ads, trackers and phishing pages in Sadim. Every check runs on your device, against signed lists rebuilt about once a day. Open source, MPL-2.0.",
       imageAlt:
         "SShield's gold shield mark and name on a dark ground, with the lines: Blocks ads and trackers in the Sadim browser, and stops phishing pages before they open. Checks run on the device. Open source, MPL-2.0. Saqr Tech.",
     },
@@ -153,7 +153,7 @@ export const content = {
       title: "Settings has its own section.",
       text: "On or off, Standard or Strict, the warning for dangerous sites, the date of the lists in use, a check for new ones, and the sites where SShield is off.",
       label:
-        "The browser's Settings with the SShield section open: blocking on, level Standard, lists from 12 December 2026 with 12 in use, Check now, and the dangerous-site warning on.",
+        "The browser's Settings with the SShield section open: blocking on, level Standard, lists from {date} with {n} in use, Check now, and the dangerous-site warning on.",
     },
     // The browser's own words for SShield, from SaqrCorp/SadimBrowser's
     // components/sadimshield/locales/*/shield.ftl and features/locales/*/features.ftl
@@ -255,12 +255,15 @@ export const content = {
       eyebrow: "Developers",
       title: "A client verifies each bundle before it blocks.",
       lead: "The checks are plain JavaScript modules with no packages. verifyEnvelope returns the manifest when a pinned key signed it, and null otherwise.",
-      checksTitle: "A client refuses any bundle that is not",
+      // What parseManifest and verifyEnvelope in lib/rules.mjs check, and
+      // nothing more: the 7-day and non-empty dangerous list checks are
+      // Sadim's release gate (docs/SHIELD.md 12.5), not the client's.
+      checksTitle: "A client accepts a bundle only when it is",
       checks: [
         "signed by a pinned Ed25519 key",
-        "issued in the last 7 days",
-        "inside its expiry",
-        "carrying a dangerous-site list that is not empty",
+        "not dated in the future",
+        "not past its expiry",
+        "good for 45 days at most",
         "a match for every list's sha256",
       ],
       link: "Read lib/rules.mjs",
@@ -285,7 +288,7 @@ export const content = {
       meta: {
         title: "SShield waitlist for Business and Enterprise",
         description:
-          "Join the waitlist for SShield's Business and Enterprise terms: hourly bundles, the crawler's feed, support by email. One email to confirm, one when it opens.",
+          "Join the waitlist for SShield's Business and Enterprise terms: hourly bundles, the crawler's feed, support by email. One email to confirm, then one as each opens.",
         imageAlt:
           "SShield's gold shield mark and name on a dark ground, with the lines: Business and Enterprise. A waitlist for the paid terms. Open source, MPL-2.0. Saqr Tech.",
       },
@@ -314,7 +317,7 @@ export const content = {
         },
       },
       promise: [
-        "We send you one email to confirm, then one when it opens.",
+        "We send you one email to confirm, then one when each feature you chose opens.",
         "Every email has a link to leave.",
         "The emails come from {email}.",
         "An email not confirmed in 7 days is deleted, and every row 12 months after its feature opens.",
@@ -324,7 +327,7 @@ export const content = {
       states: {
         thanks: {
           title: "Confirm your email.",
-          text: "We send you one email to confirm, then one when it opens. Every email has a link to leave. The emails come from {email}.",
+          text: "We send you one email to confirm, then one when each feature you chose opens. Every email has a link to leave. The emails come from {email}.",
         },
         check: {
           title: "The form could not be saved.",
@@ -387,7 +390,7 @@ export const content = {
     meta: {
       title: "SShield يحظر الإعلانات والمتتبعات وصفحات التصيّد في سديم",
       description:
-        "يحظر SShield الإعلانات والمتتبعات وصفحات التصيّد في متصفح سديم. يجري كل فحص على جهازك، مقابل قوائم تُبنى وتُوقَّع مرةً في اليوم تقريبًا. مفتوح المصدر برخصة MPL-2.0.",
+        "يحظر SShield الإعلانات والمتتبعات وصفحات التصيّد في سديم. يجري كل فحص على جهازك، مقابل قوائم تُبنى وتُوقَّع مرةً في اليوم تقريبًا. مفتوح المصدر برخصة MPL-2.0.",
       imageAlt:
         "علامة SShield، الدرع الذهبي واسمه، على خلفية داكنة، ومعها السطور: يحظر الإعلانات والمتتبعات في متصفح سديم، ويوقف صفحات التصيّد قبل أن تُفتح. يجري الفحص على الجهاز. مفتوح المصدر، برخصة MPL-2.0. صقر تك.",
     },
@@ -448,7 +451,7 @@ export const content = {
       title: "في الإعدادات قسمٌ له وحده.",
       text: "تشغيلٌ أو إيقاف، قياسيٌّ أو صارم، والتحذير من المواقع الخطرة، وتاريخ القوائم المستخدمة، والتحقق من جديدها، والمواقع التي أوقفته فيها.",
       label:
-        "إعدادات المتصفح وقسم SShield مفتوح: الحظر مفعّل، والمستوى قياسي، والقوائم بتاريخ ١٢ ديسمبر ٢٠٢٦ ومنها ١٢ مستخدمة، وزر تحقّق الآن، والتحذير من المواقع الخطرة مفعّل.",
+        "إعدادات المتصفح وقسم SShield مفتوح: الحظر مفعّل، والمستوى قياسي، والقوائم بتاريخ {date} ومنها {n} مستخدمة، وزر تحقّق الآن، والتحذير من المواقع الخطرة مفعّل.",
     },
     // كلمات المتصفح نفسها عن SShield، من ملفات shield.ftl وfeatures.ftl في
     // SaqrCorp/SadimBrowser (طلبا الدمج 39 و41 هناك)، للصورتين المرسومتين.
@@ -545,12 +548,12 @@ export const content = {
       eyebrow: "للمطوّرين",
       title: "يتحقق العميل من كل حزمة قبل أن يحظر.",
       lead: "الفحوص وحدات JavaScript بسيطة بلا حزم خارجية. تُرجع الدالة verifyEnvelope البيان إذا وقّعه مفتاحٌ مثبّت، وتُرجع null في غير ذلك.",
-      checksTitle: "يرفض العميل أي حزمة ما لم تكن",
+      checksTitle: "لا يقبل العميل حزمةً إلا إذا كانت",
       checks: [
         "موقّعة بمفتاح Ed25519 مثبّت",
-        "صادرة خلال آخر ٧ أيام",
-        "سارية لم تنتهِ صلاحيتها",
-        "تحمل قائمة مواقع خطرة غير فارغة",
+        "غير مؤرَّخة بوقتٍ لم يأتِ بعد",
+        "لم تنتهِ صلاحيتها",
+        "صالحة ٤٥ يومًا على الأكثر",
         "مطابِقة لبصمة sha256 لكل قائمة",
       ],
       link: "اقرأ lib/rules.mjs",
@@ -575,7 +578,7 @@ export const content = {
       meta: {
         title: "قائمة انتظار SShield للأعمال والمؤسسات",
         description:
-          "انضم إلى قائمة انتظار شروط الأعمال والمؤسسات في SShield: حزم موقّعة كل ساعة، وموجز الزاحف، ودعم بالبريد الإلكتروني. رسالةٌ للتأكيد، وأخرى حين تُتاح الميزة.",
+          "انضم إلى قائمة انتظار شروط الأعمال والمؤسسات في SShield: حزم موقّعة كل ساعة، وموجز الزاحف، ودعم بالبريد الإلكتروني. رسالةٌ للتأكيد، وأخرى حين تُتاح كل ميزة.",
         imageAlt:
           "علامة SShield، الدرع الذهبي واسمه، على خلفية داكنة، ومعها السطور: الأعمال والمؤسسات. قائمة انتظار للخطط المدفوعة. مفتوح المصدر، برخصة MPL-2.0. صقر تك.",
       },
@@ -603,7 +606,7 @@ export const content = {
         },
       },
       promise: [
-        "نرسل إليك رسالةً واحدة لتأكيد بريدك، ثم رسالةً حين تُتاح الميزة.",
+        "نرسل إليك رسالةً واحدة لتأكيد بريدك، ثم رسالةً حين تُتاح كل ميزة اخترتها.",
         "في كل رسالة رابطٌ للخروج من القائمة.",
         "تصل الرسائل من {email}.",
         "يُحذف البريد الذي لا يُؤكَّد خلال ٧ أيام، وتُحذف كل بياناتك بعد ١٢ شهرًا من إتاحة ميزتها.",
@@ -613,7 +616,7 @@ export const content = {
       states: {
         thanks: {
           title: "أكّد بريدك.",
-          text: "نرسل إليك رسالةً واحدة لتأكيد بريدك، ثم رسالةً حين تُتاح الميزة. في كل رسالة رابطٌ للخروج من القائمة. تصل الرسائل من {email}.",
+          text: "نرسل إليك رسالةً واحدة لتأكيد بريدك، ثم رسالةً حين تُتاح كل ميزة اخترتها. في كل رسالة رابطٌ للخروج من القائمة. تصل الرسائل من {email}.",
         },
         check: {
           title: "تعذّر حفظ النموذج.",

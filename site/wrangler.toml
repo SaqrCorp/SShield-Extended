@@ -31,11 +31,13 @@ database_name = "sshield-waitlist"
 database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"
 
-# Once a day: unconfirmed rows after 7 days, and rows 12 months after their
-# open email (prune in site/worker/waitlist.mjs). The account's free plan
-# allows five Cron Triggers; the crawler Worker uses one.
+# Every hour: the hour's rate-limit keys once their hour is over, so the page's
+# "a hash whose key is deleted within two hours" holds even when nobody joins;
+# unconfirmed rows after 7 days, and rows 12 months after their open email
+# (prune in site/worker/waitlist.mjs). Still one Cron Trigger: the account's
+# free plan allows five; the crawler Worker uses one.
 [triggers]
-crons = ["23 3 * * *"]
+crons = ["23 * * * *"]
 
 [observability]
 enabled = false
