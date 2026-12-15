@@ -21,11 +21,14 @@ https://sshield.saqrcorp.tech/ (also answered at https://secure.sshield.workers.
 | `server.json` | Where bundles are served, how often clients check, the report form's address, and the one place for Saqr Tech's public addresses, contact address and operator name (`canonical` holds addresses on Saqr Tech's own domain; it stays empty, since SShield keeps its workers.dev hosts) |
 | `crawler/` | Renders suspicious sites in a locked-down headless Chromium and scores them (`docs/DETECTION.md`) |
 | `crawler-worker/` | The crawler on a free Cloudflare Worker, with the public report form (`crawler-worker/README.md`) |
+| `edge/` | SShield for any Cloudflare Worker: security headers, a request guard, a rate limit and a dangerous-link check (`edge/README.md`) |
+| `mail/mta-sts/` | The MTA-STS policy for Saqr Tech's mail domain and the Worker that serves it |
+| `baseline.json` | What Saqr Tech's zone, mail domain and sites must have; `tools/zone-baseline.mjs` applies it and `tools/site-audit.mjs` checks it daily (`docs/SECURITY-BASELINE.md`) |
 | `site/` | The product page (`build.mjs` writes `site/dist/`) and its Worker for the waitlist (`site/worker/`, D1 migrations in `site/migrations/`) |
 | `waitlist/features.json` | The waitlist's features; setting `open: true` makes the waitlist mail its confirmed sign-ups |
 | `test/` | Node tests for all of the above; `test/vectors/` is shared with the Rust tests |
-| `.github/workflows/` | Tests, publishing, the crawler and the page deploys |
-| `docs/` | `SHIELD.md` (how the blocker, bundles and signing work), `ACCOUNTS.md` (account protection), `DETECTION.md` (the crawler), `DEPENDENCIES.md`, `ROADMAP.md`, `LAUNCH-RUNBOOK.md` (the day Saqr Tech has its own domain), `WEBSITE-RESEARCH.md` (what the page takes from other product sites), `VOICE.md` (the phrases the page never uses), `research/` (dated research: 2026-12-14, how Google, Apple and Microsoft protect accounts and what Saqr ID should take from them) |
+| `.github/workflows/` | Tests, publishing, the crawler and the page deploys, and the daily site audit |
+| `docs/` | `SHIELD.md` (how the blocker, bundles and signing work), `ACCOUNTS.md` (account protection), `SECURITY-BASELINE.md` (how Saqr Tech's own sites, mail and dashboards are secured and watched), `DETECTION.md` (the crawler), `DEPENDENCIES.md`, `ROADMAP.md`, `LAUNCH-RUNBOOK.md` (the day Saqr Tech has its own domain), `WEBSITE-RESEARCH.md` (what the page takes from other product sites), `VOICE.md` (the phrases the page never uses), `research/` (dated research: 2026-12-14, how Google, Apple and Microsoft protect accounts and what Saqr ID should take from them) |
 
 ## Set up and test
 
@@ -34,6 +37,7 @@ Node 24 and Rust 1.94.1. The root has no npm packages.
 ```sh
 node --test test/*.test.mjs        # rules, tools, accounts, site, waitlist
 node tools/brands.mjs --check      # lib/brands.mjs matches crawler/data/brands.json
+node tools/site-audit.mjs          # check Saqr Tech's live sites and mail domain
 (cd engine && cargo test --locked)
 (cd crawler && npm ci && npm test)
 (cd crawler-worker && npm test)

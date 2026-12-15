@@ -191,7 +191,8 @@ export async function join(db, entry, now) {
   );
 }
 
-const NO_STORE = { "cache-control": "no-store", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer" };
+// HSTS as site/public/_headers sends it (docs/SECURITY-BASELINE.md, "Websites").
+const NO_STORE = { "cache-control": "no-store", "strict-transport-security": "max-age=31536000; includeSubDomains", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer" };
 // The same policy as site/public/_headers, for the pages this script answers with.
 export const PAGE_CSP =
   "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; manifest-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";

@@ -14,12 +14,22 @@ Plans, not results. Each item names what it needs and how we will know it works.
    (Feodo Tracker, SSLBL) fetched from mirrors that are not on a refused host; HaGeZi's lists (GPL-3.0, the licence
    ships with them). Not OpenPhish Community, free URLhaus, ThreatFox or MalwareBazaar, or Disconnect.
 
+## Now: Saqr Tech's own sites, mail and dashboards
+
+Built (`docs/SECURITY-BASELINE.md`): the first `edge/` module (headers, request guard, rate limit binding,
+dangerous-link check), the zone baseline tool for `saqrcorp.tech` (TLS, HSTS, DNSSEC, CAA, the Free Managed Ruleset,
+one rate limiting rule, Email Routing, DMARC, null SPF, MTA-STS, TLS-RPT), the MTA-STS Worker, and the daily watcher.
+Next: apply the zone baseline once the zone is active, move DMARC from `none` to `reject` and MTA-STS to `enforce` as
+reports allow, and use `edge/` in the first production Worker. Done when the watcher's report has no high or medium
+finding for a week.
+
 ## Next: protecting sites and APIs
 
-An edge module for Cloudflare Workers and Hono (`edge/`), free-plan only:
+An edge module for Cloudflare Workers and Hono (`edge/`), free-plan only. Built so far: headers, the request guard, the
+rate limit binding and the dangerous-link check (`edge/README.md`). Still to come:
 
-- **Rate limits** with the Workers rate-limit binding (10 or 60 second windows, approximate per location), and
-  Durable Object counters where a limit must be exact (sign-in, sign-up, codes).
+- **Exact limits**: Durable Object counters where a limit must be exact (sign-in, sign-up, codes); the binding's
+  counts are approximate per location.
 - **Proof of work** for forms and APIs a script would hammer, ALTCHA-style (MIT), with Turnstile as an option.
 - **Signals** from `request.cf` (TLS version and cipher, ASN, country, bot score where the plan has it); JA3 and JA4
   need Enterprise and are not used.
@@ -27,7 +37,6 @@ An edge module for Cloudflare Workers and Hono (`edge/`), free-plan only:
   for a while.
 - **AI crawler rules**: known AI crawlers by user agent and verified address ranges, allowed, slowed or blocked per
   site.
-- **SShield's lists at the edge**: refuse links to dangerous sites in what users submit.
 
 Done when a production gateway runs it in front of its chat and sign-in routes with its tests, and its cost stays
 inside the Workers free limits.
