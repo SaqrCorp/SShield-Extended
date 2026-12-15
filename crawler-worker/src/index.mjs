@@ -34,8 +34,10 @@ import { handleReport } from "./report.mjs";
 import { runOnce } from "./run.mjs";
 
 const SECURE = { "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "cross-origin-resource-policy": "same-origin" };
-const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...SECURE } });
-const text = (body, status = 200) => new Response(body, { status, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", ...SECURE } });
+// Answers that are data, never a page: nothing in them may load or be framed.
+const DATA = { ...SECURE, "content-security-policy": "default-src 'none'; frame-ancestors 'none'" };
+const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...DATA } });
+const text = (body, status = 200) => new Response(body, { status, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", ...DATA } });
 
 export async function handle(request, env, { now = Date.now(), fetchImpl = fetch } = {}) {
   const url = new URL(request.url);
@@ -70,7 +72,7 @@ export async function handle(request, env, { now = Date.now(), fetchImpl = fetch
       return text(await readExport(env.DB, "txt", now));
     }
     if (path == "/verdicts.json" && method == "GET") {
-      return new Response(await readExport(env.DB, "json", now), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...SECURE } });
+      return new Response(await readExport(env.DB, "json", now), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...DATA } });
     }
     if (path == "/reviews.json" && method == "GET") {
       const rows = await env.DB.prepare("SELECT r.host, r.reports, r.first_at, r.last_at, e.status AS crawler_status FROM reviews r LEFT JOIN entries e ON e.host = r.host ORDER BY r.last_at DESC LIMIT ?1").bind(REPORTS.reviewsMax).all();

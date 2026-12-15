@@ -62,7 +62,8 @@ browsers and the GitHub jobs call them at the workers.dev host (`docs/LAUNCH-RUN
 - `mistake` goes to the review list (at most 500 hosts). It never unblocks anything. If the crawler holds the host, it
   is checked again sooner (priority 900); any release comes only from two clean checks from two runs.
 - Cloudflare Turnstile decides if a person sent it, and fails closed: no secret, a failed check, a wrong host or action,
-  or a timeout means no report. The `Origin` header must be the Worker's own, and the body at most 4 KB.
+  or a timeout means no report. `Sec-Fetch-Site` must be `same-origin` (the page's own form posts with `Origin: null`,
+  as the page sends no referrer); without it, the `Origin` header must be the Worker's own. The body is at most 4 KB.
 - Each address may send 5 reports a day and the form 300. The address is kept only as an HMAC-SHA256 of the day and the
   address (an IPv6 address by its /64), keyed with `TURNSTILE_SECRET_KEY`, and the row is deleted after two days.
 

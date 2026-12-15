@@ -173,11 +173,11 @@ jobs:
 
       - name: Sign the manifest
         # Only the signed manifest, the emergency file and the list files go
-        # to the server; the unsigned payloads stay here. The key file is readable by this user
-        # only and is deleted when the step ends, and again by the step below.
-        # tools/sign.mjs stops with a reason, without printing the key, when
-        # the secret is not the PEM file `sign.mjs keygen` wrote or its public
-        # half is not in PINNED_KEYS.
+        # to the server; the unsigned payloads stay here. tools/sign.mjs reads
+        # the key from this step's environment (env:KEY), so it is never
+        # written to disk, and stops with a reason, without printing the key,
+        # when the secret is not the PEM file `sign.mjs keygen` wrote or its
+        # public half is not in PINNED_KEYS.
         env:
           KEY: ${{ secrets.SADIM_SHIELD_SIGNING_KEY }}
         run: |
@@ -185,12 +185,15 @@ jobs:
             echo "::error title=No signing key::SADIM_SHIELD_SIGNING_KEY is not set in the shield environment or the repository. It must hold the private key file whose public half is in PINNED_KEYS in lib/rules.mjs, from -----BEGIN PRIVATE KEY----- to -----END PRIVATE KEY----- (docs/SHIELD.md section 11)."
             exit 1
           fi
-          key="$RUNNER_TEMP/shield-key.pem"
-          trap 'rm -f "$key"' EXIT
-          (umask 077; printf '%s\n' "$KEY" > "$key")
           mkdir -p dist
           cp -r bundle/files dist/files
-          node tools/sign.mjs sign "$key" bundle/manifest.payload.json dist/manifest.json
+          # Workers Static Assets reads this file for the headers of every
+          # answer and does not serve it: the lists are data, never a page.
+          printf '%s\n' '/*' \
+            '  X-Content-Type-Options: nosniff' \
+            "  Content-Security-Policy: default-src 'none'; frame-ancestors 'none'" \
+            '  Referrer-Policy: no-referrer' > dist/_headers
+          node tools/sign.mjs sign env:KEY bundle/manifest.payload.json dist/manifest.json
           # emergency.json always exists, so the browser's 30-minute check
           # never meets a 404. A file in force is served unchanged (already
           # signed); otherwise an empty one is signed, which withdraws nothing.
@@ -199,12 +202,8 @@ jobs:
           else
             echo '[]' > "$RUNNER_TEMP/emergency-entries.json"
             node tools/emergency.mjs "$RUNNER_TEMP/emergency-entries.json" "$RUNNER_TEMP/emergency.payload.json" --serial "$(date +%s)" --hours 240
-            node tools/sign.mjs sign "$key" "$RUNNER_TEMP/emergency.payload.json" dist/emergency.json
+            node tools/sign.mjs sign env:KEY "$RUNNER_TEMP/emergency.payload.json" dist/emergency.json
           fi
-
-      - name: Remove the key file
-        if: always()
-        run: rm -f "$RUNNER_TEMP/shield-key.pem"
 
       - name: Check as a client and its release gate will
         # The first fails unless a key in PINNED_KEYS signed the manifest; the

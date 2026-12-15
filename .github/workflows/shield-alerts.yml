@@ -56,8 +56,9 @@ jobs:
         run: |
           set -euo pipefail
           title="SShield alert: $WORKFLOW is failing on main"
-          number="$(gh issue list --state open --limit 200 --json number,title |
-            jq -r --arg t "$title" '[.[] | select(.title == $t)][0].number // empty')"
+          # Only an issue this workflow opened: anyone can open one with the same title.
+          number="$(gh issue list --state open --limit 200 --json number,title,author |
+            jq -r --arg t "$title" '[.[] | select(.title == $t and .author.login == "app/github-actions")][0].number // empty')"
           row="| $(date -u '+%Y-%m-%d %H:%M') | $CONCLUSION | $TRIGGER | ${SHA:0:7} | $RUN_URL |"
 
           if [ "$CONCLUSION" = success ]; then

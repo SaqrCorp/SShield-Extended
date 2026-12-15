@@ -191,6 +191,15 @@ test("the workflow runs as often as a client checks, on main", () => {
   assert.match(workflow, /^  workflow_dispatch:$/m);
 });
 
+test("the bundle server answers with headers that let nothing in a list load or be framed", () => {
+  const workflow = read(".github/workflows/shield-publish.yml");
+  const lines = /printf '%s\\n' '\/\*' \\\n([\s\S]*?) > dist\/_headers/.exec(workflow)?.[1];
+  assert.ok(lines, "the publish job writes dist/_headers");
+  assert.match(lines, /X-Content-Type-Options: nosniff/);
+  assert.match(lines, /Content-Security-Policy: default-src 'none'; frame-ancestors 'none'/);
+  assert.ok(workflow.indexOf("> dist/_headers") < workflow.indexOf("wrangler@4.173.1 deploy"));
+});
+
 test("an old bundle can still be the previous one", async () => {
   // A pause in publishing longer than a bundle's life must not stop the next publish.
   const { fetchImpl } = served({ now: Date.parse("2020-01-01T00:00:00Z") });

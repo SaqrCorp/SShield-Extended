@@ -115,6 +115,20 @@ function answer(request, { ok, key }, status) {
   return new Response(renderResult({ ok, key: ok ? `ok_${ok}` : key, nonce }), { status, headers: { "content-type": "text/html; charset=utf-8", "content-security-policy": csp(nonce), ...HEADERS } });
 }
 
+/**
+ * Was this post sent by a page of this Worker? Sec-Fetch-Site first: the
+ * report page sends Referrer-Policy: no-referrer, so a browser posts its form
+ * with Origin: null (Fetch standard, "append a request Origin header").
+ * Without Sec-Fetch-Site (an older browser), the Origin must be ours.
+ */
+export function sameOrigin(request, url) {
+  const site = request.headers.get("sec-fetch-site");
+  if (site) {
+    return site == "same-origin";
+  }
+  return request.headers.get("origin") == url.origin;
+}
+
 /** The fields of a report, from a form post or from JSON. */
 async function readBody(request) {
   const type = request.headers.get("content-type") ?? "";
@@ -144,9 +158,8 @@ async function readBody(request) {
  */
 export async function handleReport(request, env, { now = Date.now(), fetchImpl = fetch } = {}) {
   const url = new URL(request.url);
-  const origin = request.headers.get("origin");
-  if (!origin || origin != url.origin) {
-    // A browser sends Origin with every form post; a missing or foreign one is not this page.
+  if (!sameOrigin(request, url)) {
+    // Another site's page, or a post with neither Sec-Fetch-Site nor our Origin.
     return answer(request, { key: "origin" }, 403);
   }
   if (!env.TURNSTILE_SECRET_KEY) {

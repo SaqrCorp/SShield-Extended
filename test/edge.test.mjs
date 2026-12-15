@@ -9,7 +9,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
-import { CSP_BASE, DangerCheck, csp, dangerousLinks, guard, hsts, isSecretPath, linksIn, loadDangerLists, rateLimit, readCapped, secure, securityHeaders, withSecurityHeaders } from "../edge/index.mjs";
+import { CSP_BASE, DangerCheck, addressKey, csp, dangerousLinks, guard, hsts, isSecretPath, linksIn, loadDangerLists, rateLimit, readCapped, secure, securityHeaders, withSecurityHeaders } from "../edge/index.mjs";
 import { TEST_PUBLIC_KEY } from "../lib/rules.mjs";
 import { buildEmergency } from "../tools/emergency.mjs";
 import { DangerSet, linkHash, linkKey } from "../tools/dangerous.mjs";
@@ -128,6 +128,24 @@ test("rateLimit keys by address and scope and answers 429 past the limit", async
   assert.equal(await rateLimit(from("192.0.2.2"), binding), null);
   assert.ok(binding.keys.has("all:192.0.2.1"));
   assert.equal(await rateLimit(from("192.0.2.1"), undefined), null);
+});
+
+test("rateLimit counts an IPv6 address by its /64, so a new address in the same network does not start again", async () => {
+  const binding = fakeLimiter(2);
+  const from = ip => req("/auth/signin", { method: "POST", headers: { "cf-connecting-ip": ip } });
+  assert.equal(await rateLimit(from("2001:db8:1:2:aaaa::1"), binding), null);
+  assert.equal(await rateLimit(from("2001:DB8:1:2:bbbb:cccc:dddd:9"), binding), null);
+  assert.equal((await rateLimit(from("2001:db8:1:2::77"), binding)).status, 429);
+  assert.equal(await rateLimit(from("2001:db8:1:3::1"), binding), null, "the next /64 is another network");
+  assert.ok(binding.keys.has("all:2001:db8:1:2::/64"));
+  assert.equal(addressKey("2001:db8::1"), addressKey("2001:db8:0:0:ffff::2"));
+  assert.equal(addressKey("::ffff:192.0.2.1"), "192.0.2.1");
+  assert.equal(addressKey("::ffff:c000:201"), "192.0.2.1");
+  assert.equal(addressKey("::ffff:c000:202"), "192.0.2.2");
+  assert.equal(addressKey("2001:db8:1:2::192.0.2.1"), "2001:db8:1:2::/64");
+  assert.equal(addressKey("2001:db8:1:2::192.0.2.1"), addressKey("2001:db8:1:2::192.0.2.2"));
+  assert.equal(addressKey("192.0.2.1"), "192.0.2.1");
+  assert.equal(addressKey("unknown"), "unknown");
 });
 
 test("secure guards, limits and adds headers around a handler", async () => {

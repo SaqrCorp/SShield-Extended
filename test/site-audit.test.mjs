@@ -249,3 +249,11 @@ test("the workflow: daily, least privilege, pinned actions, and it never comment
   assert.doesNotMatch(wf, /comment/i);
   assert.doesNotMatch(wf, /CLOUDFLARE_API_TOKEN/, "the watcher only reads");
 });
+
+test("the alerts workflow edits and closes only the issues it opened, never one with a copied title", () => {
+  const wf = readFileSync(new URL("../.github/workflows/shield-alerts.yml", import.meta.url), "utf8");
+  assert.match(wf, /gh issue list --state open --limit 200 --json number,title,author \|/);
+  assert.match(wf, /select\(\.title == \$t and \.author\.login == "app\/github-actions"\)/);
+  assert.match(wf, /^permissions: \{\}$/m);
+  for (const [, ref] of wf.matchAll(/uses: (\S+)/g)) assert.match(ref, /@[0-9a-f]{40}$/, ref);
+});

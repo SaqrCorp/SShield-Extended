@@ -137,6 +137,44 @@ export function clientAddress(request) {
 }
 
 /**
+ * The key an address is counted under: IPv4 as it is, IPv6 by its /64. One
+ * IPv6 connection usually holds a whole /64, so a count per address would let
+ * it send each request from a new one. An IPv4 address written as IPv6 counts
+ * as that IPv4 address; other text is kept as it is.
+ */
+export function addressKey(address) {
+  const a = String(address ?? "").toLowerCase();
+  if (!a.includes(":")) {
+    return a;
+  }
+  let text = a;
+  const dotted = /:(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(a);
+  if (dotted) {
+    // A dotted tail is the last two groups written as IPv4.
+    const b = dotted.slice(1).map(Number);
+    if (b.some(n => n > 255)) {
+      return a;
+    }
+    const hex = (x, y) => ((x << 8) | y).toString(16);
+    text = `${a.slice(0, dotted.index)}:${hex(b[0], b[1])}:${hex(b[2], b[3])}`;
+  }
+  const halves = text.split("::");
+  const part = s => (s ? s.split(":") : []);
+  const head = part(halves[0]);
+  const tail = halves.length == 2 ? part(halves[1]) : [];
+  const groups = halves.length == 2 ? [...head, ...Array(Math.max(0, 8 - head.length - tail.length)).fill("0"), ...tail] : head;
+  if (halves.length > 2 || groups.length != 8 || !groups.every(g => /^[0-9a-f]{1,4}$/.test(g))) {
+    return a;
+  }
+  const n = groups.map(g => Number.parseInt(g, 16));
+  if (n.slice(0, 5).every(g => g == 0) && n[5] == 0xffff) {
+    // ::ffff:192.0.2.1 and ::ffff:c000:201 are that IPv4 address.
+    return [n[6] >> 8, n[6] & 0xff, n[7] >> 8, n[7] & 0xff].join(".");
+  }
+  return `${n.slice(0, 4).map(g => g.toString(16)).join(":")}::/64`;
+}
+
+/**
  * A rate limit through the Workers rate limiting binding ([[ratelimits]] in
  * wrangler.toml, a period of 10 or 60 seconds). The count is kept per
  * Cloudflare location and is approximate, so it slows a script hammering one
@@ -146,12 +184,12 @@ export function clientAddress(request) {
  *
  * @param {Request} request
  * @param {{limit(o: {key: string}): Promise<{success: boolean}>}|undefined} binding
- * @param {{key?: string, scope?: string, period?: number}} [o] key defaults to the address; scope separates routes that share a binding
+ * @param {{key?: string, scope?: string, period?: number}} [o] key defaults to the address (an IPv6 one by its /64); scope separates routes that share a binding
  */
 export async function rateLimit(request, binding, { key, scope = "all", period = 60 } = {}) {
   if (!binding || typeof binding.limit != "function") {
     return null;
   }
-  const { success } = await binding.limit({ key: `${scope}:${key ?? clientAddress(request)}` });
+  const { success } = await binding.limit({ key: `${scope}:${key ?? addressKey(clientAddress(request))}` });
   return success ? null : plain(429, "Too many requests\n", { "retry-after": String(period) });
 }
