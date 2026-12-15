@@ -17,7 +17,7 @@ import test from "node:test";
 import { brotliCompressSync, constants } from "node:zlib";
 import { CAPTURE, build, page } from "../site/build.mjs";
 import { CARD, CARDS, ICON_FILES, cardLines } from "../site/cards.mjs";
-import { SITE, content } from "../site/content.mjs";
+import { LINKS, SITE, content } from "../site/content.mjs";
 import { num } from "../site/html.mjs";
 import { ICONS } from "../site/icons.mjs";
 import { prefsLabel, standardLists } from "../site/pictures.mjs";
@@ -629,4 +629,30 @@ test("the Arabic word for the hours between checks fits the number", () => {
   // «ساعات» counts 3 to 10; another checkHours in server.json needs «ساعة» (11 and up) or «ساعتان».
   const { checkHours } = JSON.parse(readFileSync(new URL("../server.json", import.meta.url), "utf8"));
   assert.ok(checkHours >= 3 && checkHours <= 10, `site/content.mjs ar.stats.hours for ${checkHours}`);
+});
+
+test("security.txt names the footer's contact and has not expired", () => {
+  const text = read(".well-known/security.txt");
+  assert.ok(text.includes(`Contact: ${LINKS.email}\n`));
+  const expires = Date.parse(text.match(/^Expires: (.+)$/m)[1]);
+  assert.ok(expires > Date.now(), "renew Expires in site/build.mjs");
+  assert.ok(expires - Date.now() < 366 * 86400e3, "RFC 9116 asks for under a year");
+  assert.ok(text.includes(`Canonical: ${abs("/.well-known/security.txt")}\n`));
+});
+
+test("each landmark has its own name, and the footer links the privacy section", () => {
+  for (const lang of ["en", "ar"]) {
+    const t = content[lang];
+    const html = pages[lang];
+    assert.ok(html.includes(`<nav class="nav" aria-label="${t.nav.label}">`), lang);
+    assert.notEqual(t.nav.label, t.footer.project, lang);
+    assert.ok(html.includes(`id="privacy" aria-labelledby="privacy-title"`), lang);
+    assert.ok(html.includes(`<a href="${t.path}#privacy">${t.footer.privacy}</a>`), lang);
+    // Arabic body text is the 400 weight: preloaded with the 600 the headings use.
+    if (lang == "ar") assert.ok(html.includes(`<link rel="preload" href="/fonts/plex-arabic-400.woff2"`));
+  }
+  // The English half of the 404 page sits inside <html dir="rtl">: its arrow flips only by its own direction.
+  const css = read("styles.css");
+  assert.match(css, /\.icon\.flip:dir\(rtl\)/);
+  assert.doesNotMatch(css, /\[dir="rtl"\] \.icon\.flip/);
 });

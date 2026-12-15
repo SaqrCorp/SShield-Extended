@@ -95,7 +95,7 @@ export const content = {
         "SShield's gold shield mark and name on a dark ground, with the lines: Blocks ads and trackers in the Sadim browser, and stops phishing pages before they open. Checks run on the device. Open source, MPL-2.0. Saqr Tech.",
     },
     skip: "Skip to content",
-    nav: { browser: "In the browser", lists: "Lists", crawler: "Crawler", developers: "Developers", use: "Licence", get: "Get SShield" },
+    nav: { label: "Sections", browser: "In the browser", lists: "Lists", crawler: "Crawler", developers: "Developers", use: "Licence", get: "Get SShield" },
     switchLabel: "العربية",
     hero: {
       eyebrow: "Open source, MPL-2.0",
@@ -377,6 +377,7 @@ export const content = {
       security: "Report a security problem",
       trademark: "Name and badge",
       commercial: "Contracts",
+      privacy: "Privacy",
       contact: "Contact",
       copyright: "© 2026 Saqr Tech",
     },
@@ -395,7 +396,7 @@ export const content = {
         "علامة SShield، الدرع الذهبي واسمه، على خلفية داكنة، ومعها السطور: يحظر الإعلانات والمتتبعات في متصفح سديم، ويوقف صفحات التصيّد قبل أن تُفتح. يجري الفحص على الجهاز. مفتوح المصدر، برخصة MPL-2.0. صقر تك.",
     },
     skip: "انتقل إلى المحتوى",
-    nav: { browser: "في المتصفح", lists: "القوائم", crawler: "الزاحف", developers: "للمطوّرين", use: "الرخصة", get: "احصل على SShield" },
+    nav: { label: "أقسام الصفحة", browser: "في المتصفح", lists: "القوائم", crawler: "الزاحف", developers: "للمطوّرين", use: "الرخصة", get: "احصل على SShield" },
     switchLabel: "English",
     hero: {
       eyebrow: "مفتوح المصدر، برخصة MPL-2.0",
@@ -666,6 +667,7 @@ export const content = {
       security: "الإبلاغ عن مشكلة أمنية",
       trademark: "الاسم والشارة",
       commercial: "العقود",
+      privacy: "الخصوصية",
       contact: "تواصل معنا",
       copyright: "© ٢٠٢٦ صقر تك",
     },

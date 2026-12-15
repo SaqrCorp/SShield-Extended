@@ -180,7 +180,9 @@ function head(
 <meta name="theme-color" content="${INK}" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
 ${icons(t)}
-<link rel="preload" href="${t.lang == "ar" ? "/fonts/plex-arabic-600.woff2" : "/fonts/inter.woff2"}" as="font" type="font/woff2" crossorigin>
+${(t.lang == "ar" ? ["/fonts/plex-arabic-400.woff2", "/fonts/plex-arabic-600.woff2"] : ["/fonts/inter.woff2"])
+  .map(font => `<link rel="preload" href="${font}" as="font" type="font/woff2" crossorigin>`)
+  .join("\n")}
 <link rel="stylesheet" href="/styles.css">${jsonLd(graph)}
 <script src="/motion.js" defer></script>
 </head>`;
@@ -199,7 +201,7 @@ function header(t, other, { home = "", otherPath = other.path } = {}) {
 <header class="top">
   <div class="wrap bar">
     <a class="brand" href="${t.path}">${logo()}</a>
-    <nav class="nav" aria-label="SShield">
+    <nav class="nav" aria-label="${esc(n.label)}">
       <a href="${home}#browser">${esc(n.browser)}</a>
       <a href="${home}#lists">${esc(n.lists)}</a>
       <a href="${home}#crawler">${esc(n.crawler)}</a>
@@ -264,7 +266,7 @@ function hero(t, lang, stats) {
       <p class="hero-meta">${icon("shield-check")}<span>${esc(meta)}</span></p>
     </div>
   </div>
-  <div class="scene scene-pin" id="browser" aria-labelledby="browser-title">
+  <div class="scene scene-pin" id="browser" role="group" aria-labelledby="browser-title">
     <div class="wrap scene-grid">
       <div class="captions-col">
         ${eyebrow(b.title, "h2", "browser-title")}
@@ -393,7 +395,7 @@ function body(t) {
   const p = t.privacy;
   const a = t.accounts;
   const badgeHtml = `<a href="${SITE}"><img src="${absolute(u.file)}" alt="${u.alt}" width="${u.width}" height="${u.height}"></a>`;
-  return `<section class="section statement" aria-labelledby="privacy-title">
+  return `<section class="section statement" id="privacy" aria-labelledby="privacy-title">
   <div class="wrap split split-top">
     <div data-reveal>
       ${eyebrow(p.eyebrow)}
@@ -493,6 +495,7 @@ function footer(t) {
         <li><a href="${LINKS.security}">${esc(f.security)}</a></li>
         <li><a href="${LINKS.trademark}">${esc(f.trademark)}</a></li>
         <li><a href="${LINKS.commercial}">${esc(f.commercial)}</a></li>
+        <li><a href="${t.path}#privacy">${esc(f.privacy)}</a></li>
         <li><a href="${LINKS.email}">${esc(f.contact)}</a></li>
       </ul>
     </nav>
@@ -715,6 +718,20 @@ ${urls.join("\n")}
 
 export const robots = () => `User-agent: *\nAllow: /\n\nSitemap: ${absolute("/sitemap.xml")}\n`;
 
+// The security contact (RFC 9116), as on Saqr Tech's own site: the same
+// address as the footer's, and the repository's SECURITY.md as the policy.
+// Renew Expires before it passes.
+export const SECURITY_TXT_EXPIRES = "2027-12-01T00:00:00.000Z";
+export const securityTxt = () =>
+  [
+    `Contact: mailto:${EMAIL}`,
+    `Expires: ${SECURITY_TXT_EXPIRES}`,
+    "Preferred-Languages: en, ar",
+    `Canonical: ${absolute("/.well-known/security.txt")}`,
+    `Policy: ${LINKS.security}`,
+    "",
+  ].join("\n");
+
 // stats: the figures from site/stats.mjs, or null to leave them out (the
 // tests build without the network).
 export async function build(out = join(here, "dist"), { stats = null } = {}) {
@@ -741,6 +758,8 @@ export async function build(out = join(here, "dist"), { stats = null } = {}) {
   for (const lang of ["en", "ar"]) await writeFile(join(out, manifestPath(content[lang])), manifest(lang));
   await writeFile(join(out, "sitemap.xml"), sitemap());
   await writeFile(join(out, "robots.txt"), robots());
+  await mkdir(join(out, ".well-known"), { recursive: true });
+  await writeFile(join(out, ".well-known", "security.txt"), securityTxt());
   return out;
 }
 
