@@ -157,6 +157,19 @@ test("only this site's own page may send a report, and only a small form or JSON
   assert.equal((await send(db, null, { raw: JSON.stringify({ host: "evil.example", reason: "dangerous", token: "x".repeat(REPORTS.maxBodyBytes) }) })).status, 413);
 });
 
+test("the report page's own form posts with Origin: null (no-referrer) and Sec-Fetch-Site, and is taken", async () => {
+  const db = makeDb();
+  const body = { host: "evil.example", reason: "dangerous" };
+  // What a browser sends for the form on a page with Referrer-Policy: no-referrer.
+  assert.equal((await send(db, body, { headers: { origin: "null", "sec-fetch-site": "same-origin" } })).status, 200);
+  // Sec-Fetch-Site wins over a matching Origin: another site's page is refused.
+  for (const site of ["cross-site", "same-site", "none"]) {
+    assert.equal((await send(db, body, { headers: { "sec-fetch-site": site } })).status, 403, site);
+  }
+  const page = await handle(new Request(`${ORIGIN}/report`), env(db), { now: NOW });
+  assert.equal(page.headers.get("referrer-policy"), "no-referrer", "the reason the Origin is null");
+});
+
 test("old report counters are deleted by the daily clean-up", async () => {
   const { housekeeping } = await import("../src/run.mjs");
   const db = makeDb();
