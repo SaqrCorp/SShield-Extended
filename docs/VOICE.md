@@ -51,8 +51,8 @@ One word for each idea, on the page, in its pictures and in its alt text:
 | block | «يحظر», and its forms «حظر» and «محظور» | «يحجب»، «حجب»، «محجوب» |
 
 The owner first left the word for block open and the page used «يحجب»; the same day the owner chose «يحظر», and
-the page follows that. Tracking itself stays «التتبع» («الحماية من التتبع»). Sadim's own strings still say «أدوات
-التتبع»; that is for SaqrCorp/SadimBrowser to change, and the capture in the hero shows them as Sadim has them.
+the page follows that. Tracking itself stays «التتبع» («الحماية من التتبع»). Sadim's own strings use the same
+words since SaqrCorp/SadimBrowser pull request 84, and the Arabic capture in the hero is from a build with them.
 
 ## Digits (owner, 15 December 2026)
 

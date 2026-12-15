@@ -232,7 +232,8 @@ test("the hero is a capture of Sadim, described in its alt and named under it (o
     assert.ok(img.includes(`alt="${t.browser.label}"`), lang);
     assert.ok(img.includes(`width="${CAPTURE.width}" height="${CAPTURE.height}"`), lang);
     assert.equal(caption, t.browser.source, lang);
-    assert.match(caption, /\b153\.9\.0\.1b1\b/, lang);
+    // A release (153.9.0.1b1) or a test build of main (153.9.0.1a0).
+    assert.match(caption, /\b153\.9\.0\.1[ab]\d+\b/, lang);
     // The alt says what the panel shows: the count, and the ad and trackers.
     assert.ok(t.browser.label.includes(num(lang, 3)), lang);
   }
@@ -268,7 +269,7 @@ test("Arabic uses the glossary: المتتبعات for trackers and يحظر for
 
 test("Arabic pages write Arabic-Indic digits outside code, addresses and versions (owner, 15 December 2026)", () => {
   // What keeps Western digits: names that carry them, versions, and addresses.
-  const kept = /MPL-2\.0|Ed25519|SHA-256|sha256|\b\d+(\.\d+)+(b\d+)?\b|https?:\/\/\S+|[\w.-]+\.(example|dev|com|net|org)\b|\/[\w/.-]*/gi;
+  const kept = /MPL-2\.0|Ed25519|SHA-256|sha256|\b\d+(\.\d+)+([ab]\d+)?\b|https?:\/\/\S+|[\w.-]+\.(example|dev|com|net|org)\b|\/[\w/.-]*/gi;
   const paths = ["ar/index.html", "ar/waitlist/index.html", "404.html"];
   for (const kind of ["check", "busy", "thanks", "confirmed", "left", "leaving", "gone"]) {
     const path = `ar/waitlist/${kind}/index.html`;
