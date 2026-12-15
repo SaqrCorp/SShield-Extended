@@ -25,7 +25,7 @@
 //   either language. Each line says one thing SShield does or a fact a reader
 //   can check.
 
-import { COMMUNITY, COMPANY, CONTACT, ICONS_SITE, LIVE_MANIFEST, NOUR, OPERATOR, SADIM, SITE, WASL, X_PROFILE } from "../lib/hosts.mjs";
+import { COMMUNITY, COMPANY, CONTACT, ICONS_SITE, LIVE_MANIFEST, NOUR, OPERATOR, SADIM, SITE, WASL } from "../lib/hosts.mjs";
 
 // SShield's pages on Saqr Tech Community, the forum and help centre: its help
 // articles, its forum, and its ideas, where members suggest changes and vote.
@@ -57,7 +57,6 @@ export const LINKS = {
   accounts: file("docs/ACCOUNTS.md"),
   licence: file("LICENSE"),
   email: `mailto:${EMAIL}`,
-  x: X_PROFILE,
 };
 
 export const CODE = `import { verifyEnvelope, PINNED_KEYS, LIMITS } from "./lib/rules.mjs";
@@ -378,7 +377,6 @@ export const content = {
       nour: { label: "Nour, our search", href: `${NOUR}?hl=en` },
       sadim: { label: "Sadim, our browser", href: `${SADIM}en/` },
       icons: { label: "Saqr Icons", href: ICONS_SITE },
-      x: "Saqr Tech on X",
       help: {
         title: "Help",
         centre: { label: "Help centre", href: community("en").centre },
@@ -682,7 +680,6 @@ export const content = {
       nour: { label: "نور، محرّك بحثنا", href: `${NOUR}?hl=ar` },
       sadim: { label: "سديم، متصفحنا", href: `${SADIM}ar/` },
       icons: { label: "أيقونات صقر", href: `${ICONS_SITE}ar/` },
-      x: "صقر تك على X",
       help: {
         title: "المساعدة",
         centre: { label: "مركز المساعدة", href: community("ar").centre },

@@ -78,7 +78,6 @@ function organization() {
     alternateName: content.ar.footer.company.label,
     url: content.en.footer.company.href,
     email: EMAIL,
-    sameAs: [LINKS.x],
   };
 }
 
@@ -173,7 +172,6 @@ function head(
 <meta property="og:image:height" content="${CARD.height}">
 <meta property="og:image:alt" content="${esc(c.alt)}">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:site" content="@${new URL(LINKS.x).pathname.slice(1)}">
 <meta name="twitter:title" content="${esc(meta.title)}">
 <meta name="twitter:description" content="${esc(meta.description)}">
 <meta name="twitter:image" content="${absolute(c.file)}">
@@ -508,7 +506,6 @@ function footer(t) {
         <li><a href="${f.nour.href}">${esc(f.nour.label)}</a></li>
         <li><a href="${f.sadim.href}">${esc(f.sadim.label)}</a></li>
         <li><a href="${f.icons.href}">${esc(f.icons.label)}</a></li>
-        <li><a href="${LINKS.x}">${esc(f.x)}</a></li>
       </ul>
     </nav>
   </div>
