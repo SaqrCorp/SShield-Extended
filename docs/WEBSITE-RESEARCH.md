@@ -32,8 +32,10 @@ Graph and Twitter tags, heading outline, footer), and what each pattern means fo
 3. **Numbers with a source.** The figures already come from the live signed manifest (`site/stats.mjs`), verified
    with the pinned key at build time; the note under them now gives only the manifest's date. No timing from
    `docs/SHIELD.md` section 9 is shown: that section asks for a repeat on a CI build before any number is quoted.
-4. **The product as the picture.** The hero is a capture of Sadim itself (owner, 15 December 2026): Sadim
-   153.9.0.1b1 on Linux, in its light theme and in English for `/` and Arabic for `/ar/`, on a made-up article at
+4. **The product as the picture.** The hero is a capture of Sadim itself (owner, 15 December 2026) on Linux, in
+   its light theme and in English for `/` and Arabic for `/ar/`. The English one is Sadim 153.9.0.1b1. The Arabic
+   one is the test build of Sadim's main at c268320 (153.9.0.1a0, SaqrCorp/SadimBrowser pull request 84), whose
+   panel leads with SShield and uses the page's Arabic words and digits. Both are on a made-up article at
    `news.example` served on the capturing machine. The article loads one ad and two trackers from their real hosts
    (pagead2.googlesyndication.com, securepubads.g.doubleclick.net, www.google-analytics.com), since first-party ad
    paths are not on the lists; SShield's mark shows 3 and its site panel is open. The capture is stored as an 800 x

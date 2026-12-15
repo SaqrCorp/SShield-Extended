@@ -233,7 +233,8 @@ function sectionHead(s, id, { lead = s.lead } = {}) {
     </div>`;
 }
 
-// The hero's picture: a capture of Sadim 153.9.0.1b1 in the page's language,
+// The hero's picture: a capture of Sadim in the page's language (the build is
+// named under it, site/content.mjs browser.source),
 // light theme, on a made-up article at news.example served locally, with
 // SShield's button and its panel open after it blocked the page's ad and
 // trackers (docs/WEBSITE-RESEARCH.md, "The product as the picture"). Both
