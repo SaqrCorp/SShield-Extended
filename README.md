@@ -7,7 +7,7 @@ The Sadim browser is the first client.
 
 Signed lists are published about once a day at `https://sadim-shield.sqr.workers.dev/manifest.json`, today from a copy
 of these workflows in the browser's repository (`docs/SHIELD.md` section 11 moves publishing here). The product page is
-https://secure.sshield.workers.dev/.
+https://sshield.saqrcorp.tech/ (also answered at https://secure.sshield.workers.dev/).
 
 ## Where things live
 
@@ -70,7 +70,7 @@ products, and publish your changes to these files. Each list in a bundle keeps i
 using the name for your own build follows `TRADEMARK.md`. Saqr Tech's hosted lists and services are used under the
 community terms with the "Secured by SShield" badge shown, or under a contract without it (`COMMERCIAL.md`).
 
-Security problems: `SECURITY.md`. Questions: saqrcorp@gmail.com.
+Security problems: `SECURITY.md`. Questions: hello@saqrcorp.tech.
 
 ---
 
@@ -86,7 +86,7 @@ Security problems: `SECURITY.md`. Questions: saqrcorp@gmail.com.
 `https://sadim-shield.sqr.workers.dev/manifest.json` (من مستودع سديم إلى أن ينتقل النشر إلى هنا).
 وفي `accounts/` حماية الحسابات: قواعد كلمات المرور، وفحص كلمات المرور المسرّبة، وحدود المحاولات الفاشلة، ومؤشرات الاستيلاء على الحساب (`docs/ACCOUNTS.md`). حماية المواقع والواجهات البرمجية مخطط لها في `docs/ROADMAP.md`.
 
-صفحة المنتج: https://secure.sshield.workers.dev/ (تُبنى من `site/`).
+صفحة المنتج: https://sshield.saqrcorp.tech/ (تُبنى من `site/`، وتجيب أيضًا على https://secure.sshield.workers.dev/).
 
 ## الترخيص والاسم
 
@@ -97,7 +97,7 @@ Security problems: `SECURITY.md`. Questions: saqrcorp@gmail.com.
 لنسختك فيتبع `TRADEMARK.md`. تُستخدم القوائم والخدمات التي تستضيفها صقر تك وفق شروط المجتمع مع عرض شارة
 «Secured by SShield»، أو بعقد من دونها (`COMMERCIAL.md`).
 
-المشكلات الأمنية: `SECURITY.md`. الأسئلة: saqrcorp@gmail.com.
+المشكلات الأمنية: `SECURITY.md`. الأسئلة: hello@saqrcorp.tech.
 
 ما يتغيّر يوم يصير لصقر تك نطاقها الخاص (تحويل مجاني إلى الصفحة، وتبقى القوائم ونموذج البلاغ على workers.dev، ويبقى كل
 Worker على حسابه في Cloudflare): `docs/LAUNCH-RUNBOOK.md`.

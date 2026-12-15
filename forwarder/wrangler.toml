@@ -1,0 +1,25 @@
+# The forwarder for the SShield page (forwarder/index.mjs). It runs on the
+# Cloudflare account that holds Saqr Tech's domain (kimo), answers the page's
+# canonical address (server.json canonical.site) and passes every request to
+# the page Worker `secure` at TARGET (server.json site), which stays on the
+# SShield account with its D1 waitlist. test/hosts.test.mjs checks that the
+# route and TARGET match server.json.
+#
+# Deployed by hand on that account, not by this repository's workflows, which
+# hold only the SShield account's token (forwarder/README.md):
+#   npx wrangler deploy --config forwarder/wrangler.toml
+name = "sshield"
+main = "index.mjs"
+compatibility_date = "2026-12-01"
+# Only the domain: the forwarder has no use on a workers.dev host.
+workers_dev = false
+
+routes = [
+  { pattern = "sshield.saqrcorp.tech", custom_domain = true },
+]
+
+[vars]
+TARGET = "https://secure.sshield.workers.dev"
+
+[observability]
+enabled = false

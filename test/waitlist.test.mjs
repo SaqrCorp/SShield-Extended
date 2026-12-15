@@ -18,6 +18,7 @@ import { statePage, waitlistPage, WAITLIST_STATES, page } from "../site/build.mj
 import { content } from "../site/content.mjs";
 import { SETTINGS, SITE } from "../lib/hosts.mjs";
 import worker from "../site/worker/index.mjs";
+import { CLIENT_IP_HEADER, visitorAddress } from "../site/worker/visitor.mjs";
 import {
   APP,
   FEATURES,
@@ -26,6 +27,7 @@ import {
   PAGE_CSP,
   SIGNATURE_HEADER,
   WASL_KEY_URL,
+  WASL_KEY_URLS,
   base64url,
   cleanEmail,
   handleApi,
@@ -43,8 +45,11 @@ const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const MIGRATIONS = ["0001_waitlist.sql", "0002_waitlist_automatic.sql"].map(f => read(`../site/migrations/${f}`));
 const NOW = Date.parse("2026-12-13T12:00:00Z");
 const DAY = 86_400_000;
-// The page's public origin (server.json through lib/hosts.mjs), where its pages answer without a redirect.
+// The page's public origin (server.json through lib/hosts.mjs): its canonical
+// address, answered by the forwarder, which passes the browser's Origin on.
 const ORIGIN = new URL(SITE).origin;
+// The page Worker's own host, which the forwarder fetches and old links name.
+const WORKER_ORIGIN = new URL(SETTINGS.site).origin;
 
 // A D1-shaped database over node:sqlite: run, first, all and batch.
 function makeDb({ migrations = MIGRATIONS } = {}) {
@@ -553,9 +558,10 @@ test("the Worker runs the waitlist's paths and the hourly prune, and leaves the 
   assert.equal(waits.length, 1);
   await waits[0];
   const wrangler = read("../site/wrangler.toml");
-  // Once the page has a canonical address the script sees every path, to send the old host's page views there.
-  if (SETTINGS.canonical.site) assert.match(wrangler, /^run_worker_first = true$/m);
-  else assert.match(wrangler, /run_worker_first = \["\/waitlist\/join", "\/waitlist\/confirm", "\/waitlist\/leave", "\/waitlist\/api\/\*"\]/);
+  // The script runs only for the waitlist's paths: it never redirects, because the
+  // forwarder on the canonical address fetches this Worker's workers.dev host.
+  assert.match(wrangler, /run_worker_first = \["\/waitlist\/join", "\/waitlist\/confirm", "\/waitlist\/leave", "\/waitlist\/api\/\*"\]/);
+  assert.equal((await worker.fetch(new Request(`${new URL(SETTINGS.site).origin}/ar/`), env)).status, 200);
   // Every hour, so a rate-limit key is gone within two hours of its hour even when nobody joins, as the page says.
   assert.match(wrangler, /\[triggers\]\ncrons = \["\d+ \* \* \* \*"\]/);
   assert.doesNotMatch(wrangler, /send_email|RESEND|WAITLIST_READ_TOKEN/);
@@ -605,4 +611,63 @@ test("both languages show every feature, with no planning status, and a form tha
   }
   assert.equal(content.en.waitlist.path, "/waitlist/");
   assert.equal(content.ar.waitlist.path, "/ar/waitlist/");
+});
+
+test("a join through the forwarder or on the workers.dev host is accepted and stays on the host it came from", async () => {
+  for (const [at, origin] of [
+    [ORIGIN, ORIGIN],
+    [WORKER_ORIGIN, WORKER_ORIGIN],
+    // The forwarder fetches the workers.dev host and passes the browser's Origin on.
+    [WORKER_ORIGIN, ORIGIN],
+  ]) {
+    const db = makeDb();
+    const body = new URLSearchParams({ lang: "ar", email: "a@example.com", feature: "dpa" });
+    const headers = { "content-type": "application/x-www-form-urlencoded", "cf-connecting-ip": "203.0.113.9", origin };
+    const res = await handleJoin(new Request(`${at}/waitlist/join`, { method: "POST", headers, body }), { DB: db }, { now: NOW });
+    assert.equal(res.status, 303, `${at} from ${origin}`);
+    assert.equal(res.headers.get("location"), `${origin}/ar/waitlist/thanks/`);
+    assert.equal(db.rows().length, 1);
+  }
+});
+
+test("x-saqr-client-ip counts only on a subrequest from a Worker on Saqr Tech's zone", async () => {
+  const zone = SETTINGS.zone;
+  const ask = headers => visitorAddress(new Request(`${WORKER_ORIGIN}/waitlist/join`, { headers }));
+  const workers = "2a06:98c0:3600::103";
+  assert.match(zone, /^[a-z0-9-]+(\.[a-z0-9-]+)+$/);
+  assert.equal(ask({ "cf-connecting-ip": "203.0.113.7" }), "203.0.113.7");
+  assert.equal(ask({ "cf-connecting-ip": workers, "cf-worker": zone, [CLIENT_IP_HEADER]: "198.51.100.4" }), "198.51.100.4");
+  // Sent by a visitor, or by a Worker on another zone: not trusted.
+  assert.equal(ask({ "cf-connecting-ip": "203.0.113.7", [CLIENT_IP_HEADER]: "198.51.100.4" }), "203.0.113.7");
+  assert.equal(ask({ "cf-connecting-ip": workers, "cf-worker": "other.example", [CLIENT_IP_HEADER]: "198.51.100.4" }), workers);
+  assert.equal(ask({ "cf-connecting-ip": workers, "cf-worker": `x.${zone}`, [CLIENT_IP_HEADER]: "198.51.100.4" }), workers);
+  // Forwarded without the header: the address Cloudflare gave.
+  assert.equal(ask({ "cf-connecting-ip": workers, "cf-worker": zone }), workers);
+
+  // Through the forwarder, two visitors are two networks; without the zone they would share one.
+  const db = makeDb();
+  const join = async (ip, i) => {
+    const body = new URLSearchParams({ lang: "en", email: `v${i}@example.com`, feature: "dpa" });
+    const headers = { "content-type": "application/x-www-form-urlencoded", origin: ORIGIN, "cf-connecting-ip": workers, "cf-worker": zone, [CLIENT_IP_HEADER]: ip };
+    return where(await handleJoin(new Request(`${WORKER_ORIGIN}/waitlist/join`, { method: "POST", headers, body }), { DB: db }, { now: NOW }));
+  };
+  for (let i = 0; i < LIMITS.perAddressPerHour; i++) assert.equal(await join("203.0.113.50", i), "/waitlist/thanks/");
+  assert.equal(await join("203.0.113.50", 99), "/waitlist/busy/");
+  assert.equal(await join("198.51.100.60", 100), "/waitlist/thanks/");
+});
+
+test("Wasl's key is read at its address on the domain, and at its workers.dev address when that cannot be read", async () => {
+  assert.equal(WASL_KEY_URL, new URL(".well-known/saqr-waitlist-key", SETTINGS.wasl).href);
+  assert.deepEqual(WASL_KEY_URLS, [WASL_KEY_URL, new URL(".well-known/saqr-waitlist-key", SETTINGS.previous.wasl).href]);
+  const pair = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
+  const published = base64url(new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey)));
+  const asked = [];
+  const key = waslKeySource({
+    fetch: async url => {
+      asked.push(url);
+      return url == WASL_KEY_URLS[0] ? new Response("", { status: 522 }) : new Response(published);
+    },
+  });
+  assert.ok(await key(NOW));
+  assert.deepEqual(asked, WASL_KEY_URLS);
 });

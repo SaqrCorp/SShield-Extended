@@ -24,6 +24,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { CARD, ICON_FILES, INK, card } from "./cards.mjs";
+import { SECURITY_CONTACT } from "../lib/hosts.mjs";
 import { CODE, EMAIL, LINKS, LIVE_MANIFEST, SITE, content } from "./content.mjs";
 import { back, day, esc, icon, locale, more, num } from "./html.mjs";
 import { dangerPicture, prefsPicture } from "./pictures.mjs";
@@ -733,13 +734,13 @@ ${urls.join("\n")}
 
 export const robots = () => `User-agent: *\nAllow: /\n\nSitemap: ${absolute("/sitemap.xml")}\n`;
 
-// The security contact (RFC 9116), as on Saqr Tech's own site: the same
-// address as the footer's, and the repository's SECURITY.md as the policy.
-// Renew Expires before it passes.
+// The security contact (RFC 9116): server.json's security address, the
+// same one SECURITY.md names, with SECURITY.md as the policy. Renew Expires
+// before it passes.
 export const SECURITY_TXT_EXPIRES = "2027-12-01T00:00:00.000Z";
 export const securityTxt = () =>
   [
-    `Contact: mailto:${EMAIL}`,
+    `Contact: mailto:${SECURITY_CONTACT}`,
     `Expires: ${SECURITY_TXT_EXPIRES}`,
     "Preferred-Languages: en, ar",
     `Canonical: ${absolute("/.well-known/security.txt")}`,

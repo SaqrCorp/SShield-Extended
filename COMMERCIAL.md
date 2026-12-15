@@ -51,7 +51,7 @@ carries (see above).
 
 ## Waitlist
 
-https://secure.sshield.workers.dev/waitlist/ (and `/ar/waitlist/`) collects a work email and the features above that a
+https://sshield.saqrcorp.tech/waitlist/ (and `/ar/waitlist/`) collects a work email and the features above that a
 visitor wants. It sells nothing, takes no payment and shows no price. Two emails are sent, from saqrcorp@gmail.com:
 one to confirm the address, then one when a chosen feature opens. Every email has a link to leave, which deletes the
 address at once. An address not confirmed within 7 days is deleted, and every row 12 months after its feature opens.
@@ -66,4 +66,4 @@ reports within 72 hours. Saqr Tech obtains these before any paid service process
 
 ## Contact
 
-saqrcorp@gmail.com
+hello@saqrcorp.tech
