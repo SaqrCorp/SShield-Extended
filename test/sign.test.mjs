@@ -7,7 +7,7 @@ import { generateKeyPairSync } from "node:crypto";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { PINNED_KEYS } from "../lib/rules.mjs";
-import { assertPinned, rawPublicKey, readPrivateKey } from "../tools/sign.mjs";
+import { assertPinned, keyText, rawPublicKey, readPrivateKey } from "../tools/sign.mjs";
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
@@ -44,6 +44,12 @@ test("a key that is not one says what it is, names the secret and never repeats 
   }
 });
 
+test("the key comes from an environment variable with env:NAME, or else from a file", () => {
+  assert.equal(rawPublicKey(readPrivateKey(keyText("env:SHIELD_TEST_KEY", { SHIELD_TEST_KEY: PEM }))), HALF);
+  assert.throws(() => readPrivateKey(keyText("env:SHIELD_TEST_KEY", {})), /is empty/, "an unset variable is an empty key");
+  assert.throws(() => keyText("env:no-such/file"), { code: "ENOENT" }, "a name that is not a variable name is a file");
+});
+
 test("only a key whose public half is pinned signs", () => {
   assert.throws(() => assertPinned(privateKey), e => e.message.includes(HALF) && /not in PINNED_KEYS/.test(e.message));
   assert.doesNotThrow(() => assertPinned(privateKey, [HALF]));
@@ -51,6 +57,8 @@ test("only a key whose public half is pinned signs", () => {
 
 test("the publish workflow signs through tools/sign.mjs and deploys only where clients read the bundle", () => {
   const text = read(".github/workflows/shield-publish.yml");
-  assert.match(text, /node tools\/sign\.mjs sign "\$key" bundle\/manifest\.payload\.json dist\/manifest\.json/);
+  assert.match(text, /node tools\/sign\.mjs sign env:KEY bundle\/manifest\.payload\.json dist\/manifest\.json/);
+  // The key is read from the step's environment, never written to a file.
+  assert.doesNotMatch(text, /\$KEY"? *>|tee .*\$KEY|shield-key\.pem/);
   assert.ok(text.indexOf("node tools/cloudflare.mjs check bundle") < text.indexOf("wrangler@4.173.1 deploy"));
 });
