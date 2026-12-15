@@ -187,6 +187,12 @@ jobs:
           fi
           mkdir -p dist
           cp -r bundle/files dist/files
+          # Workers Static Assets reads this file for the headers of every
+          # answer and does not serve it: the lists are data, never a page.
+          printf '%s\n' '/*' \
+            '  X-Content-Type-Options: nosniff' \
+            "  Content-Security-Policy: default-src 'none'; frame-ancestors 'none'" \
+            '  Referrer-Policy: no-referrer' > dist/_headers
           node tools/sign.mjs sign env:KEY bundle/manifest.payload.json dist/manifest.json
           # emergency.json always exists, so the browser's 30-minute check
           # never meets a 404. A file in force is served unchanged (already
