@@ -32,8 +32,15 @@ Graph and Twitter tags, heading outline, footer), and what each pattern means fo
 3. **Numbers with a source.** The figures already come from the live signed manifest (`site/stats.mjs`), verified
    with the pinned key at build time; the note under them now gives only the manifest's date. No timing from
    `docs/SHIELD.md` section 9 is shown: that section asks for a repeat on a CI build before any number is quoted.
-4. **The product as the picture.** The pages keep their drawn pictures of the browser (`site/pictures.mjs`), made from
-   the browser's own words and shapes; they stay current with the copy and load nothing from another origin.
+4. **The product as the picture.** The hero is a capture of Sadim itself (owner, 15 December 2026): Sadim
+   153.9.0.1b1 on Linux, in its light theme and in English for `/` and Arabic for `/ar/`, on a made-up article at
+   `news.example` served on the capturing machine. The article loads one ad and two trackers from their real hosts
+   (pagead2.googlesyndication.com, securepubads.g.doubleclick.net, www.google-analytics.com), since first-party ad
+   paths are not on the lists; SShield's mark shows 3 and its site panel is open. The capture is stored as an 800 x
+   454 WebP under `site/public/shots/` with its build and date under it, and its alt says what it shows. A new
+   Sadim release that changes the panel needs a new capture. The other two pictures, the warning and Settings, stay
+   drawn (`site/pictures.mjs`) from the browser's own words and shapes. The home page keeps its link to the
+   waitlist (owner, 15 December 2026).
 5. **Grouped footer that links the family.** Columns for SShield and for Saqr Tech: the company site, Wasl, Nour,
    Sadim and Saqr Icons, all read from `server.json` through `lib/hosts.mjs`. Saqr Tech has no social accounts, so
    the footer links none (owner, 2026-12-15).
@@ -50,7 +57,7 @@ Graph and Twitter tags, heading outline, footer), and what each pattern means fo
 - **A platform-detecting download button.** The page runs one script for motion and the download lives on Sadim's
   page, which already lists each platform.
 - **Proof by user counts or logos.** There is no measured count of people and no customer to name.
-- **A screenshot from a capture.** A real capture would go stale with every browser release and needs a light and a
-  dark copy per language; the drawn pictures already show the shipped interface in both schemes.
+- **Captures everywhere.** A capture goes stale with every browser release and needs a copy per language, so only
+  the hero is one (owner, 15 December 2026). It is light in both schemes; the drawn pictures follow the scheme.
 - **Large footer menus.** Eight to twelve columns suit companies with dozens of products; two columns cover SShield
   and its family.

@@ -40,3 +40,29 @@ adjectives in a row.
 | "Community lists, compiled into one bundle." | "EasyList, uBlock Origin and Phishing.Database lists in one signed bundle." |
 | "SShield: blocks ads, trackers and dangerous sites" | "SShield blocks ads, trackers and phishing pages in Sadim" |
 | "Whether you're a developer or a browser user..." | "verifyEnvelope returns the manifest when a pinned key signed it, and null otherwise." |
+
+## Arabic glossary (owner, 15 December 2026)
+
+One word for each idea, on the page, in its pictures and in its alt text:
+
+| Idea | Arabic | Not |
+| --- | --- | --- |
+| trackers | «المتتبعات» (متتبعات، متتبعًا), without a shadda | «أدوات التتبع»، «المتتبّعات» |
+| block | «يحظر», and its forms «حظر» and «محظور» | «يحجب»، «حجب»، «محجوب» |
+
+The owner first left the word for block open and the page used «يحجب»; the same day the owner chose «يحظر», and
+the page follows that. Tracking itself stays «التتبع» («الحماية من التتبع»). Sadim's own strings still say «أدوات
+التتبع»; that is for SaqrCorp/SadimBrowser to change, and the capture in the hero shows them as Sadim has them.
+
+## Digits (owner, 15 December 2026)
+
+Arabic pages write Arabic-Indic digits (٠١٢٣٤٥٦٧٨٩) in their words: counts, dates, years, steps and figures.
+`site/html.mjs` formats them with `num` and `day`. Western digits stay where they are part of a name or a code:
+code samples, addresses and hosts, version numbers (153.9.0.1b1), licence and algorithm names (MPL-2.0, Ed25519,
+SHA-256) and phone numbers. English pages write Western digits.
+
+## Also settled (owner, 15 December 2026)
+
+- Focus rings are 2 px, on every control; only `main`, which takes focus as the skip link's target, has none.
+- Wasl's "Welcome to Wasl", "How can we help?" and "Still need help?" stay as they are. They are Wasl's words, not
+  this page's, and the rules above do not change them.

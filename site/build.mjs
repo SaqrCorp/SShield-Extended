@@ -25,8 +25,8 @@ import { fileURLToPath } from "node:url";
 
 import { CARD, ICON_FILES, INK, card } from "./cards.mjs";
 import { CODE, EMAIL, LINKS, LIVE_MANIFEST, SITE, content } from "./content.mjs";
-import { esc, icon, more } from "./html.mjs";
-import { dangerPicture, prefsPicture, stagePicture } from "./pictures.mjs";
+import { day, esc, icon, locale, more, num } from "./html.mjs";
+import { dangerPicture, prefsPicture } from "./pictures.mjs";
 import { fetchStats, sourceLists } from "./stats.mjs";
 import { waitlistForm } from "./waitlist-form.mjs";
 import { FEATURES, TOKEN_SLOT } from "./worker/waitlist.mjs";
@@ -37,13 +37,9 @@ const BRANDS = JSON.parse(readFileSync(join(here, "..", "crawler", "data", "bran
 
 const absolute = path => new URL(path, SITE).href;
 
-// Numbers and dates in the page's language, with Latin digits in both, as
-// the rest of the page writes them.
-const locale = lang => (lang == "ar" ? "ar-EG-u-nu-latn" : "en-GB");
-const num = (lang, n) => new Intl.NumberFormat(locale(lang)).format(n);
-const day = (lang, iso) =>
-  new Intl.DateTimeFormat(locale(lang), { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => values[key]);
+// A step's number, two digits wide, in the page's digits: 01 or ٠١.
+const stepNumber = (lang, n) => new Intl.NumberFormat(locale(lang), { minimumIntegerDigits: 2 }).format(n);
 
 // Open Graph's locale for each language, and the other as its alternate.
 const OG_LOCALE = { en: "en_US", ar: "ar_AR" };
@@ -227,9 +223,24 @@ function sectionHead(s, id, { lead = s.lead } = {}) {
     </div>`;
 }
 
+// The hero's picture: a capture of Sadim 153.9.0.1b1 in the page's language,
+// light theme, on a made-up article at news.example served locally, with
+// SShield's button and its panel open after it blocked the page's ad and
+// trackers (docs/WEBSITE-RESEARCH.md, "The product as the picture"). Both
+// files are WebP; a new capture keeps these sizes or changes them here.
+export const CAPTURE = { width: 800, height: 454, file: lang => `/shots/sadim-sshield-${lang}.webp` };
+
+function capture(t) {
+  const b = t.browser;
+  return `<figure class="capture">
+          <img src="${CAPTURE.file(t.lang)}" alt="${esc(b.label)}" width="${CAPTURE.width}" height="${CAPTURE.height}" fetchpriority="high">
+          <figcaption>${esc(b.source)}</figcaption>
+        </figure>`;
+}
+
 // The hero: the name, one line on what it does, the way to get it and the
-// source, then SShield in a browser. The picture is the first scene: it holds
-// on screen while its three captions pass (styles.css, "Scenes").
+// source, then SShield in Sadim. The capture is the first scene: it holds on
+// screen while its three captions pass (styles.css, "Scenes").
 function hero(t, lang, stats) {
   const h = t.hero;
   const b = t.browser;
@@ -262,9 +273,7 @@ function hero(t, lang, stats) {
         </ol>
       </div>
       <div class="shot m a-lift">
-        <div class="pic-frame">
-          ${stagePicture(t)}
-        </div>
+        ${capture(t)}
       </div>
     </div>
   </div>
@@ -367,7 +376,7 @@ function crawler(t, lang, stats) {
       ${k.steps
         .map(
           (s, i) => `<li class="crawl-step" data-reveal>
-        <span class="step-n">${String(i + 1).padStart(2, "0")}</span>
+        <span class="step-n">${stepNumber(t.lang, i + 1)}</span>
         <h3>${esc(s.title)}</h3>
         <p>${esc(fill(s.text, { brands: num(lang, BRANDS) }))}</p>
       </li>`
@@ -419,7 +428,7 @@ function body(t) {
       ${t.how.steps
         .map(
           (s, i) => `<li class="step" data-reveal>
-        <span class="step-n">${String(i + 1).padStart(2, "0")}</span>
+        <span class="step-n">${stepNumber(t.lang, i + 1)}</span>
         <h3>${esc(s.title)}</h3>
         <p>${esc(s.text)}</p>
       </li>`
