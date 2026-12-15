@@ -5,7 +5,9 @@
       "always_use_https": "on",
       "automatic_https_rewrites": "on",
       "min_tls_version": "1.2",
-      "tls_1_3": "on"
+      "tls_1_3": "on",
+      "security_level": "medium",
+      "browser_check": "on"
     },
     "hsts": { "enabled": true, "max_age": 31536000, "include_subdomains": true, "preload": false, "nosniff": true },
     "dnssec": true,
@@ -25,6 +27,7 @@
         "/api/auth/passkey",
         "/api/auth/start",
         "/api/admin/reauth",
+        "/api/feedback/contact",
         "/waitlist/join",
         "/auth/signin"
       ],
@@ -32,7 +35,27 @@
       "period": 10,
       "timeout": 10
     },
-    "botFightMode": false
+    "blockPaths": {
+      "description": "sshield-baseline: scanner paths",
+      "comment": "Blocked on every host of the zone, compared in lower case, except under /.well-known/. No product serves any of them.",
+      "contains": [
+        "/.env",
+        "/.git",
+        "/.dev.vars",
+        "/.ds_store",
+        "/.aws/",
+        "/.ssh/",
+        "/wrangler.toml",
+        "/wp-admin",
+        "/wp-login.php",
+        "/wp-content/",
+        "/wp-includes/",
+        "/xmlrpc.php",
+        "/phpmyadmin",
+        "/cgi-bin/"
+      ]
+    },
+    "botFightMode": true
   },
   "email": {
     "comment": "Every routed address forwards to server.json's contact, once Cloudflare shows it verified.",
@@ -44,12 +67,13 @@
     "mtaSts": true
   },
   "access": {
-    "comment": "Only with --with-access, and only once the account has a Zero Trust organisation (Cloudflare asks for a payment method even on the free plan). Apps cover paths on the zone's hosts; the workers.dev hosts stay outside Access (docs/SECURITY-BASELINE.md, Dashboards). Allowed in: server.json's contact, plus any address in emails.",
+    "comment": "Only with --with-access, and only once the account has a Zero Trust organisation. Apps cover paths on the zone's hosts; the workers.dev hosts stay outside Access (docs/SECURITY-BASELINE.md, Dashboards). Allowed in: the people the app named in policyFrom allows (the CMS, set by the owner in the dashboard, so no address is written here), else server.json's contact plus any address in emails. Sign-in is the one-time PIN only.",
+    "policyFrom": "Saqr Tech CMS",
     "emails": [],
     "sessionDuration": "24h",
     "apps": [
       { "name": "Wasl admin", "domains": ["wasl.saqrcorp.tech/admin", "wasl.saqrcorp.tech/api/admin"] },
-      { "name": "Community moderation", "domains": ["community.saqrcorp.tech/mod"] }
+      { "name": "Community moderation", "domains": ["community.saqrcorp.tech/en/mod", "community.saqrcorp.tech/ar/mod"] }
     ]
   },
   "audit": {
