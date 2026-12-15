@@ -363,6 +363,8 @@ export const content = {
     footer: {
       made: "SShield is open source software by {company}.",
       family: "More from Saqr Tech",
+      // Beside the wordmark in the header, as Sadim's footer and card say it.
+      endorsement: `by ${OPERATOR.en}`,
       // The publisher is the operator in server.json: the trade name until the company is registered.
       company: { label: OPERATOR.en, href: `${COMPANY}en/` },
       wasl: { label: "Wasl assistant", href: `${WASL}welcome` },
@@ -654,6 +656,7 @@ export const content = {
     footer: {
       made: "SShield برنامج مفتوح المصدر من {company}.",
       family: "المزيد من صقر تك",
+      endorsement: `من ${OPERATOR.ar}`,
       company: { label: OPERATOR.ar, href: `${COMPANY}ar/` },
       wasl: { label: "مساعد وصل", href: `${WASL}welcome?lang=ar` },
       nour: { label: "محرّك بحث نور", href: `${NOUR}?hl=ar` },
