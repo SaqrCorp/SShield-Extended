@@ -610,9 +610,9 @@ mod tests {
                  ||r.example^$doc,urlskip=?second\n\
                  ||r.example^$doc,urlskip=?second\n\
                  ||m.example^$doc,urlskip=?first\n\
-                 ||m.example^$doc,match-case,urlskip=?second\n\
+                 ||m.example^$doc,1p,urlskip=?second\n\
                  ||b.example^$doc,urlskip=?first\n\
-                 ||b.example^$doc,match-case,urlskip=?second -blocked"]
+                 ||b.example^$doc,1p,urlskip=?second -blocked"]
             .into_iter(),
         );
         assert_eq!(skips.len(), 6);
