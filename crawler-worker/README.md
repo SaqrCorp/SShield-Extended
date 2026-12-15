@@ -103,6 +103,9 @@ npx wrangler@4.173.1 deploy
 for D1 and fake the browser binding, so they touch no network; the joined script is also run against a real headless
 Chromium when `crawler` has its package installed.
 
+Rolling back a deploy, restoring the database with D1 Time Travel, and what tells the owner that a run failed are in
+`docs/OPERATIONS.md`.
+
 ## Files
 
 | Path | What |

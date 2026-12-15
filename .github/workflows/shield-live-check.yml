@@ -1,0 +1,79 @@
+name: SShield live check
+
+# Reads what people get, as a client would, and fails when it is wrong: the
+# signed bundle at server.json's server (node tools/check-live.mjs: signed by
+# a pinned key, issued in the last 7 days, with a dangerous list that matches
+# its hash, the same check as Sadim's release gate), the page at server.json's
+# site, and the crawler Worker's /status. The bundle is still published from
+# SaqrCorp/SadimBrowser (docs/SHIELD.md section 11), so this is the one check
+# in this repository that sees when that publishing stops. A failure opens an
+# issue (shield-alerts.yml; docs/OPERATIONS.md).
+#
+# No secret, no write, no package. Four times a day and off the hour: GitHub
+# delays scheduled runs when it is busy, and drops some.
+on:
+  schedule:
+    - cron: "29 2,8,14,20 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: shield-live-check
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Bundle, page and crawler
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Bundle
+        run: node tools/check-live.mjs
+
+      - name: Page
+        # A redirect counts as an answer: once the page has its own domain,
+        # the workers.dev host answers 301 there (docs/LAUNCH-RUNBOOK.md).
+        run: |
+          set -euo pipefail
+          site="$(jq -r .site server.json)"
+          for path in "" ar/ waitlist/; do
+            if ! curl -fsS -o /dev/null --max-time 30 "$site$path"; then
+              echo "::error title=The page does not answer::$site$path"
+              exit 1
+            fi
+          done
+          echo "The page answers at $site."
+
+      - name: Crawler
+        # Only once the crawler is turned on. The same rule as the feed job:
+        # a last run more than 7 hours ago, or a failed one, fails this check.
+        if: vars.SHIELD_CRAWLER_ENABLED == 'true'
+        run: |
+          set -euo pipefail
+          origin="$(jq -r '.reportURL | capture("^(?<o>https://[^/]+)/").o' server.json)"
+          if ! curl -fsS --max-time 30 "$origin/status" > "$RUNNER_TEMP/status.json"; then
+            echo "::error title=The crawler does not answer::$origin/status"
+            exit 1
+          fi
+          STATUS_FILE="$RUNNER_TEMP/status.json" node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            import { healthProblem } from "./crawler-worker/tools/feed.mjs";
+            const status = JSON.parse(readFileSync(process.env.STATUS_FILE, "utf8"));
+            const problem = healthProblem(status, Date.now());
+            if (problem) {
+              console.log(`::error title=The crawler is unwell::${problem}`);
+              process.exit(1);
+            }
+            console.log(`The crawler last ran at ${status.lastRun.at}: ${status.lastRun.outcome}.`);
+          '
