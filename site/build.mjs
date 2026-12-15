@@ -75,8 +75,6 @@ function organization() {
     alternateName: content.ar.footer.company.label,
     url: content.en.footer.company.href,
     email: EMAIL,
-    // SShield's mark, the one picture this site has of its publisher.
-    logo: absolute("/icons/icon-512.png"),
   };
 }
 
