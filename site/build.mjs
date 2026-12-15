@@ -25,7 +25,7 @@ import { fileURLToPath } from "node:url";
 
 import { CARD, ICON_FILES, INK, card } from "./cards.mjs";
 import { CODE, EMAIL, LINKS, LIVE_MANIFEST, SITE, content } from "./content.mjs";
-import { day, esc, icon, locale, more, num } from "./html.mjs";
+import { back, day, esc, icon, locale, more, num } from "./html.mjs";
 import { dangerPicture, prefsPicture } from "./pictures.mjs";
 import { fetchStats, sourceLists } from "./stats.mjs";
 import { waitlistForm } from "./waitlist-form.mjs";
@@ -261,6 +261,7 @@ function hero(t, lang, stats) {
         <a class="btn btn-gold" href="${h.primaryHref}"><span>${esc(h.primary)}</span>${icon("arrow-up-right", "flip")}</a>
         <a class="btn btn-line" href="${LINKS.repo}">${icon("code-xml")}<span>${esc(h.secondary)}</span></a>
       </div>
+      <p class="hero-for">${esc(h.platforms)}</p>
       <p class="hero-meta">${icon("shield-check")}<span>${esc(meta)}</span></p>
     </div>
   </div>
@@ -490,6 +491,7 @@ function footer(t) {
       <ul class="foot-links">
         <li><a href="${t.hero.primaryHref}">${esc(t.nav.get)}</a></li>
         <li><a href="${LINKS.repo}">${esc(f.code)}</a></li>
+        <li><a href="${t.waitlist.path}">${esc(t.waitlist.eyebrow)}</a></li>
         <li><a href="${LINKS.security}">${esc(f.security)}</a></li>
         <li><a href="${LINKS.trademark}">${esc(f.trademark)}</a></li>
         <li><a href="${LINKS.commercial}">${esc(f.commercial)}</a></li>
@@ -623,7 +625,7 @@ ${header(t, other, { home: t.path, otherPath: statePath(other, state) })}
         state == "leaving"
           ? `<form class="wl-leave" method="post" action="/waitlist/leave?t=${TOKEN_SLOT}"><button class="btn btn-gold" type="submit"><span>${esc(s.leaving.button)}</span></button></form>\n      `
           : ""
-      }${more(t.waitlist.path, s.back)}
+      }${back(t.waitlist.path, s.back)}
     </div>
   </div>
 </section>

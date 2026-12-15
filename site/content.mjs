@@ -106,6 +106,9 @@ export const content = {
       primary: "Get SShield in Sadim",
       primaryHref: `${SADIM}en/download/`,
       secondary: "Source code",
+      // Under the buttons, so a reader on a phone or a Mac knows before the
+      // download page. Sadim's own hero says the same.
+      platforms: "Sadim is in beta for Windows and Linux.",
       bundle: "Current bundle: {date}, {n} lists, signature verified.",
       fallback: "A new bundle about once a day.",
     },
@@ -405,6 +408,7 @@ export const content = {
       primary: "احصل على SShield في سديم",
       primaryHref: `${SADIM}ar/download/`,
       secondary: "الشيفرة المصدرية",
+      platforms: "سديم نسخة تجريبية لويندوز ولينكس.",
       bundle: "الحزمة الحالية: {date}، فيها {n} قائمة، وتوقيعها صحيح.",
       fallback: "حزمة جديدة مرةً في اليوم تقريبًا.",
     },
