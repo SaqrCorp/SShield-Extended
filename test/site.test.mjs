@@ -130,7 +130,7 @@ test("no page links or names a social account: Saqr Tech has none (owner, 2026-1
   for (const path of ["index.html", "ar/index.html", "404.html", "waitlist/index.html", "ar/waitlist/index.html"]) {
     const html = read(path);
     assert.doesNotMatch(html, /href="https?:\/\/(www\.)?(x|twitter)\.com/i, path);
-    assert.doesNotMatch(html, /@SaqrCorp\b|(x|twitter)\.com\/SaqrCorp/i, path);
+    assert.doesNotMatch(html, /(?<![\w.+-])@SaqrCorp\b|(x|twitter)\.com\/SaqrCorp/i, path);
     assert.deepEqual(meta(html, "twitter:site"), [], path);
     assert.deepEqual(meta(html, "twitter:creator"), [], path);
     for (const node of jsonLd(html)) assert.ok(!("sameAs" in node), `${path}: ${node["@type"]} has no sameAs`);
