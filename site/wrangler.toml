@@ -1,4 +1,4 @@
-# The SShield page, at server.json's site (secure.<account>.workers.dev), on
+# The SShield page Worker, at server.json's site (secure.<account>.workers.dev), on
 # Cloudflare Workers' free plan. site/build.mjs fills ./dist;
 # .github/workflows/shield-site-deploy.yml builds and deploys it on the account
 # in CLOUDFLARE_ACCOUNT_ID, whose workers.dev subdomain must be the one in
@@ -10,11 +10,11 @@ workers_dev = true
 
 # Static assets answer every path but the waitlist's, so a page view never runs
 # the script and never counts against the 100,000 Worker requests a day.
-# workers_dev stays true after the move to Saqr Tech's own domain, so links to
-# the old host keep working. Once server.json's canonical.site is set,
-# run_worker_first becomes true so the script can send old-host page views to
-# it (301), and the domain's route is added here (docs/LAUNCH-RUNBOOK.md;
-# test/hosts.test.mjs checks both).
+# workers_dev stays true: the page's canonical address (server.json
+# canonical.site) is answered by the forwarder in forwarder/ on the domain's
+# account, which fetches this host, and old links, the badge and Wasl's API
+# keep using it. So no route is added here and the script never redirects
+# (docs/LAUNCH-RUNBOOK.md; test/hosts.test.mjs checks both).
 [assets]
 directory = "./dist"
 binding = "ASSETS"

@@ -16,12 +16,16 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { CONTACT, CRAWLER_WORKER, LIST_SERVER, LIVE_MANIFEST, OPERATOR, REPORT_URL, SETTINGS, SITE, canonicalOrigin, canonicalRedirect, linkOrigin, publicAddresses } from "../lib/hosts.mjs";
 import { allowlisted, parseAllowlist } from "../tools/dangerous.mjs";
+import { SECURITY_TXT_EXPIRES, securityTxt } from "../site/build.mjs";
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const tracked = () => execFileSync("git", ["ls-files"], { cwd: fileURLToPath(new URL("../", import.meta.url)), encoding: "utf8" }).split("\n").filter(Boolean);
 
-// The Worker config that serves each canonical address.
+// The Worker config that serves each service's workers.dev host, and the one
+// whose route answers its canonical address: for the page, the forwarder on the
+// domain's account, which passes every request to the page Worker.
 const CONFIGS = { site: "site/wrangler.toml", server: "wrangler.toml", reportURL: "crawler-worker/wrangler.toml" };
+const ROUTED = { ...CONFIGS, site: "forwarder/wrangler.toml" };
 const TODAY = { ...SETTINGS, canonical: { site: "", server: "", reportURL: "" } };
 const DOMAIN = {
   ...SETTINGS,
@@ -79,20 +83,35 @@ test("a page moves with a 301 only once its canonical host is set; posts and kep
   assert.doesNotMatch(read("wrangler.toml"), /^\s*main\s*=/m);
 });
 
-test("each canonical address has its route on its Worker, and the old workers.dev host stays on", () => {
+test("each canonical address has its route, and the old workers.dev host stays on", () => {
   for (const [kind, file] of Object.entries(CONFIGS)) {
-    const config = read(file);
-    assert.match(config, /^workers_dev = true$/m, `${file} keeps the old host answering`);
+    assert.match(read(file), /^workers_dev = true$/m, `${file} keeps the old host answering`);
     const address = SETTINGS.canonical[kind];
     // A route may come first, so the new host answers before anything sends people to it.
     if (!address) continue;
-    assert.ok(config.includes(`pattern = "${hostOf(address)}"`), `${file} routes ${hostOf(address)}`);
-    assert.match(config, /custom_domain = true/, file);
+    const routed = read(ROUTED[kind]);
+    assert.ok(routed.includes(`pattern = "${hostOf(address)}"`), `${ROUTED[kind]} routes ${hostOf(address)}`);
+    assert.match(routed, /custom_domain = true/, ROUTED[kind]);
   }
-  // The page's script must see page views to send the old host's to the new one.
-  const site = read(CONFIGS.site);
-  if (SETTINGS.canonical.site) assert.match(site, /^run_worker_first = true$/m);
-  else assert.match(site, /^run_worker_first = \[/m);
+  // The forwarder fetches the page Worker's workers.dev host, so the page Worker
+  // never redirects (it would loop) and its script runs only for the waitlist.
+  assert.match(read("forwarder/wrangler.toml"), new RegExp(`^TARGET = "${new URL(SETTINGS.site).origin}"$`, "m"));
+  assert.match(read(CONFIGS.site), /^run_worker_first = \[/m);
+  assert.doesNotMatch(read("site/worker/index.mjs"), /canonicalRedirect/);
+});
+
+test("the security contact and the zone the forwarder runs on are Saqr Tech's domain", () => {
+  assert.match(SETTINGS.security, /^[^\s@]+@[a-z0-9.-]+\.[a-z]{2,}$/);
+  assert.equal(SETTINGS.security.split("@")[1], SETTINGS.zone);
+  assert.equal(CONTACT.split("@")[1], SETTINGS.zone);
+  assert.ok(hostOf(SETTINGS.canonical.site).endsWith(`.${SETTINGS.zone}`));
+  assert.match(SETTINGS.previous.wasl, /^https:\/\/[a-z0-9.-]+\.workers\.dev\/$/);
+  assert.match(read("SECURITY.md"), new RegExp(`Email ${SETTINGS.security.replaceAll(".", "\\.")}`));
+  // security.txt (RFC 9116) names the same address, on the canonical host, and has not expired.
+  const txt = securityTxt();
+  assert.ok(txt.startsWith(`Contact: mailto:${SETTINGS.security}\n`));
+  assert.ok(txt.includes(`Canonical: ${SITE}.well-known/security.txt\n`));
+  assert.ok(Date.parse(SECURITY_TXT_EXPIRES) > Date.now());
 });
 
 test("Saqr Tech's own hosts are never blocked whole, nor crawled", () => {

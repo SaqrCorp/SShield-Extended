@@ -1,14 +1,19 @@
-# Launch runbook: SShield on Saqr Tech's own domain
+# Launch runbook: SShield on saqrcorp.tech
 
-What to do in this repository on the day Saqr Tech has a domain. `DOMAIN` stands for it (for example `saqr.example`);
-never write a guessed real one. Nothing here is done yet: the company is not registered and no domain exists
-(13 December 2026). SShield's Workers keep their workers.dev addresses after that day too (section 3): the domain adds
-one free redirect for people, `sshield.DOMAIN`, and changes the contact address and the links to Wasl and the
-company site.
+Saqr Tech's domain is `saqrcorp.tech`, on the Cloudflare account kimo (owner, 15 December 2026). The zone was
+pending on that date: the .tech registry had not started serving its nameservers. This runbook says what the move
+changes in this repository, what happens on Cloudflare at go-live, and how to check and undo it.
 
-Items marked `[CONFIRM]` need the owner.
+In short: the page keeps running as the Worker `secure` on the SShield account at `secure.sshield.workers.dev`.
+`https://sshield.saqrcorp.tech` is answered by a forwarding Worker on kimo (`forwarder/`), which passes every request
+to it. Every canonical tag, link and email names `sshield.saqrcorp.tech`; the workers.dev host keeps answering with no
+redirect. The signed bundle host and the report form do not move. The contact becomes `hello@saqrcorp.tech` and the
+security contact `security@saqrcorp.tech`.
 
 ## 1. Hosted today
+
+Plus, from the move: the forwarder `sshield` (`forwarder/wrangler.toml`) on kimo, answering `sshield.saqrcorp.tech`
+and calling `secure.sshield.workers.dev`.
 
 | Worker | Cloudflare account (workers.dev subdomain) | Address | Data | Called by |
 | --- | --- | --- | --- | --- |
@@ -33,144 +38,120 @@ repository. The Sadim browser carries SShield built in (section 8 covers a futur
 
 `server.json`, read by `lib/hosts.mjs`, which the page, both Workers and the tools import.
 
-| Key | Today | On domain day |
+| Key | Before the move | After |
 | --- | --- | --- |
 | `server` | `https://sadim-shield.sqr.workers.dev/` | unchanged: the deploy target and what installed clients read |
 | `reportURL` | `https://sadim-shield-crawler.sshield.workers.dev/report?site=` | unchanged |
-| `site` | `https://secure.sshield.workers.dev/` | unchanged |
-| `canonical.server`, `canonical.reportURL`, `canonical.site` | `""` | stay `""` (section 3) |
-| `wasl` | `https://wasl.sqr.workers.dev/` | `https://wasl.DOMAIN/`, once Wasl answers there (Wasl's own runbook) |
-| `company` | `https://saqrtech.sqr.workers.dev/` | `https://DOMAIN/`, once the company site answers there |
-| `nour` | `https://search.nourengine.workers.dev/` | unchanged: Nour stays on its own account, and `nour.DOMAIN` is only a redirect |
-| `sadim` | `https://sadimbrowser.sqr.workers.dev/` | the address Sadim's own runbook names, once Sadim's site answers there |
-| `icons` | `https://icons.sqr.workers.dev/` | the address Saqr Icons' own runbook names, once it answers there |
-| `community` | `https://community.sqr.workers.dev/` | `https://community.DOMAIN/`, once Saqr Tech Community answers there: its public address is on kimo (`sqr`), so it moves with `wasl` and `icons` (Community's own runbook names the address). It is the forum and help centre the footer's Help links open (the help, forum and ideas pages `site/content.mjs` builds) |
-| `contact` | `saqrcorp@gmail.com` | `hello@DOMAIN` |
-| `operator.en`, `operator.ar` | `Saqr Tech`, «صقر تك» | the registered name in English and Arabic, once it exists |
+| `site` | `https://secure.sshield.workers.dev/` | unchanged: the page Worker's own host, which the forwarder fetches |
+| `canonical.site` | `""` | `https://sshield.saqrcorp.tech/` |
+| `canonical.server`, `canonical.reportURL` | `""` | stay `""`: lists and endpoints never move |
+| `wasl` | `https://wasl.sqr.workers.dev/` | `https://wasl.saqrcorp.tech/` |
+| `previous.wasl` | none | `https://wasl.sqr.workers.dev/`: where the waitlist reads Wasl's key when the new address cannot be read |
+| `company` | `https://saqrtech.sqr.workers.dev/` | `https://saqrcorp.tech/` |
+| `nour` | `https://search.nourengine.workers.dev/` | `https://nour.saqrcorp.tech/` (a forwarder on kimo; Nour stays on its own account) |
+| `sadim` | `https://sadimbrowser.sqr.workers.dev/` | `https://sadim.saqrcorp.tech/` |
+| `icons` | `https://icons.sqr.workers.dev/` | `https://icons.saqrcorp.tech/` |
+| `community` | `https://community.sqr.workers.dev/` | `https://community.saqrcorp.tech/` |
+| `contact` | `saqrcorp@gmail.com` | `hello@saqrcorp.tech` |
+| `security` | none | `security@saqrcorp.tech`: `SECURITY.md` and `/.well-known/security.txt` |
+| `zone` | none | `saqrcorp.tech`: the zone whose Workers the page trusts for `x-saqr-client-ip` (section 3) |
+| `operator.en`, `operator.ar` | `Saqr Tech`, «صقر تك» | unchanged until the company is registered |
 
-With every `canonical` value empty, no SShield host redirects anywhere: the page's canonical tags, Open Graph addresses
-and waitlist email links keep naming `secure.sshield.workers.dev`, and `/report` answers on its own host. The code that
-would send old hosts to a canonical one (`lib/hosts.mjs`, `test/hosts.test.mjs`) stays as it is, unused, for a later
-custom domain.
+Mail is still sent from `saqrcorp@gmail.com` by Wasl; `hello@` and `security@` only receive, through Email Routing.
 
-The footer's "published by" names `operator`; the copyright line stays "© 2026 Saqr Tech" / «© 2026 صقر تك», the trade
-name.
+## 3. The forwarder (owner, 2026-12-15)
 
-## 3. Which Cloudflare account: none moves (owner, 2026-12-13)
+A zone lives in one account, and a Workers custom domain needs the zone in the Worker's account
+(https://developers.cloudflare.com/workers/configuration/routing/custom-domains/). `saqrcorp.tech` is on kimo and the
+page with its D1 waitlist is on the SShield account. The owner chose a forwarding Worker on kimo over moving the page
+or a Single Redirect, so people stay on `sshield.saqrcorp.tech`.
 
-Owner's decision, 2026-12-13: SShield stays on its own accounts, as in section 1. No Worker moves to kimo, no proxy
-Worker, no second domain, and no `shield.DOMAIN`, `shield-report.DOMAIN` or `sshield.DOMAIN` custom domain or route.
+`forwarder/index.mjs` passes every method, path, query, header and body to `server.json`'s `site`, streamed, and hands
+redirects to the browser. Three things follow from the page Worker seeing the forwarder's request instead of the
+visitor's:
 
-A zone lives in exactly one account, and a Workers custom domain or route needs the zone in the Worker's account
-(https://developers.cloudflare.com/workers/configuration/routing/custom-domains/). The `DOMAIN` zone goes on kimo,
-where Wasl and the company site run. So `sshield.DOMAIN` is a Single Redirect on kimo's `DOMAIN` zone to
-`https://secure.sshield.workers.dev/`, with the path and query kept (section 4). It is free (10 Single Redirects per
-zone on the Free plan, https://developers.cloudflare.com/rules/url-forwarding/), runs no Worker and counts on no Workers
-limit.
+- **The visitor's address.** Cloudflare sets `cf-connecting-ip` on a subrequest from another zone to
+  `2a06:98c0:3600::103` for every visitor
+  (https://developers.cloudflare.com/fundamentals/reference/http-headers/#cf-connecting-ip-in-worker-subrequests,
+  read 15 December 2026). The forwarder sets `x-saqr-client-ip` to the visitor's `cf-connecting-ip`. The page reads it
+  only when `CF-Worker` is `saqrcorp.tech`: Cloudflare adds `CF-Worker`, the zone that owns the Worker, to every
+  Worker subrequest (same page, "CF-Worker"), and a Worker cannot set or remove it. Without this the waitlist's limit
+  of 5 joins an hour per network would count everyone as one network. `site/worker/visitor.mjs`.
+- **The form's Origin.** The browser posts the waitlist form with `Origin: https://sshield.saqrcorp.tech` to a request
+  the page sees on `secure.sshield.workers.dev`. The page accepts both origins, and its 303 after a join goes back to
+  the origin the form came from.
+- **No redirect on the page Worker.** The forwarder fetches `secure.sshield.workers.dev`, so a 301 from there to
+  `sshield.saqrcorp.tech` would loop. Both hosts serve the same pages; the canonical tags tell search engines which
+  one to show. `run_worker_first` keeps its list of the waitlist's paths.
 
-What stays as it is:
+Kept as they are: the lists and the report form on their workers.dev addresses (`sadim-shield.sqr.workers.dev`,
+`sadim-shield-crawler.sqr.workers.dev`, `sadim-shield-crawler.sshield.workers.dev`); the Turnstile widgets and their
+hostnames; Wasl calling `/waitlist/api/*` on `secure.sshield.workers.dev` (Wasl signs the path and query, not the host,
+so either host would work).
 
-- `canonical.*` in `server.json` stays empty, so no host redirects to `DOMAIN` (section 2).
-- The lists and the report form keep their workers.dev addresses: `sadim-shield.sqr.workers.dev`,
-  `sadim-shield-crawler.sqr.workers.dev` and `sadim-shield-crawler.sshield.workers.dev`. Sadim builds and the tools
-  call them directly. No list, report or API address is ever put behind a redirect.
-- The Turnstile widgets keep today's workers.dev hostnames only.
-- `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` and the other variables and secrets do not change (section 9).
+## 4. Go-live, in order
 
-Considered and not taken now: moving `secure` and the crawler to kimo (kimo's 5 Cron Triggers and 100,000 requests a
-day are shared, and Nour alone would exceed the crons); a proxy Worker (it breaks the client address, the rate limits
-and the Turnstile hostname and `Origin` checks); a second domain on the SShield account (a second registration).
+**On Cloudflare (the parent session or the owner; nothing in this repository)**
 
-Later, the owner's choice and not now: a custom domain needs the zone on the same account, so the paths are a move to
-kimo or a second domain on the SShield account.
+1. The `saqrcorp.tech` zone is active on kimo.
+2. Deploy the forwarder on kimo: `npx wrangler deploy --config forwarder/wrangler.toml`. It creates the custom domain
+   `sshield.saqrcorp.tech` (`forwarder/README.md`).
+3. Email Routing on the zone: `hello@saqrcorp.tech` and `security@saqrcorp.tech` to the owner's inbox.
+4. Check section 12 before merging.
 
-## 4. Domain day, in order
+**This repository**
 
-0. Register the domain: the free first year from Name.com through the GitHub Student Developer Pack first, or buy it
-   at Cloudflare Registrar (about $11.17 a year for a .com, at cost) as the alternative. The steps (auto-renew off,
-   nameservers, DNSSEC, the transfer after 60 days) are in the Saqr Tech org runbook.
+5. Merge the move pull request. The page redeploys on the push (it watches `server.json` and `lib/hosts.mjs`).
 
-**On kimo's `DOMAIN` zone** (dashboard; nothing in this repository)
+**Other repositories** (not edited here)
 
-1. The `DOMAIN` zone is on kimo on the Free plan.
-2. DNS: add `sshield` as `AAAA 100::`, proxied (orange cloud). It is a placeholder so the name resolves; no request
-   reaches that address.
-3. Rules, Redirect Rules, Single Redirects, Create rule: wildcard pattern, request URL `https://sshield.DOMAIN/*`,
-   target URL `https://secure.sshield.workers.dev/${1}`, status 302 while testing, then 301; preserve query string on.
-4. Optional, for people only: the same pair for `shield.DOMAIN` to the SShield page `[CONFIRM]`. Never point Sadim, a
-   tool or a list at it.
+- Sadim browser: `sadim.shield.server` and `sadim.shield.dangerous.reportURL` stay on workers.dev.
+- Wasl: the SShield waitlist origin may stay `https://secure.sshield.workers.dev`; its key must answer at
+  `https://wasl.saqrcorp.tech/.well-known/saqr-waitlist-key` (the old address stays the fallback here).
 
-SShield uses 1 or 2 of the zone's 10 Single Redirects; with Nour's (`nour.DOMAIN`, `about-nour.DOMAIN`) that is 3 or 4.
+## 5. Literals
 
-**One pull request in this repository** (once the hosts it names answer)
+Markdown and comments keep their addresses written out.
 
-1. `allowlist.txt`: add `DOMAIN` as a plain line beside the workers.dev hosts (line 56 to 60), so no dangerous list
-   ever blocks Saqr Tech's own hosts. `crawler/data/allowlist.json`: add `DOMAIN` to `domains`. Run
-   `node tools/brands.mjs` and commit `lib/brands.mjs`.
-2. `server.json`: `wasl`, `company`, `community` and `contact` (section 2). `canonical` stays empty; no `routes` line in any
-   `wrangler.toml`; `site/wrangler.toml` keeps its `run_worker_first` list.
-3. The literals in section 5.
-4. Merge. The page redeploys on the push (it watches `server.json` and `lib/hosts.mjs`).
-
-**Other repositories** (not edited here; listed so nothing is missed)
-
-- Sadim browser: `sadim.shield.server` and `sadim.shield.dangerous.reportURL` in `settings/prefs.js`, and
-  `shield/server.json`, stay on workers.dev.
-- Wasl: the SShield waitlist origin (`packages/core/src/waitlists.ts`) stays `https://secure.sshield.workers.dev`. The
-  family link (`apps/web/src/features/site/FamilyLinks.tsx`) may show `https://sshield.DOMAIN`, since a redirect is
-  fine for a link people click.
-
-## 5. Literals to edit on domain day
-
-Markdown and comments keep their addresses written out. Edit them in the pull request of section 4.
-
-| File and line | Today | New |
-| --- | --- | --- |
-| `README.md` 71, 98 | `saqrcorp@gmail.com` | `hello@DOMAIN` |
-| `SECURITY.md` 5 | `saqrcorp@gmail.com` | `security@DOMAIN` |
-| `TRADEMARK.md` 39 | `saqrcorp@gmail.com` | `legal@DOMAIN` |
-| `COMMERCIAL.md` 55 | sent "from saqrcorp@gmail.com" | the address Wasl sends from, `noreply@DOMAIN` once Wasl uses it |
-| `COMMERCIAL.md` 69 | `saqrcorp@gmail.com` | `legal@DOMAIN` |
-| `docs/DEPENDENCIES.md` 15 | Wasl's key URL and sender address | `wasl.DOMAIN`, the new sender |
+| File | Now |
+| --- | --- |
+| `README.md`, `TRADEMARK.md`, `COMMERCIAL.md` | the page at `https://sshield.saqrcorp.tech/`, questions to `hello@saqrcorp.tech` |
+| `SECURITY.md` | `security@saqrcorp.tech` |
+| `docs/DEPENDENCIES.md` | Wasl's key at `wasl.saqrcorp.tech`, with the workers.dev address as the fallback |
 
 Kept as they are, on purpose:
 
 | Where | Why |
 | --- | --- |
-| `server.json` `server`, `reportURL`, `site`, `nour`, `canonical` | Sections 2 and 3 |
-| `README.md` 8, 84 (`sadim-shield.sqr.workers.dev/manifest.json`), `crawler-worker/README.md` 81, `docs/SHIELD.md` 282 | List and report addresses, never behind a redirect |
-| `README.md` 10, 87, `TRADEMARK.md` 12, 29, `COMMERCIAL.md` 54 (`secure.sshield.workers.dev`) | The page's real host. A link meant only for people may show `sshield.DOMAIN` instead, since it redirects with the path kept |
-| `sources.json` line 144 (crawler verdicts) | A token endpoint on the deploy host; `test/hosts.test.mjs` checks it against `reportURL` |
-| `allowlist.txt`, `crawler/data/allowlist.json`, `lib/brands.mjs` | The workers.dev hosts stay allowlisted |
-| `.github/workflows/shield-crawler-deploy.yml` 4, `shield-publish.yml` 8, `wrangler.toml` 2 | Comments naming the workers.dev deploy hosts, which do not change |
-| Tests and fixtures naming workers.dev hosts, `newsub` and `.example` hosts | Sample data |
+| `server.json` `server`, `reportURL`, `site` | Sections 2 and 3 |
+| `COMMERCIAL.md` "sent from saqrcorp@gmail.com" | Wasl still sends from that address |
+| `README.md` (`sadim-shield.sqr.workers.dev/manifest.json`), `crawler-worker/README.md`, `docs/SHIELD.md` | List and report addresses, never moved |
+| `sources.json` (crawler verdicts) | A token endpoint on the deploy host; `test/hosts.test.mjs` checks it against `reportURL` |
+| `allowlist.txt`, `crawler/data/allowlist.json`, `lib/brands.mjs` | The workers.dev hosts stay allowlisted; `saqrcorp.tech` is added beside them |
+| Workflow and `wrangler.toml` comments naming workers.dev deploy hosts | They do not change |
 
 ## 6. Email
 
-This repository sends no email; Wasl sends the waitlist's. On the `DOMAIN` zone (kimo):
+This repository sends no email; Wasl sends the waitlist's, from `saqrcorp@gmail.com`.
 
-- Email Routing (free, forwards to verified addresses, https://developers.cloudflare.com/email-routing/): `hello@`,
-  `security@`, `legal@` and `privacy@DOMAIN` to the owner's inbox. It adds its MX and SPF records.
-- Sending is Wasl's: Resend Free (3,000 emails a month, 100 a day, https://resend.com/pricing) from
-  `noreply@DOMAIN`, with Resend's DKIM and SPF records. Cloudflare Email Sending to any recipient needs Workers Paid
-  ($5 a month, https://developers.cloudflare.com/email-service/platform/pricing/): not used.
-- DMARC: `_dmarc.DOMAIN` TXT `v=DMARC1; p=none; rua=mailto:...` through Cloudflare's DMARC Management (free), then
-  `p=quarantine` once reports are clean.
-- security.txt: none today. Optional: `site/public/.well-known/security.txt` with `Contact: mailto:security@DOMAIN`,
-  `Expires` within a year, `Preferred-Languages: en, ar` and
-  `Canonical: https://secure.sshield.workers.dev/.well-known/security.txt`.
+- Email Routing (free, https://developers.cloudflare.com/email-routing/) on `saqrcorp.tech`: `hello@` and `security@`
+  forward to the owner's inbox.
+- `security.txt`: built at `/.well-known/security.txt` with `Contact: mailto:security@saqrcorp.tech`, `Expires`
+  2027-12-01, `Preferred-Languages: en, ar`, `Canonical: https://sshield.saqrcorp.tech/.well-known/security.txt` and
+  `SECURITY.md` as the policy. Renew `SECURITY_TXT_EXPIRES` in `site/build.mjs` before it passes.
 
 ## 7. Search engines
 
-Google Search Console and Bing Webmaster Tools (free): verify `https://secure.sshield.workers.dev/` as a URL-prefix
-property (an HTML file or meta tag on the page). A `DOMAIN` domain property sees only the redirect, so there is no
-change of address. The page has no sitemap; `robots.txt` names no host.
+Google Search Console and Bing Webmaster Tools (free): add `https://sshield.saqrcorp.tech/` as a URL-prefix property
+(or the `saqrcorp.tech` domain property, verified by DNS on kimo) and submit
+`https://sshield.saqrcorp.tech/sitemap.xml`. The workers.dev host has no redirect, so Search Console's change of
+address tool does not apply; the canonical tags on both hosts point at `sshield.saqrcorp.tech`.
 
 ## 8. Store listings (only if SShield ships as an extension)
 
 No extension exists in this repository today. If one is published, every listing names the publisher as
 `server.json`'s `operator` (`Saqr Tech` / «صقر تك» until the company is registered, the registered name after),
-its homepage as `site` (a listing may show `sshield.DOMAIN`, which redirects there), its support address as `contact`,
+its homepage as `canonical.site` (`https://sshield.saqrcorp.tech/`), its support address as `contact`,
 and its privacy page as the page's privacy section. The stores ask for trader details under EU rules for a business;
 give the operator's, never an invented one `[CONFIRM]`.
 
@@ -182,61 +163,63 @@ give the operator's, never an invented one `[CONFIRM]`.
 
 Re-check each before paying or relying on it. A Firefox listing needs a `browser_specific_settings.gecko.id`, which
 cannot change after the first upload. The id, and whether it carries "Saqr Tech" or "Saqr Corp", is an open owner
-decision taken when the extension is first published (owner, 2026-12-13); an address on `DOMAIN` such as
-`sshield@DOMAIN` is one example among the options, and a workers.dev one is not an option.
+decision taken when the extension is first published (owner, 2026-12-13); an address on `saqrcorp.tech` such as
+`sshield@saqrcorp.tech` is one example among the options, and a workers.dev one is not an option.
 
 ## 9. Secrets and variables
 
-Names only. Shield environment or repository; an environment secret wins. None changes for the domain.
+Names only. None changes for the move.
 
 | Name | Changes when |
 | --- | --- |
-| `CLOUDFLARE_ACCOUNT_ID` (variable or secret) | Never for the domain: no account move (section 3) |
-| `CLOUDFLARE_API_TOKEN` | Never for the domain: the redirect is made in kimo's dashboard, and no Worker gets a route on `DOMAIN` |
-| `TURNSTILE_SECRET_KEY`, `SHIELD_TURNSTILE_SITE_KEY` | Never for the domain: the widgets keep their workers.dev hostnames |
+| `CLOUDFLARE_ACCOUNT_ID` (variable or secret) | Never for the move: the page stays on the SShield account |
+| `CLOUDFLARE_API_TOKEN` | Never for the move: the forwarder is deployed on kimo by hand, not by these workflows |
+| `TURNSTILE_SECRET_KEY`, `SHIELD_TURNSTILE_SITE_KEY` | Never for the move: the report form keeps its workers.dev hostnames |
 | `SHIELD_CRAWLER_TOKEN`, `SADIM_SHIELD_SIGNING_KEY` | Never for a domain |
 | `SHIELD_CRAWLER_ENABLED`, `SHIELD_PUBLISH_ENABLED` | Only at the publishing cutover (`docs/SHIELD.md` section 11) |
 | Worker var `TURNSTILE_SITE_KEY` | Written by the crawler deploy; no edit |
+| Forwarder var `TARGET` | Only if the page Worker's workers.dev host changes (`tools/set-host.mjs` does not edit it) |
 
 ## 10. Free limits and costs
 
 | Service | Free limit | Source |
 | --- | --- | --- |
-| Workers Free | 100,000 requests a day per account, 10 ms CPU a call, 5 Cron Triggers; the redirect adds no request | https://developers.cloudflare.com/workers/platform/limits/ |
-| Single Redirects | 10 rules per zone on the Free plan; SShield uses 1 or 2 on kimo's `DOMAIN` zone | https://developers.cloudflare.com/rules/url-forwarding/ |
+| Workers Free | 100,000 requests a day per account, 10 ms CPU a call, 5 Cron Triggers. Every request to `sshield.saqrcorp.tech` (a page and each of its files: styles, script, fonts, pictures, so about 10 for a first view and fewer once cached) is one forwarder request on kimo's shared 100,000; on the SShield account it stays a free asset request | https://developers.cloudflare.com/workers/platform/limits/ |
 | Zone on the Free plan | $0: DNS, Universal SSL for the apex and first-level subdomains, Email Routing, DMARC Management | https://www.cloudflare.com/plans/ |
-| Domain | $0 the first year with the GitHub Student Developer Pack (Name.com); alternative: about $11.17 a year for a .com at Cloudflare Registrar, at cost | https://education.github.com/pack, https://pricing.registrar.cloudflare.com |
+| Domain | `saqrcorp.tech`, bought by the owner | |
 
-$0 the first year with the Student Pack, then the renewal (at cost after a transfer to Cloudflare Registrar).
 Everything else here stays $0.
 
 ## 11. Keep the workers.dev hosts
 
-`workers_dev = true` stays in all three configs; `test/hosts.test.mjs` fails without it. The workers.dev hosts are
-SShield's only hosts: the lists, the report form, the waitlist API, the badge and the token endpoints answer there with
-no redirect, and `sshield.DOMAIN` depends on `secure.sshield.workers.dev` answering.
+`workers_dev = true` stays in all three configs; `test/hosts.test.mjs` fails without it. The forwarder fetches
+`secure.sshield.workers.dev`, and the lists, the report form, the waitlist API, the badge and the token endpoints
+answer on their workers.dev hosts with no redirect.
 
 ## 12. Verify
 
 ```sh
-dig +short sshield.DOMAIN                                                               # Cloudflare addresses
-curl -sI https://sshield.DOMAIN/ar/ | grep -i -e '^HTTP' -e '^location'                # 301 (302 while testing), https://secure.sshield.workers.dev/ar/
-curl -sI "https://sshield.DOMAIN/waitlist/?a=1" | grep -i '^location'                  # path and query kept
-curl -sI https://secure.sshield.workers.dev/ar/ | grep -i -e '^HTTP' -e '^location'    # 200, no location: canonical is empty
+dig +short sshield.saqrcorp.tech                                                       # Cloudflare addresses
+curl -sI https://sshield.saqrcorp.tech/ar/ | grep -i '^HTTP'                           # 200, no redirect
+curl -s https://sshield.saqrcorp.tech/ | grep -o '<link rel="canonical"[^>]*>'          # https://sshield.saqrcorp.tech/ (after the merge)
+curl -s https://sshield.saqrcorp.tech/.well-known/security.txt                          # Contact: mailto:security@saqrcorp.tech
+curl -sI https://secure.sshield.workers.dev/ar/ | grep -i -e '^HTTP' -e '^location'    # 200, no location
+curl -s -o /dev/null -w '%{http_code}\n' https://wasl.saqrcorp.tech/.well-known/saqr-waitlist-key   # 200
 curl -sI https://sadim-shield.sqr.workers.dev/manifest.json | grep '^HTTP'             # 200, lists unchanged
 curl -s https://sadim-shield-crawler.sshield.workers.dev/status                        # 200 JSON
 node tools/check-live.mjs
 ```
 
-Then by hand: open `https://sshield.DOMAIN/` and `/ar/` and land on the page at `secure.sshield.workers.dev`, and check
-that its footer links name the new `wasl`, `company` and `contact`.
+Then by hand: on `https://sshield.saqrcorp.tech/waitlist/`, join with a test address and land on the thanks page on
+`sshield.saqrcorp.tech`; open the confirm link from the email (it names `sshield.saqrcorp.tech`); check that the footer
+links name the new Wasl, company, Nour, Sadim, Icons and Community addresses and `hello@saqrcorp.tech`.
 
 ## 13. Rollback
 
-Delete the `sshield.DOMAIN` (and `shield.DOMAIN`) Single Redirect and its placeholder DNS record on kimo's `DOMAIN`
-zone. Browsers may keep a 301, which is why the rule starts at 302. Nothing in this repository changed for the
-redirect; the pull request of section 4 is reverted on its own if one of the hosts it names stops answering. The
-workers.dev hosts never stopped answering, so no installed client notices.
+Revert the move pull request: links and emails name `secure.sshield.workers.dev` again. Then remove the
+`sshield.saqrcorp.tech` custom domain from the forwarder on kimo. The workers.dev hosts never stopped answering, so no
+installed client notices. Confirm links already mailed with the new address stop working only if the forwarder is
+removed; keep it while any such email is less than 7 days old.
 
 ## 14. Not used here
 
@@ -246,11 +229,9 @@ change. CSP: the page allows only `'self'` and the report form only Turnstile an
 
 ## 15. Open items for the owner
 
-- Whether `shield.DOMAIN` also redirects to the page for people (section 4, step 4) `[CONFIRM]`.
-- Later, not now: a custom domain for SShield (a move to kimo, or a second domain on the SShield account).
 - The registered operator name in English and Arabic, for `server.json`'s `operator`, once the company is
   registered `[CONFIRM]`.
 - An extension's store id, and whether it names Saqr Tech or Saqr Corp, at first publication (section 8).
-- `sadim-shield-crawler.<subdomain>.workers.dev` is not in `allowlist.txt` (its parent `<subdomain>.workers.dev` is in
-  the crawler's never-list, but the dangerous lists only keep `.workers.dev` itself from being blocked whole). Adding
-  it, and the company site and Nour, to `allowlist.txt` changes a bundle and needs `node tools/brands.mjs` `[CONFIRM]`.
+- Whether `shield.saqrcorp.tech` should also answer for people `[CONFIRM]`.
+- `legal@` and `privacy@saqrcorp.tech`: not routed today, so `TRADEMARK.md` and `COMMERCIAL.md` name `hello@`
+  `[CONFIRM]`.

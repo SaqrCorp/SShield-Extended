@@ -2,7 +2,7 @@
 
 ## Report a problem
 
-Email saqrcorp@gmail.com with "SShield security" in the subject, or use GitHub's private vulnerability reporting on
+Email security@saqrcorp.tech with "SShield security" in the subject, or use GitHub's private vulnerability reporting on
 this repository once it is turned on. Do not open a public issue for a security problem.
 
 Include what is affected (a file, a list, the crawler, the report form), how to reproduce it, and what it lets someone

@@ -17,7 +17,8 @@ import test from "node:test";
 import { brotliCompressSync, constants } from "node:zlib";
 import { CAPTURE, build, page } from "../site/build.mjs";
 import { CARD, CARDS, ICON_FILES, cardLines } from "../site/cards.mjs";
-import { LINKS, SITE, content } from "../site/content.mjs";
+import { SECURITY_CONTACT } from "../lib/hosts.mjs";
+import { SITE, content } from "../site/content.mjs";
 import { num } from "../site/html.mjs";
 import { ICONS } from "../site/icons.mjs";
 import { prefsLabel, standardLists } from "../site/pictures.mjs";
@@ -129,7 +130,7 @@ test("no page links or names a social account: Saqr Tech has none (owner, 2026-1
   for (const path of ["index.html", "ar/index.html", "404.html", "waitlist/index.html", "ar/waitlist/index.html"]) {
     const html = read(path);
     assert.doesNotMatch(html, /href="https?:\/\/(www\.)?(x|twitter)\.com/i, path);
-    assert.doesNotMatch(html, /@SaqrCorp\b|(x|twitter)\.com\/SaqrCorp/i, path);
+    assert.doesNotMatch(html, /(?<![\w.+-])@SaqrCorp\b|(x|twitter)\.com\/SaqrCorp/i, path);
     assert.deepEqual(meta(html, "twitter:site"), [], path);
     assert.deepEqual(meta(html, "twitter:creator"), [], path);
     for (const node of jsonLd(html)) assert.ok(!("sameAs" in node), `${path}: ${node["@type"]} has no sameAs`);
@@ -631,9 +632,9 @@ test("the Arabic word for the hours between checks fits the number", () => {
   assert.ok(checkHours >= 3 && checkHours <= 10, `site/content.mjs ar.stats.hours for ${checkHours}`);
 });
 
-test("security.txt names the footer's contact and has not expired", () => {
+test("security.txt names the security contact and has not expired", () => {
   const text = read(".well-known/security.txt");
-  assert.ok(text.includes(`Contact: ${LINKS.email}\n`));
+  assert.ok(text.includes(`Contact: mailto:${SECURITY_CONTACT}\n`));
   const expires = Date.parse(text.match(/^Expires: (.+)$/m)[1]);
   assert.ok(expires > Date.now(), "renew Expires in site/build.mjs");
   assert.ok(expires - Date.now() < 366 * 86400e3, "RFC 9116 asks for under a year");
