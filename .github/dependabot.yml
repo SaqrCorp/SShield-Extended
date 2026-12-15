@@ -1,0 +1,51 @@
+# Dependabot opens pull requests for new versions of what this repository
+# pins (docs/OPERATIONS.md). Once a week, each ecosystem in one grouped pull
+# request, and only for releases at least 7 days old, so a release that is
+# pulled soon after it ships never reaches a pull request. The tests run on
+# every pull request; nothing merges by itself.
+#
+# Not covered here: the Wrangler version the workflows run with npx
+# (wrangler@4.173.1) and the Rust toolchain (RUST_VERSION in shield-tests.yml).
+# Dependabot cannot read either; bump them by hand.
+version: 2
+updates:
+  # The actions in .github/workflows, pinned by commit with the tag in a
+  # comment. Dependabot moves both together.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00" # UTC
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # The crawler's one package, playwright-core, pinned in crawler/package.json
+  # and crawler/package-lock.json. The crawler tests install the Chromium that
+  # matches it, so a bump is tested as a whole.
+  - package-ecosystem: npm
+    directory: /crawler
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00" # UTC
+    cooldown:
+      default-days: 7
+    groups:
+      crawler:
+        patterns: ["*"]
+
+  # The engine's crates are pinned to the copies Firefox ESR vendors
+  # (engine/Cargo.toml, docs/SHIELD.md section 4), so they move when Firefox
+  # ESR does, never on their own. A limit of 0 turns version updates off;
+  # security alerts for engine/Cargo.lock still come through.
+  - package-ecosystem: cargo
+    directory: /engine
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00" # UTC
+    open-pull-requests-limit: 0

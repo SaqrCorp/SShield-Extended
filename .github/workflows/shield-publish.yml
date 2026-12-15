@@ -222,4 +222,11 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           node tools/cloudflare.mjs check bundle
-          npx --yes wrangler@4.173.1 deploy
+          serial="$(jq -r .serial bundle/manifest.payload.json)"
+          npx --yes wrangler@4.173.1 deploy --message "bundle $serial, main ${GITHUB_SHA:0:7}"
+
+      - name: Summary
+        # What went live, on the run's page. Rolling back a bundle is not a
+        # Worker rollback: clients ignore an older serial (docs/SHIELD.md 6.5).
+        run: |
+          jq -r '"Published bundle \(.serial), issued \(.issued), expires \(.expires): \(.lists | length) lists, \([.lists[].rules] | add) rules."' bundle/manifest.payload.json | tee -a "$GITHUB_STEP_SUMMARY"

@@ -331,6 +331,28 @@ Network and server failures (`network`, `server`) are retried at the next check 
 `smoke.py` checks three refusals end to end: a bundle signed by another key, a file over its stated size and a file
 whose hash does not match; in each case the lists in use stay (verified).
 
+### 6.5 Rolling back a bundle
+
+A bad bundle is undone by a newer one, not by serving an older one. A client installs only a newer serial (6.4, step
+3), so a client that installed the bad bundle ignores the older one and keeps what it has. `wrangler rollback` on the
+server Worker (Cloudflare's rollback, which serves an older version of the Worker with its files) helps only when the
+deploy itself is broken, for example missing files: clients refuse such a bundle (`missing-file`, `hash`), so none
+installed it, and the rollback puts readable files back.
+
+To undo a bundle that clients installed:
+
+1. **Fix the cause on `main`**: revert the commit, or a pull request that drops or pins the list that broke. Then run
+   "Publish SShield bundle" by hand. Its serial is the time, so it is newer than the bad one, and every client takes
+   it at its next check (6 hours at most; "Check now" in Settings at once). Its run page states the serial it
+   published. A list that grows back is never refused; the drop guard (step 5) refuses only a fall.
+2. **A site wrongly blocked or broken, within 30 minutes**: an emergency file with an exception for it
+   (`@@||site.example^`), which undoes a list's block and a dangerous-site entry (`emergency_exception_undoes_a_false_positive`
+   and `emergency_exception_undoes_a_dangerous_host` in `engine/src/tests.rs`). There is no job that publishes an
+   emergency file yet (section 11.2, item 1), so today step 1 is the way.
+
+Never sign an old payload again with its old serial: clients ignore it. Rolling back the page and the crawler, and
+restoring their databases, is in `docs/OPERATIONS.md`.
+
 ## 7. Interface
 
 **Site panel.** Firefox's trust panel gets an SShield section after the tracking protection row: a `moz-toggle` "SShield

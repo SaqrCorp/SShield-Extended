@@ -16,7 +16,9 @@ on:
       - crawler-worker/**
       - sources.json
       - tools/emergency.mjs
+      - tools/dangerous.mjs
       - lib/rules.mjs
+      - lib/procedural.mjs
       - lib/hosts.mjs
       - server.json
       - .github/workflows/shield-crawler-tests.yml

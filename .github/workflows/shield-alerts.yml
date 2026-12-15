@@ -1,0 +1,90 @@
+name: SShield alerts
+
+# Opens an issue when a workflow that publishes, deploys or checks SShield
+# fails on main, so the owner hears of it without opening the Actions tab.
+# GitHub's own email for a failed scheduled run goes only to the person who
+# last edited its cron line; an issue reaches everyone who watches the
+# repository. One issue per workflow: a later failure adds a row to it, with no
+# new notification, and the next run that passes closes it with a comment.
+# What to do about each failure is in docs/OPERATIONS.md.
+#
+# It reads only the finished run's name, conclusion, address and commit from
+# the event. It checks out no code and downloads no artifact, so nothing a run
+# produced can change what this job does. Main only, never a pull request's run.
+on:
+  workflow_run:
+    workflows:
+      - Publish SShield bundle
+      - Deploy the SShield page
+      - Deploy SShield crawler
+      - SShield crawler feed
+      - SShield live check
+      - SShield tests
+      - SShield crawler tests
+    types: [completed]
+    branches: [main]
+
+permissions: {}
+
+# One workflow's issue is written by one job at a time.
+concurrency:
+  group: shield-alerts-${{ github.event.workflow_run.workflow_id }}
+  cancel-in-progress: false
+
+jobs:
+  issue:
+    if: >-
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.event != 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      contains(fromJSON('["failure", "timed_out", "startup_failure", "success"]'), github.event.workflow_run.conclusion)
+    name: Open, update or close the issue
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          WORKFLOW: ${{ github.event.workflow_run.name }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          TRIGGER: ${{ github.event.workflow_run.event }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          title="SShield alert: $WORKFLOW is failing on main"
+          number="$(gh issue list --state open --limit 200 --json number,title |
+            jq -r --arg t "$title" '[.[] | select(.title == $t)][0].number // empty')"
+          row="| $(date -u '+%Y-%m-%d %H:%M') | $CONCLUSION | $TRIGGER | ${SHA:0:7} | $RUN_URL |"
+
+          if [ "$CONCLUSION" = success ]; then
+            if [ -n "$number" ]; then
+              gh issue close "$number" --comment "Passed again: $RUN_URL"
+              echo "Closed #$number."
+            fi
+            exit 0
+          fi
+
+          if [ -n "$number" ]; then
+            body="$(gh issue view "$number" --json body --jq .body)"
+            printf '%s\n%s\n' "$body" "$row" > "$RUNNER_TEMP/body.md"
+            gh issue edit "$number" --body-file "$RUNNER_TEMP/body.md" > /dev/null
+            echo "Added this run to #$number."
+            exit 0
+          fi
+
+          {
+            echo "\"$WORKFLOW\" did not pass on main. Open the run, read the step that failed, fix the cause, then run the workflow again by hand (Actions, \"$WORKFLOW\", Run workflow)."
+            echo
+            echo "What each failure means and how to roll back a bad bundle, page or crawler: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/main/docs/OPERATIONS.md"
+            echo
+            echo "This issue closes itself when a run on main passes. Each later failure adds a row below."
+            echo
+            echo "| When (UTC) | Result | Trigger | Commit | Run |"
+            echo "| --- | --- | --- | --- | --- |"
+            echo "$row"
+          } > "$RUNNER_TEMP/body.md"
+          gh issue create --title "$title" --body-file "$RUNNER_TEMP/body.md"
