@@ -335,7 +335,7 @@ export const content = {
         },
         busy: {
           title: "The form could not be saved now.",
-          text: "Too many tries came from this network in the last hour. Try again in an hour.",
+          text: "The waitlist has taken all the sign-ups it can this hour, from this network or from everyone. Try again in an hour.",
         },
         confirmed: {
           title: "You are on the waitlist.",
@@ -434,6 +434,7 @@ export const content = {
       blockRules: "قاعدة للإعلانات والمتتبعات",
       dangerous: "نطاقًا ورابطًا للتصيّد",
       lists: "قائمة، لكلٍّ منها رخصتها",
+      // «ساعات» is the plural for 3 to 10 (test/site.test.mjs checks checkHours).
       hours: "ساعات بين فحصٍ وآخر لحزمة جديدة",
       note: "من البيان الموقّع بتاريخ {date}.",
       link: "افتح البيان",
@@ -624,7 +625,7 @@ export const content = {
         },
         busy: {
           title: "تعذّر حفظ النموذج الآن.",
-          text: "وصلت من هذه الشبكة محاولاتٌ كثيرة في الساعة الأخيرة. حاول من جديد بعد ساعة.",
+          text: "بلغت قائمة الانتظار حدّها من التسجيلات في هذه الساعة، من هذه الشبكة أو من الجميع. حاول من جديد بعد ساعة.",
         },
         confirmed: {
           title: "أنت في قائمة الانتظار.",

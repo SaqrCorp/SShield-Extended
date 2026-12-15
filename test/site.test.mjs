@@ -624,3 +624,9 @@ test("the sitemap, robots.txt and manifests name the page's one origin", () => {
   }
   assert.match(read("_headers"), /manifest-src 'self'/);
 });
+
+test("the Arabic word for the hours between checks fits the number", () => {
+  // «ساعات» counts 3 to 10; another checkHours in server.json needs «ساعة» (11 and up) or «ساعتان».
+  const { checkHours } = JSON.parse(readFileSync(new URL("../server.json", import.meta.url), "utf8"));
+  assert.ok(checkHours >= 3 && checkHours <= 10, `site/content.mjs ar.stats.hours for ${checkHours}`);
+});
