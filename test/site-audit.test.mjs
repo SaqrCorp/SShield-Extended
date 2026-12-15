@@ -10,7 +10,7 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { CANARY, MAIL, audit, canaryUrl, compare, headerFindings, issueBody, mailFindings, main, servesSecret, sites, syncIssues, toCanary } from "../tools/site-audit.mjs";
+import { CANARY, MAIL, audit, behindAccess, canaryUrl, compare, headerFindings, issueBody, mailFindings, main, servesSecret, sites, syncIssues, toCanary } from "../tools/site-audit.mjs";
 
 const GOOD = {
   "strict-transport-security": "max-age=31536000; includeSubDomains",
@@ -51,6 +51,15 @@ test("headers: what is missing, a short HSTS, framing and inline script", () => 
   assert.deepEqual(short.map(f => f.key), ["s:hsts-short"]);
   const xfo = headerFindings(site, "/", new Headers({ ...GOOD, "content-security-policy": "default-src 'self'", "x-frame-options": "DENY" }));
   assert.deepEqual(xfo, []);
+});
+
+test("a page behind Cloudflare Access is not judged by Access's redirect", () => {
+  const to = location => new Response(null, { status: 302, headers: { location } });
+  assert.ok(behindAccess(to("https://team.cloudflareaccess.com/cdn-cgi/access/login/wasl.example?kid=1")));
+  assert.ok(!behindAccess(to("https://wasl.example/admin/")), "a redirect on the site is still checked");
+  assert.ok(!behindAccess(to("https://cloudflareaccess.com.evil.example/")));
+  assert.ok(!behindAccess(to("http://team.cloudflareaccess.com/")));
+  assert.ok(!behindAccess(new Response("ok", { headers: { location: "https://team.cloudflareaccess.com/" } })), "only a redirect");
 });
 
 test("secrets are recognised by content, never by a 200 alone", () => {

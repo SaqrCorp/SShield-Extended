@@ -254,6 +254,20 @@ async function get(fetchFn, url, { redirect = "manual" } = {}) {
   return { status: res.status, headers: res.headers, body: Buffer.concat(chunks) };
 }
 
+/**
+ * A redirect to Cloudflare Access's sign-in (a team's *.cloudflareaccess.com):
+ * the page is behind Access, so no visitor reads its headers until they have
+ * signed in, and Access's own redirect is not the site's to fix.
+ */
+export function behindAccess(r) {
+  const loc = r.status >= 300 && r.status < 400 ? r.headers.get("location") : null;
+  try {
+    return !!loc && new URL(loc).protocol == "https:" && new URL(loc).hostname.endsWith(".cloudflareaccess.com");
+  } catch {
+    return false;
+  }
+}
+
 /** Follow same-host redirects (at most 3) to the page a visitor ends on. */
 async function page(fetchFn, origin, path) {
   let url = new URL(path, origin).href;
@@ -302,7 +316,9 @@ export async function audit({ fetchFn = fetch, certDays = certDaysLeft, crtSh = 
         if (r.status >= 400) {
           push([finding(`${site.name}:status:${path}`, site.name, "status", "high", `${path} answers HTTP ${r.status}`)]);
         }
-        push(headerFindings(site, path, r.headers));
+        if (!behindAccess(r)) {
+          push(headerFindings(site, path, r.headers));
+        }
       });
     }
     if (!PRELOADED_TLDS.has(host.split(".").pop())) {

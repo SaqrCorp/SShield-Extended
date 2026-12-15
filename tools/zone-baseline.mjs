@@ -4,20 +4,22 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 // Bring Saqr Tech's Cloudflare zone to SShield's baseline
-// (docs/SECURITY-BASELINE.md): HTTPS and TLS settings, HSTS, DNSSEC, CAA,
-// the Free Managed Ruleset, one rate limiting rule for sign-in posts, Email
-// Routing with a dropping catch-all, DMARC, null SPF on hosts that send no
-// mail, MTA-STS and TLS reports, and (only when asked) Bot Fight Mode and
-// Cloudflare Access for the dashboards. Every part is on Cloudflare's free
-// plans. What is wanted is in baseline.json; this file only compares and
-// writes. Node only, no packages.
+// (docs/SECURITY-BASELINE.md): HTTPS and TLS settings, security level and
+// Browser Integrity Check, HSTS, DNSSEC, CAA, the Free Managed Ruleset, a
+// custom rule blocking scanner paths, one rate limiting rule for sign-in
+// posts, Email Routing with a dropping catch-all, DMARC, null SPF on hosts
+// that send no mail, MTA-STS and TLS reports, Bot Fight Mode (when
+// baseline.json says so) and (only when asked) Cloudflare Access for the
+// dashboards. Every part is on Cloudflare's free plans. What is wanted is in
+// baseline.json; this file only compares and writes. Node only, no packages.
 //
 //   node tools/zone-baseline.mjs                 read the zone, print what would change
 //   node tools/zone-baseline.mjs --apply         make the changes
 //   node tools/zone-baseline.mjs --replay f.json plan from saved GET answers, no network
 //
-//   --with-bot-fight-mode   also turn on Bot Fight Mode (off by default: it
-//                           cannot be skipped for API clients or the watcher)
+//   --with-bot-fight-mode   turn on Bot Fight Mode even when baseline.json's
+//                           botFightMode is false (it cannot be skipped for
+//                           API clients or the watcher; the tool never turns it off)
 //   --with-access           also set up Access apps for the dashboards
 //   --dmarc-policy P        none, quarantine or reject (default: baseline.json)
 //
@@ -109,6 +111,21 @@ export function rateLimitRule({ description, paths, requests, period, timeout })
   };
 }
 
+/**
+ * The custom rule that blocks paths only scanners ask for (secrets, other
+ * platforms' admin pages). contains and lower() are on every plan; matches
+ * (regular expressions) is not, so none is used.
+ */
+export function blockRule({ description, contains }) {
+  for (const p of contains) {
+    if (!/^\/[a-z0-9._~/-]+$/.test(p)) {
+      throw new Error(`block paths: bad path ${JSON.stringify(p)} (lower case, starting with /)`);
+    }
+  }
+  const any = contains.map(p => `lower(http.request.uri.path) contains ${JSON.stringify(p)}`).join(" or ");
+  return { description, expression: `(${any}) and not starts_with(http.request.uri.path, "/.well-known/")`, action: "block", enabled: true };
+}
+
 /** The rule that runs the Free Managed Ruleset in the zone's managed phase. */
 export function managedRule(id) {
   return { description: `${TAG}: Cloudflare Free Managed Ruleset`, expression: "true", action: "execute", action_parameters: { id }, enabled: true };
@@ -184,7 +201,8 @@ export async function readState(cf, { baseline = BASELINE, accountId, withBots =
   state.addresses = await pages(cf, `${A}/email/routing/addresses`);
   state.ratelimit = await cf("GET", `${Z}/rulesets/phases/http_ratelimit/entrypoint`);
   state.managed = await cf("GET", `${Z}/rulesets/phases/http_request_firewall_managed/entrypoint`);
-  if (withBots) {
+  state.custom = await cf("GET", `${Z}/rulesets/phases/http_request_firewall_custom/entrypoint`);
+  if (withBots || z.botFightMode) {
     state.bots = await cf("GET", `${Z}/bot_management`);
   }
   if (withAccess) {
@@ -280,7 +298,7 @@ export async function plan(state, { baseline = BASELINE, contact = CONTACT, dmar
     if (mail.mtaSts) {
       upsertTxt("email", `_mta-sts.${name}`, await stsRecord(policyText()), v => /^v=STSv1/i.test(v));
       upsertTxt("email", `_smtp._tls.${name}`, `v=TLSRPTv1; rua=mailto:${mail.tlsRpt}@${name}`, v => /^v=TLSRPTv1/i.test(v));
-      owner.push(`Deploy the MTA-STS Worker once the zone is active: npx wrangler@4.173.1 deploy -c mail/mta-sts/wrangler.toml`);
+      owner.push(`Deploy the MTA-STS Worker after any change to mail/mta-sts/ (the record above follows the policy): npx wrangler@4.173.1 deploy -c mail/mta-sts/wrangler.toml`);
     }
 
     const caa = at(name).filter(r => r.type == "CAA");
@@ -297,28 +315,37 @@ export async function plan(state, { baseline = BASELINE, contact = CONTACT, dmar
       step("email", "Email Routing on (adds its MX, SPF and DKIM records)", "POST", `${Z}/email/routing/enable`, {});
     }
     const addresses = state.addresses.ok ? state.addresses.result : [];
-    const dest = addresses.find(a => a.email?.toLowerCase() == contact.toLowerCase());
-    if (!dest) {
-      step("email", `destination ${contact}`, "POST", `${A}/email/routing/addresses`, { email: contact });
-      owner.push(`Open the message Cloudflare sends to ${contact} and confirm it; routing rules are added on the next run.`);
-    } else if (!dest.verified) {
-      owner.push(`Confirm ${contact} from Cloudflare's message; routing rules are added on the next run.`);
-    }
     const rules = state.rules.ok ? state.rules.result : [];
+    const ruleFor = to => rules.find(r => r.matchers?.some(m => m.type == "literal" && m.field == "to" && m.value?.toLowerCase() == to));
+    // A contact on the zone itself (hello@) is routed, not a destination:
+    // the other addresses go where its own rule sends it, else to the one
+    // confirmed destination. The inbox is never written in this repository.
+    const own = contact.toLowerCase().endsWith(`@${name}`);
+    const confirmed = addresses.filter(a => a.verified);
+    const target = own ? (ruleFor(contact.toLowerCase())?.actions?.find(a => a.type == "forward")?.value?.[0] ?? (confirmed.length == 1 ? confirmed[0].email : null)) : contact;
+    const dest = target && addresses.find(a => a.email?.toLowerCase() == target.toLowerCase());
+    if (!target) {
+      owner.push(`Add the inbox ${contact} should reach as a destination address (Email, Email Routing, Destination addresses) and confirm it; routing rules are added on the next run.`);
+    } else if (!dest) {
+      step("email", `destination ${target}`, "POST", `${A}/email/routing/addresses`, { email: target });
+      owner.push(`Open the message Cloudflare sends to ${target} and confirm it; routing rules are added on the next run.`);
+    } else if (!dest.verified) {
+      owner.push(`Confirm ${target} from Cloudflare's message; routing rules are added on the next run.`);
+    }
     for (const local of mail.addresses) {
       const to = `${local}@${name}`;
-      if (rules.some(r => r.matchers?.some(m => m.type == "literal" && m.field == "to" && m.value?.toLowerCase() == to))) {
+      if (ruleFor(to)) {
         continue;
       }
       if (!dest?.verified) {
-        skipped.push(`${to}: waits for ${contact} to be confirmed`);
+        skipped.push(`${to}: waits for ${target ?? "a destination"} to be confirmed`);
         continue;
       }
-      step("email", `${to} forwards to ${contact}`, "POST", `${Z}/email/routing/rules`, {
+      step("email", `${to} forwards to ${own ? `${contact}'s inbox` : target}`, "POST", `${Z}/email/routing/rules`, {
         name: `${TAG}: ${local}`,
         enabled: true,
         matchers: [{ type: "literal", field: "to", value: to }],
-        actions: [{ type: "forward", value: [contact] }],
+        actions: [{ type: "forward", value: [target] }],
       });
     }
     const ca = state.catchAll.ok ? state.catchAll.result : null;
@@ -333,9 +360,13 @@ export async function plan(state, { baseline = BASELINE, contact = CONTACT, dmar
     owner.push("Turn on DMARC Management (Email, DMARC Management) to receive the aggregate reports; this tool keeps the rua it adds.");
   }
 
-  // WAF: the managed ruleset and the rate limit.
-  const want = { managed: managedRule(z.managedRuleset), ratelimit: rateLimitRule(z.rateLimit) };
-  for (const [key, phase] of [["managed", "http_request_firewall_managed"], ["ratelimit", "http_ratelimit"]]) {
+  // WAF: the managed ruleset, the scanner paths and the rate limit.
+  const want = { managed: managedRule(z.managedRuleset), custom: blockRule(z.blockPaths), ratelimit: rateLimitRule(z.rateLimit) };
+  for (const [key, phase] of [
+    ["managed", "http_request_firewall_managed"],
+    ["custom", "http_request_firewall_custom"],
+    ["ratelimit", "http_ratelimit"],
+  ]) {
     const r = state[key];
     const rule = want[key];
     if (r.status == 404) {
@@ -360,7 +391,7 @@ export async function plan(state, { baseline = BASELINE, contact = CONTACT, dmar
     }
   }
 
-  if (withBots && state.bots?.ok && !state.bots.result?.fight_mode) {
+  if ((withBots || z.botFightMode) && state.bots?.ok && !state.bots.result?.fight_mode) {
     step("bots", "Bot Fight Mode on", "PUT", `${Z}/bot_management`, { fight_mode: true });
   }
 
@@ -369,10 +400,17 @@ export async function plan(state, { baseline = BASELINE, contact = CONTACT, dmar
     if (!state.accessOrg?.ok || !state.accessOrg.result) {
       owner.push("Access needs a Zero Trust organisation, and Cloudflare asks for a payment method even on the free plan. Create one, then run with --with-access again.");
     } else {
-      if (!state.idps.result?.some(i => i.type == "onetimepin")) {
+      const otp = state.idps.result?.find(i => i.type == "onetimepin");
+      if (!otp) {
         step("access", "one-time PIN sign-in", "POST", `${A}/access/identity_providers`, { type: "onetimepin", name: "One-time PIN", config: {} });
       }
-      const emails = [...new Set([contact, ...access.emails])];
+      // The same people as the app the owner set up by hand, so no address is written in this repository.
+      const source = access.policyFrom && state.apps.result?.find(a => a.name == access.policyFrom);
+      const copied = (source?.policies ?? []).filter(p => p.decision == "allow").flatMap(p => p.include ?? []);
+      const include = copied.length ? copied : [...new Set([contact, ...access.emails])].map(email => ({ email: { email } }));
+      if (access.policyFrom && !copied.length) {
+        skipped.push(`access: no allow policy on "${access.policyFrom}", so the apps let in ${contact} only`);
+      }
       for (const app of access.apps) {
         if (state.apps.result?.some(a => a.name == app.name)) {
           continue;
@@ -384,7 +422,8 @@ export async function plan(state, { baseline = BASELINE, contact = CONTACT, dmar
           self_hosted_domains: app.domains,
           session_duration: access.sessionDuration,
           app_launcher_visible: false,
-          policies: [{ name: `${TAG}: owners`, decision: "allow", include: emails.map(email => ({ email: { email } })), precedence: 1 }],
+          ...(otp ? { allowed_idps: [otp.id], auto_redirect_to_identity: true } : {}),
+          policies: [{ name: `${TAG}: owners`, decision: "allow", include, precedence: 1 }],
         });
       }
     }
