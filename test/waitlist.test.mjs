@@ -567,8 +567,8 @@ test("the Worker runs the waitlist's paths and the hourly prune, and leaves the 
 
 test("both languages show every feature, with no planning status, and a form that works without script and says what is sent", () => {
   const sent = {
-    en: ["We send you one email to confirm, then one when it opens.", "Every email has a link to leave."],
-    ar: ["نرسل إليك رسالةً واحدة لتأكيد بريدك، ثم رسالةً حين تُتاح الميزة.", "في كل رسالة رابطٌ للخروج من القائمة."],
+    en: ["We send you one email to confirm, then one when each feature you chose opens.", "Every email has a link to leave."],
+    ar: ["نرسل إليك رسالةً واحدة لتأكيد بريدك، ثم رسالةً حين تُتاح كل ميزة اخترتها.", "في كل رسالة رابطٌ للخروج من القائمة."],
   };
   for (const lang of ["en", "ar"]) {
     const t = content[lang];
