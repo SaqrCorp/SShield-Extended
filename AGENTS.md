@@ -29,8 +29,9 @@ secured: `docs/SECURITY-BASELINE.md`.
 | `crawler/`, `crawler-worker/` | The dangerous-site crawler and its free Worker (`docs/DETECTION.md`) |
 | `site/` | The SShield page and its waitlist Worker |
 | `server.json` | The one place for Saqr Tech's public addresses, the contact and the operator |
-| `baseline.json` | What the zone, the mail domain and each site must have; the watcher's site list |
+| `baseline.json` | What the zone, the mail domain and each site must have; the watcher's site list. The zone's name is `server.json`'s `zone` |
 | `test/` | Node tests for all of the above |
+| `docs/HANDOVER.md` | For a new engineer: where each Worker lives and on which account, every secret and variable, what a move changes, the tools that check the zone after it, the open risks; links the company kit in SaqrCorp/SadimBrowser-internal `handover/` |
 
 ## Rules that are easy to break
 

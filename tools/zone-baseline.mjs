@@ -28,13 +28,16 @@
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { CONTACT } from "../lib/hosts.mjs";
+import { CONTACT, ZONE } from "../lib/hosts.mjs";
 import { policyText, stsRecord } from "../mail/mta-sts/policy.mjs";
 
 const API = "https://api.cloudflare.com/client/v4";
 const TAG = "sshield-baseline";
 
-export const BASELINE = JSON.parse(readFileSync(new URL("../baseline.json", import.meta.url), "utf8"));
+// The zone's name is server.json's zone, the one place it is written
+// (lib/hosts.mjs); baseline.json holds what the zone must have.
+const WANTED = JSON.parse(readFileSync(new URL("../baseline.json", import.meta.url), "utf8"));
+export const BASELINE = { ...WANTED, zone: { ...WANTED.zone, name: ZONE } };
 
 // ---- Values ----------------------------------------------------------------
 
