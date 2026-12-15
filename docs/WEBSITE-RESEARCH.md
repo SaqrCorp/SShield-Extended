@@ -35,10 +35,11 @@ Graph and Twitter tags, heading outline, footer), and what each pattern means fo
 4. **The product as the picture.** The pages keep their drawn pictures of the browser (`site/pictures.mjs`), made from
    the browser's own words and shapes; they stay current with the copy and load nothing from another origin.
 5. **Grouped footer that links the family.** Columns for SShield and for Saqr Tech: the company site, Wasl, Nour,
-   Sadim, Saqr Icons and Saqr Tech on X, all read from `server.json` through `lib/hosts.mjs`.
+   Sadim and Saqr Icons, all read from `server.json` through `lib/hosts.mjs`. Saqr Tech has no social accounts, so
+   the footer links none (owner, 2026-12-15).
 6. **Link cards with alt text.** Each page keeps its own title, description (150 to 160 characters in each
-   language), 1200 x 630 card, `og:image:alt` and `twitter:image:alt`; `twitter:site` now names @SaqrCorp, and the
-   organisation's structured data links the X profile.
+   language), 1200 x 630 card, `og:image:alt` and `twitter:image:alt`. There is no `twitter:site` or
+   `twitter:creator` tag and no `sameAs` in the organisation's structured data: Saqr Tech has no social accounts.
 7. **Calm copy.** Lines about how the work is done, plans, hosting and repository files were cut (`site/content.mjs`,
    copy rules at the top).
 
