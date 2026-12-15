@@ -167,7 +167,7 @@ export const content = {
         byline: "Travel desk, 4 min read",
         paragraphs: [
           "Six overnight routes reopen this spring, with sleeper cars and a later last departure.",
-          "Tickets go on sale a month ahead. Seats cost less on weekdays, and a bed costs about as much as a hotel room.",
+          "Tickets can be booked a month ahead. Seats cost less on weekdays, and a bed costs about as much as a hotel room.",
           "Trains leave on Fridays at 22:40 and arrive at 07:15.",
         ],
       },
