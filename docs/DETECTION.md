@@ -113,7 +113,8 @@ exercise them in CI):
 - Only GET, HEAD and OPTIONS leave the browser. Any other request is recorded and answered with an empty 204, so a
   skimmer's POST is seen and never sent. Forms are never submitted.
 - Names are resolved by the crawler first and refused if any answer is a private, loopback, link-local, shared or
-  reserved address (`isPrivateAddress`). A page cannot send the crawler into the runner's network.
+  reserved address (`isPrivateAddress`; IPv6 is read group by group, so an IPv4 address inside it, as `::ffff:7f00:1`,
+  NAT64 or 6to4, counts as that address). A page cannot send the crawler into the runner's network.
 - A download is read for its hash and first 16 bytes, then deleted. Nothing is executed.
 - A visit stops at the first limit: 20 s to load, 60 s in all, 300 requests, 60 scripts (`config.mjs` `LIMITS`).
 - The user agent is the browser's own with "Headless" removed, the language is English, the clock is UTC. After the
@@ -441,7 +442,7 @@ which stays as the by-hand tool.
   pushes to `POST /candidates`; the Worker checks each host again with the same guard. The job keeps the logs'
   positions and, for a log that answered `429`, when it may be read again (3 hours later) in the Worker (`/state`).
   The job fails, so GitHub mails the repository's admins, when the Worker's last run is over 7 hours old or failed.
-- **Reports** (`POST /report`, section 12 decision 7). Turnstile and an Origin check guard it; it fails closed. Host
+- **Reports** (`POST /report`, section 12 decision 7). Turnstile and a same-origin check (`Sec-Fetch-Site` first, else `Origin`) guard it; it fails closed. Host
   only; 5 reports a day for an address (kept as a keyed hash for two days) and 300 for the form.
 - **Output.** `GET /verdicts.txt` and `/verdicts.json` with a bearer token (`SHIELD_CRAWLER_TOKEN`): only hosts that
   passed two checks from two runs at least 30 minutes apart and have not expired, still passing the guard. The export is
