@@ -8,18 +8,23 @@ main = "worker/index.mjs"
 compatibility_date = "2026-12-01"
 workers_dev = true
 
-# Static assets answer every path but the waitlist's, so a page view never runs
-# the script and never counts against the 100,000 Worker requests a day.
-# workers_dev stays true: the page's canonical address (server.json
-# canonical.site) is answered by the forwarder in forwarder/ on the domain's
-# account, which fetches this host, and old links, the badge and Wasl's API
-# keep using it. So no route is added here and the script never redirects
-# (docs/LAUNCH-RUNBOOK.md; test/hosts.test.mjs checks both).
+# The script runs first for every path but the static files, so it can move a
+# direct visit to a page on this workers.dev host to the canonical address
+# (server.json canonical.site; site/worker/moved.mjs). Files are served by the
+# assets without it and never move, so the badge other sites embed, the fonts,
+# robots.txt, sitemap.xml and /.well-known/ cost no Worker request. A page view
+# costs one, far under the 100,000 Worker requests a day.
+# workers_dev stays true: the canonical address is answered by the forwarder in
+# forwarder/ on the domain's account, which fetches this host, and the badge,
+# the waitlist's links and Wasl's API keep using it. The script tells the
+# forwarder's request from a visitor's (viaForwarder in site/worker/visitor.mjs)
+# and serves it, so nothing loops (docs/LAUNCH-RUNBOOK.md; test/hosts.test.mjs
+# checks this list).
 [assets]
 directory = "./dist"
 binding = "ASSETS"
 not_found_handling = "404-page"
-run_worker_first = ["/waitlist/join", "/waitlist/confirm", "/waitlist/leave", "/waitlist/api/*"]
+run_worker_first = ["/*", "!/styles.css", "!/motion.js", "!/fonts/*", "!/icons/*", "!/og/*", "!/shots/*", "!/brand/*", "!/badge/*", "!/favicon.ico", "!/apple-touch-icon.png", "!/robots.txt", "!/sitemap.xml", "!/.well-known/*", "!/manifest.webmanifest", "!/ar/manifest.webmanifest"]
 
 # The waitlist (site/migrations). The workflow creates the database if it is
 # missing and writes its id here before it deploys (the id is not a secret).

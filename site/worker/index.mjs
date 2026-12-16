@@ -2,18 +2,23 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// The page Worker `secure` (site/wrangler.toml). Static assets answer every
-// path but those in run_worker_first, so a page view never runs this script
-// and never counts against the free plan's Worker requests. Those paths are
-// the waitlist's (site/worker/waitlist.mjs), and the hourly Cron Trigger prunes
-// its rows.
+// The page Worker `secure` (site/wrangler.toml). It runs first for every path
+// but the static files (run_worker_first): the waitlist's paths
+// (site/worker/waitlist.mjs), and the pages, which come from the assets. The
+// hourly Cron Trigger prunes the waitlist's rows.
 //
 // The page's canonical address (server.json canonical.site) is answered by
 // the forwarder (forwarder/), which passes every request to this Worker's
-// workers.dev host. So this Worker never redirects one host to the other: the
-// forwarder's own request would come back to it. Both hosts serve the same
-// pages; every canonical tag, link and email names the canonical address.
+// workers.dev host. Since the owner asked on 2026-12-16 for every workers.dev
+// page to move, a direct visit to that host (GET or HEAD for a page) answers
+// 301 to the same path and query on the canonical address, cached an hour. A
+// request through the forwarder is never moved: viaForwarder
+// (site/worker/visitor.mjs) knows it by CF-Worker naming Saqr Tech's zone and
+// cf-connecting-ip in Cloudflare's Workers range, which no visitor can send,
+// so the forwarder's own request is served and nothing loops. What never moves
+// is in site/worker/moved.mjs.
 
+import { moved } from "./moved.mjs";
 import { handleApi, handleConfirm, handleJoin, handleLeave, prune } from "./waitlist.mjs";
 
 export default {
@@ -23,7 +28,7 @@ export default {
     if (pathname == "/waitlist/confirm") return handleConfirm(request, env);
     if (pathname == "/waitlist/leave") return handleLeave(request, env);
     if (pathname.startsWith("/waitlist/api/")) return handleApi(request, env);
-    return env.ASSETS.fetch(request);
+    return moved(request) ?? env.ASSETS.fetch(request);
   },
 
   async scheduled(controller, env, ctx) {

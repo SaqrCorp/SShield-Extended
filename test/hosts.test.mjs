@@ -94,10 +94,15 @@ test("each canonical address has its route, and the old workers.dev host stays o
     assert.match(routed, /custom_domain = true/, ROUTED[kind]);
   }
   // The forwarder fetches the page Worker's workers.dev host, so the page Worker
-  // never redirects (it would loop) and its script runs only for the waitlist.
+  // moves only a direct visit (site/worker/moved.mjs) and serves the forwarder's
+  // request, which would otherwise loop. Its script runs for the pages and the
+  // waitlist, never for a file.
   assert.match(read("forwarder/wrangler.toml"), new RegExp(`^TARGET = "${new URL(SETTINGS.site).origin}"$`, "m"));
-  assert.match(read(CONFIGS.site), /^run_worker_first = \[/m);
-  assert.doesNotMatch(read("site/worker/index.mjs"), /canonicalRedirect/);
+  assert.match(read(CONFIGS.site), /^run_worker_first = \["\/\*", "!\/styles\.css",/m);
+  for (const file of ["badge/*", "fonts/*", "robots.txt", "sitemap.xml", ".well-known/*", "manifest.webmanifest"]) {
+    assert.ok(read(CONFIGS.site).includes(`"!/${file}"`), `${file} is served without the script`);
+  }
+  assert.match(read("site/worker/moved.mjs"), /viaForwarder\(request\)/);
 });
 
 test("the security contact and the zone the forwarder runs on are Saqr Tech's domain", () => {

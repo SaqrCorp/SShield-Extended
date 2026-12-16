@@ -17,7 +17,7 @@ Read from Cloudflare on 2026-12-15. Account ids are in [INVENTORY.md](https://gi
 | Part | Account (workers.dev subdomain) | Address | Notes |
 | --- | --- | --- | --- |
 | `sadim-shield`: signed lists, assets only (`wrangler.toml`) | kimo (`sqr`) | `https://sadim-shield.sqr.workers.dev/` (`server.json` `server`) | Deployed today by SaqrCorp/SadimBrowser's shield workflows, not from here. Every Sadim build reads it |
-| `secure`: page and waitlist (`site/`) | SShield (`sshield`) | `https://secure.sshield.workers.dev/` (`server.json` `site`) | D1 `sshield-waitlist` (emails), cron `23 * * * *`, no secret |
+| `secure`: page and waitlist (`site/`) | SShield (`sshield`) | `https://secure.sshield.workers.dev/` (`server.json` `site`) | D1 `sshield-waitlist` (emails), cron `23 * * * *`, no secret. A direct visit to a page here answers 301 to `sshield.saqrcorp.tech`; the forwarder's request, files, `/badge/*`, `/.well-known/` and the waitlist's paths are served (`site/worker/moved.mjs`) |
 | `sshield`: forwarder (`forwarder/`) | kimo | `https://sshield.saqrcorp.tech` (custom domain; workers.dev off) | Worker var `TARGET`; deployed by hand |
 | `sadim-shield-crawler`, this repository's copy (`crawler-worker/`) | SShield | `https://sadim-shield-crawler.sshield.workers.dev/` (`server.json` `reportURL`) | D1 `sadim-shield-crawler`, Browser binding, cron `7 */2 * * *`, two Worker secrets |
 | `sadim-shield-crawler`, SaqrCorp/SadimBrowser's copy | kimo | `https://sadim-shield-crawler.sqr.workers.dev/` | Same D1 name, binding, cron and secret names; installed Sadim builds open its report form |

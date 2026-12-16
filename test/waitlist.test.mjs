@@ -578,10 +578,12 @@ test("the Worker runs the waitlist's paths and the hourly prune, and leaves the 
   assert.equal(waits.length, 1);
   await waits[0];
   const wrangler = read("../site/wrangler.toml");
-  // The script runs only for the waitlist's paths: it never redirects, because the
-  // forwarder on the canonical address fetches this Worker's workers.dev host.
-  assert.match(wrangler, /run_worker_first = \["\/waitlist\/join", "\/waitlist\/confirm", "\/waitlist\/leave", "\/waitlist\/api\/\*"\]/);
-  assert.equal((await worker.fetch(new Request(`${new URL(SETTINGS.site).origin}/ar/`), env)).status, 200);
+  // The script runs for every path but the files, so it can move a direct visit to
+  // a page; the waitlist's paths are among those it runs for.
+  assert.match(wrangler, /run_worker_first = \["\/\*", /);
+  assert.doesNotMatch(wrangler, /"!\/waitlist/);
+  const forwarded = { "cf-worker": SETTINGS.zone, "cf-connecting-ip": "2a06:98c0:3600::103" };
+  assert.equal(await (await worker.fetch(new Request(`${WORKER_ORIGIN}/ar/`, { headers: forwarded }), env)).text(), "asset");
   // Every hour, so a rate-limit key is gone within two hours of its hour even when nobody joins, as the page says.
   assert.match(wrangler, /\[triggers\]\ncrons = \["\d+ \* \* \* \*"\]/);
   assert.doesNotMatch(wrangler, /send_email|RESEND|WAITLIST_READ_TOKEN/);
@@ -663,6 +665,10 @@ test("x-saqr-client-ip counts only on a subrequest from a Worker on Saqr Tech's 
   assert.equal(ask({ "cf-connecting-ip": "203.0.113.7", [CLIENT_IP_HEADER]: "198.51.100.4" }), "203.0.113.7");
   assert.equal(ask({ "cf-connecting-ip": workers, "cf-worker": "other.example", [CLIENT_IP_HEADER]: "198.51.100.4" }), workers);
   assert.equal(ask({ "cf-connecting-ip": workers, "cf-worker": `x.${zone}`, [CLIENT_IP_HEADER]: "198.51.100.4" }), workers);
+  // CF-Worker on a connection from outside Cloudflare's Workers range: not trusted either.
+  assert.equal(ask({ "cf-connecting-ip": "203.0.113.7", "cf-worker": zone, [CLIENT_IP_HEADER]: "198.51.100.4" }), "203.0.113.7");
+  assert.equal(ask({ "cf-connecting-ip": "2a06:98d0::1", "cf-worker": zone, [CLIENT_IP_HEADER]: "198.51.100.4" }), "2a06:98d0::1");
+  assert.equal(ask({ "cf-connecting-ip": "2a06:98c7:ffff::1", "cf-worker": zone, [CLIENT_IP_HEADER]: "198.51.100.4" }), "198.51.100.4");
   // Forwarded without the header: the address Cloudflare gave.
   assert.equal(ask({ "cf-connecting-ip": workers, "cf-worker": zone }), workers);
 
@@ -676,6 +682,42 @@ test("x-saqr-client-ip counts only on a subrequest from a Worker on Saqr Tech's 
   for (let i = 0; i < LIMITS.perAddressPerHour; i++) assert.equal(await join("203.0.113.50", i), "/waitlist/thanks/");
   assert.equal(await join("203.0.113.50", 99), "/waitlist/busy/");
   assert.equal(await join("198.51.100.60", 100), "/waitlist/thanks/");
+});
+
+test("a direct visit to a page on the workers.dev host moves to the canonical address; the forwarder's request, files and the waitlist stay", async () => {
+  const env = { DB: makeDb(), ASSETS };
+  const ask = (path, init = {}) => worker.fetch(new Request(`${WORKER_ORIGIN}${path}`, init), env);
+  const zone = SETTINGS.zone;
+  const forwarder = { "cf-worker": zone, "cf-connecting-ip": "2a06:98c0:3600::103" };
+  assert.notEqual(ORIGIN, WORKER_ORIGIN);
+
+  for (const method of ["GET", "HEAD"]) {
+    const res = await ask("/ar/?ref=a&b=2", { method });
+    assert.equal(res.status, 301);
+    assert.equal(res.headers.get("location"), `${ORIGIN}/ar/?ref=a&b=2`);
+    assert.equal(res.headers.get("cache-control"), "public, max-age=3600");
+  }
+  assert.equal((await ask("/")).headers.get("location"), `${ORIGIN}/`);
+  assert.equal((await ask("/waitlist/thanks/")).headers.get("location"), `${ORIGIN}/waitlist/thanks/`);
+
+  // The forwarder's own request is served, so nothing loops; a visitor cannot pass as it.
+  assert.equal(await (await ask("/ar/", { headers: forwarder })).text(), "asset");
+  assert.equal((await ask("/ar/", { headers: { "cf-worker": zone, "cf-connecting-ip": "203.0.113.7" } })).status, 301);
+  assert.equal((await ask("/ar/", { headers: { "cf-worker": "other.example", "cf-connecting-ip": "2a06:98c0:3600::103" } })).status, 301);
+  assert.equal((await ask("/ar/", { headers: { "cf-worker": zone, "cf-connecting-ip": "2a06:98d0::1" } })).status, 301);
+  // On the canonical address (as a test or a later route would ask it): never moved.
+  assert.equal(await (await worker.fetch(new Request(`${ORIGIN}/ar/`), env)).text(), "asset");
+
+  // Files, /.well-known/ and the badge keep answering on the old host.
+  for (const path of ["/styles.css", "/badge/secured-by-sshield.svg", "/.well-known/security.txt", "/robots.txt", "/ar/manifest.webmanifest"]) {
+    assert.equal(await (await ask(path)).text(), "asset", path);
+  }
+  // Other methods are never moved.
+  assert.notEqual((await ask("/ar/", { method: "POST" })).status, 301);
+  // The waitlist answers on the old host: the links in emails already sent and Wasl's signed API.
+  assert.equal((await ask("/waitlist/join")).status, 405);
+  assert.equal((await ask("/waitlist/api/entries")).status, 404);
+  for (const path of ["/waitlist/confirm", "/waitlist/leave"]) assert.notEqual((await ask(path)).status, 301, path);
 });
 
 test("Wasl's key is read at its address on the domain, and at its workers.dev address when that cannot be read", async () => {
