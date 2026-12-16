@@ -127,8 +127,9 @@ function website(t) {
 }
 
 // SShield as software: it runs in a browser on the device (docs/SHIELD.md),
-// built into Sadim, whose download page offers Windows and Linux builds. The
-// code and the community terms cost nothing.
+// built into Sadim, whose download page offers Windows and Linux builds. No
+// Offer node: a price of 0 is how search results come to call a product free,
+// and no Saqr Tech page says that (owner, 2026-12-16; AGENTS.md, "Copy").
 function software(t) {
   return {
     "@type": "SoftwareApplication",
@@ -142,7 +143,6 @@ function software(t) {
     inLanguage: t.lang,
     license: LINKS.licence,
     publisher: { "@id": ORG_ID },
-    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
   };
 }
 

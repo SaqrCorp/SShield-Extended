@@ -210,8 +210,14 @@ test("the words keep the house rules", () => {
       assert.doesNotMatch(title, /:/, `${lang}: no colon-led title`);
     }
   }
-  // An open source tool published by Saqr Tech, stated flatly.
-  assert.doesNotMatch(copy, /\bfree\b|no cost|for nothing|out now|مجان|بلا مقابل/i, "no price as a selling point");
+  // An open source tool published by Saqr Tech, stated flatly: never free or
+  // costing nothing, never its languages (owner, 2026-12-14 and 2026-12-16).
+  assert.doesNotMatch(
+    copy,
+    /\bfree\b|no cost|costs? nothing|no charge|for nothing|out now|مجان|بلا مقابل|دون مقابل|لا يكلف/i,
+    "no price as a selling point"
+  );
+  assert.doesNotMatch(copy, /bilingual|both languages|two languages|\bEnglish\b|بلغتين|باللغتين|ثنائي اللغة|الإنجليزية/i, "no language support as a selling point");
   assert.doesNotMatch(copy, /\bindependent\b|مستقل/i, "no 'independent'");
   assert.doesNotMatch(copy, /\bEgypt|\bCairo\b|مصر|القاهرة/i, "no nationality lead");
   assert.match(content.en.meta.description, /open source/i);
@@ -612,7 +618,9 @@ test("each page has its own link preview, in its language", () => {
     if (kind == "home") {
       const app = graph.find(n => n["@type"] == "SoftwareApplication");
       assert.equal(app.name, "SShield", path);
-      assert.equal(app.offers.price, "0", path);
+      // No price, so no search result calls SShield free (owner, 2026-12-16).
+      assert.equal(app.offers, undefined, path);
+      assert.doesNotMatch(JSON.stringify(graph), /"price"|isAccessibleForFree/, path);
       assert.equal(app.aggregateRating, undefined, "no rating anyone did not give");
     } else {
       const list = graph.find(n => n["@type"] == "BreadcrumbList");

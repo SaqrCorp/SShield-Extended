@@ -51,8 +51,10 @@ secured: `docs/SECURITY-BASELINE.md`.
   (`saqrtech`) lists only joined names such as `saqrtech`, `nourengine` and `sadimbrowser`: `nour`, `wasl`, `saqr`,
   `sadim` and `zaki` are common Arabic words and names, and would flag ordinary sites.
 - **Dependencies.** Each one, services included, has a row in `docs/DEPENDENCIES.md`.
-- **Copy.** No em or en dashes, no hype words, never a line selling language support. English and Arabic are equal;
-  Arabic is written natively with Arabic-Indic digits, and CSS uses logical properties.
+- **Copy.** No em or en dashes, no hype words, never a line selling language support, and never a line saying
+  SShield is free or costs nothing (owner, 2026-12-16), in either language: copy, meta, cards and JSON-LD, where that
+  means no `Offer` with a price of 0. A plain FAQ answer on cost and licence text (MPL-2.0, OFL) may stay. English and
+  Arabic are equal; Arabic is written natively with Arabic-Indic digits, and CSS uses logical properties.
 - **Secrets.** Never committed. The signing key lives only in the `shield` environment.
 
 ## Archived notes
