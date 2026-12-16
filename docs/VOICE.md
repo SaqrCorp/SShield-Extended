@@ -36,8 +36,8 @@ adjectives in a row.
 | Instead of | Write |
 | --- | --- |
 | "Fast, private and secure." | "SShield's lists are signed and checked before they load." |
-| "Pages without ads or trackers." | "Blocks ads and trackers in the Sadim browser, and stops phishing pages before they open." |
-| "Community lists, compiled into one bundle." | "EasyList, uBlock Origin and Phishing.Database lists in one signed bundle." |
+| "Pages without ads or trackers." | "Blocks ads and trackers, and stops phishing pages before they open." |
+| "Community lists, compiled into one bundle." | "Sadim installs lists only when SShield's key has signed them." |
 | "SShield: blocks ads, trackers and dangerous sites" | "SShield blocks ads, trackers and phishing pages in Sadim" |
 | "Whether you're a developer or a browser user..." | "verifyEnvelope returns the manifest when a pinned key signed it, and null otherwise." |
 
