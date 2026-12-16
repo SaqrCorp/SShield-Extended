@@ -35,6 +35,14 @@ secured: `docs/SECURITY-BASELINE.md`.
 
 ## Rules that are easy to break
 
+- **Task first** (owner, 2026-12-16). People come to get something done, not to read about the product. The first
+  screen does the main task: on the page, the way to get SShield (Sadim's download), straight after the one line,
+  with what the click opens and where Sadim runs said before the click. Every change removes steps: no account
+  before a result unless the task needs one; limits shown before the person starts, never after (a form says what
+  it needs before it is sent); after a result, the next action is one click; text inside the product (Sadim's
+  SShield panel, the warning page, Settings) is instructions and results, never selling SShield: no tab, prompt or
+  count the person did not ask for. Marketing pages keep the product one click away, and nothing on them waits for
+  an animation. Judge a change by steps and seconds from landing to done (`docs/research/2026-12-16-task-first.md`).
 - **Licence header.** Every code file starts with the MPL-2.0 header. No packages at the root.
 - **Addresses.** Code reads hosts, the contact and the operator from `server.json` through `lib/hosts.mjs`;
   `test/hosts.test.mjs` fails on a literal in any `.mjs` outside `test/`. Other hosts go in `baseline.json`.

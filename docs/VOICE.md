@@ -4,6 +4,13 @@ The page's words live in `site/content.mjs`, in English and in Arabic. Each lang
 translated from the other. The copy rules at the top of that file still apply; this file holds the phrases that are
 never written. `test/site.test.mjs` checks the page against them.
 
+## Task first (owner, 16 December 2026)
+
+People come to get SShield, not to read about it. Nothing to read stands between the hero's one line and the gold
+button; the words right under the button say what it opens and where Sadim runs; a form says what it needs before
+it is sent. Words inside the product are instructions and results, never selling it. `AGENTS.md`, "Task first";
+the measurements are in `docs/research/2026-12-16-task-first.md`.
+
 ## Phrases we never write (owner, 14 December 2026)
 
 Generic, machine-sounding copy is out. Every line says one thing only this product does, or a fact a reader can
