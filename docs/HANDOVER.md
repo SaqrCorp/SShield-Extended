@@ -41,7 +41,9 @@ page, `node tools/fetch.mjs lists` then `node tools/build.mjs` for a bundle. The
 - `shield-publish.yml`: every 6 hours and by hand, main only; builds with no secret, signs in the `shield`
   environment, deploys `sadim-shield`. Off until `SHIELD_PUBLISH_ENABLED` is `true`.
 - `shield-site-deploy.yml`: the page `secure`, daily, on a push to the page and by hand. Without
-  `CLOUDFLARE_API_TOKEN` it builds and stops with a notice.
+  `CLOUDFLARE_API_TOKEN` it builds and stops with a notice. After a deploy on `main` it pings IndexNow with the
+  sitemap's addresses (`site/indexnow.mjs`; only today's lastmod on the daily run); a failed ping is a warning. The
+  IndexNow key is `server.json` `indexNow.key`, public by design and served at `/<key>.txt` on the canonical host.
 - `shield-crawler-deploy.yml` and `shield-crawler-feed.yml`: the crawler Worker and its queue. Off until
   `SHIELD_CRAWLER_ENABLED` is `true`.
 - `shield-live-check.yml` (four times a day), `site-audit.yml` (daily), `shield-alerts.yml` (an issue per failing

@@ -25,7 +25,7 @@
 //   either language. Each line says one thing SShield does or a fact a reader
 //   can check.
 
-import { COMMUNITY, COMPANY, CONTACT, ICONS_SITE, LIVE_MANIFEST, NOUR, OPERATOR, SADIM, SITE, WASL } from "../lib/hosts.mjs";
+import { COMMUNITY, COMPANY, CONTACT, GITHUB_ORG, ICONS_SITE, LIVE_MANIFEST, NOUR, OPERATOR, SADIM, SITE, WASL } from "../lib/hosts.mjs";
 
 // The sign-up code on the link to Wasl (SaqrCorp/Wasl
 // packages/core/src/signupRef.ts): Wasl keeps the first code a device sees and
@@ -45,7 +45,7 @@ const community = lang => ({
 // canonical address once Saqr Tech has its own domain, today's workers.dev
 // one until then.
 export { LIVE_MANIFEST, SITE };
-export const REPO = "https://github.com/SaqrCorp/SShield-Extended";
+export const REPO = `${GITHUB_ORG}/SShield-Extended`;
 export const EMAIL = CONTACT;
 
 const file = path => `${REPO}/blob/main/${path}`;

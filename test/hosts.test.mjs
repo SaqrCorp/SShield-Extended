@@ -14,7 +14,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { CONTACT, CRAWLER_WORKER, LIST_SERVER, LIVE_MANIFEST, OPERATOR, REPORT_URL, SETTINGS, SITE, canonicalOrigin, canonicalRedirect, linkOrigin, publicAddresses } from "../lib/hosts.mjs";
+import { COMPANY_LOGO, COMPANY_ORG_ID, CONTACT, CRAWLER_WORKER, GITHUB_ORG, LIST_SERVER, LIVE_MANIFEST, OPERATOR, REPORT_URL, SETTINGS, SITE, canonicalOrigin, canonicalRedirect, linkOrigin, publicAddresses } from "../lib/hosts.mjs";
 import { allowlisted, parseAllowlist } from "../tools/dangerous.mjs";
 import { SECURITY_TXT_EXPIRES, securityTxt } from "../site/build.mjs";
 
@@ -41,6 +41,15 @@ test("server.json holds the addresses, the contact and the operator in both lang
   assert.match(CONTACT, /^[^\s@]+@[a-z0-9.-]+\.[a-z]{2,}$/);
   assert.ok(OPERATOR.en.trim() && OPERATOR.ar.trim());
   assert.match(OPERATOR.ar, /[\u0600-\u06ff]/, "the Arabic operator name is written in Arabic");
+  // The company node every Saqr Tech site shares: its GitHub organisation (no
+  // trailing slash, as the company site writes it) and its logo on the company site.
+  assert.match(SETTINGS.github, /^https:\/\/github\.com\/[A-Za-z0-9-]+$/);
+  assert.equal(GITHUB_ORG, SETTINGS.github);
+  assert.match(SETTINGS.companyLogo.path, /^[a-z0-9/-]+\.png$/);
+  assert.equal(COMPANY_LOGO.url, new URL(SETTINGS.companyLogo.path, SETTINGS.company).href);
+  assert.equal(COMPANY_ORG_ID, `${SETTINGS.company}#organization`);
+  assert.ok(Number.isInteger(COMPANY_LOGO.width) && COMPANY_LOGO.width >= 112 && COMPANY_LOGO.height == COMPANY_LOGO.width);
+  assert.match(SETTINGS.indexNow.key, /^[A-Za-z0-9-]{8,128}$/);
   assert.deepEqual(Object.keys(SETTINGS.canonical).sort(), ["reportURL", "server", "site"]);
   for (const [kind, address] of Object.entries(SETTINGS.canonical)) {
     if (!address) continue;
