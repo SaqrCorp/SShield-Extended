@@ -615,8 +615,10 @@ test("both languages show every feature, with no planning status, and a form tha
       assert.ok(s.includes(`href="${t.waitlist.path}"`));
     }
     // The home page links it twice, from the badge terms and the footer's Business and Enterprise; the "next" section is gone.
+    // The panel under the header has no link in the HTML: its words and link come from Wasl (test/site.test.mjs).
     const home = page(lang);
     assert.equal(home.split(`href="${t.waitlist.path}"`).length - 1, 2, lang);
+    assert.ok(home.includes('<a class="notice-link" hidden></a>'), lang);
     assert.ok(home.includes(`<li><a href="${t.waitlist.path}">${t.waitlist.eyebrow}</a></li>`), lang);
     assert.ok(home.includes(t.privacy.waitlist), lang);
   }

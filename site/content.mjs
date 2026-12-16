@@ -296,6 +296,14 @@ export const content = {
           "SShield's gold shield mark and name on a dark ground, with the lines: Business and Enterprise. A waitlist for the paid terms. Open source, MPL-2.0. Saqr Tech.",
       },
       crumb: "Waitlist",
+      // The panel under the header on the main page (site/build.mjs notice()).
+      // Its words and link come from Wasl's dashboard (/api/panels, read by
+      // site/public/motion.js); only the landmark's name and the close button's
+      // label are written here.
+      panel: {
+        name: "Notice",
+        close: "Close",
+      },
       eyebrow: "Business and Enterprise",
       title: "A waitlist for the paid terms.",
       lead: "Contract terms for products built on SShield's hosted lists. Choose the features you want.",
@@ -591,6 +599,10 @@ export const content = {
           "علامة SShield، الدرع الذهبي واسمه، على خلفية داكنة، ومعها السطور: الأعمال والمؤسسات. قائمة انتظار للخطط المدفوعة. مفتوح المصدر، برخصة MPL-2.0. صقر تك.",
       },
       crumb: "قائمة الانتظار",
+      panel: {
+        name: "إشعار",
+        close: "إغلاق",
+      },
       eyebrow: "الأعمال والمؤسسات",
       title: "قائمة انتظار للخطط المدفوعة.",
       lead: "شروطٌ بعقد للمنتجات التي تعتمد على قوائم SShield المستضافة. اختر الميزات التي تريدها.",

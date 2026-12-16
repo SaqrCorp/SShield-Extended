@@ -41,7 +41,7 @@
 // hash whose key is made each hour, and the key and the counts are deleted
 // within two hours.
 
-import { canonicalOrigin, linkOrigin, WASL, WASL_PREVIOUS } from "../../lib/hosts.mjs";
+import { canonicalOrigin, linkOrigin, WASL, WASL_ORIGIN, WASL_PREVIOUS } from "../../lib/hosts.mjs";
 import FEATURE_FILE from "../../waitlist/features.json" with { type: "json" };
 import { content } from "../content.mjs";
 import { FORM_IN_PAGE, waitlistForm } from "../waitlist-form.mjs";
@@ -194,8 +194,9 @@ export async function join(db, entry, now) {
 // HSTS as site/public/_headers sends it (docs/SECURITY-BASELINE.md, "Websites").
 const NO_STORE = { "cache-control": "no-store", "strict-transport-security": "max-age=31536000; includeSubDomains", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer" };
 // The same policy as site/public/_headers, for the pages this script answers with.
-export const PAGE_CSP =
-  "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; manifest-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+// connect-src names Wasl's origin (server.json wasl): the main page's script
+// reads the panel's words from Wasl's /api/panels (site/public/motion.js).
+export const PAGE_CSP = `default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; manifest-src 'self'; connect-src 'self' ${WASL_ORIGIN}; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`;
 
 const notFound = () => new Response("Not found", { status: 404, headers: NO_STORE });
 const statePath = (lang, state) => `${lang == "ar" ? "/ar" : ""}/waitlist/${state}/`;

@@ -361,6 +361,77 @@ main:focus {
   }
 }
 
+/* The panel under the main page's header (site/build.mjs notice()): one line
+ * on the soft ground, a hairline under it, the link in the accent text colour,
+ * and a close button. Hidden until motion.js fills it from Wasl. */
+
+.notice {
+  border-block-end: 1px solid var(--line);
+  background: var(--bg-soft);
+}
+
+.notice[hidden],
+.notice-link[hidden],
+.notice-close[hidden] {
+  display: none;
+}
+
+/* As tall as the close button and its padding, so showing the button moves
+ * nothing. */
+.notice-bar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-block-size: 3.75rem;
+  padding-block: 0.5rem;
+}
+
+.notice-body {
+  flex: 1;
+  min-inline-size: 0;
+  padding-block: 0.6rem;
+  overflow-wrap: anywhere;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+:lang(ar) .notice-body {
+  line-height: 1.8;
+}
+
+.notice-body a {
+  color: var(--accent-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.notice-body a:hover {
+  color: var(--text);
+}
+
+.notice-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.notice-close:hover {
+  border-color: var(--control-line);
+  color: var(--text);
+}
+
 /* Small parts */
 
 .eyebrow {

@@ -10,7 +10,8 @@
 // manifest per language, sitemap.xml and robots.txt (every absolute address
 // from content.mjs SITE), and site/public/ copied as it is. The link preview
 // cards and icons in site/public/ are drawn by site/scripts/og.mjs. Node 24, no packages; the pages run one
-// same-origin script, /motion.js, and read whole without it. The pictures
+// same-origin script, /motion.js (which also fills and shows the main page's
+// panel from Wasl), and read whole without it. The pictures
 // of SShield in a browser are site/pictures.mjs; the numbers come from the
 // live signed manifest (site/stats.mjs) and are left out when it cannot be
 // verified. Run: node site/build.mjs [outDir]
@@ -24,7 +25,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { CARD, ICON_FILES, INK, card } from "./cards.mjs";
-import { SECURITY_CONTACT } from "../lib/hosts.mjs";
+import { PANEL_LINK_HOSTS, SECURITY_CONTACT, WASL_PANELS } from "../lib/hosts.mjs";
 import { CODE, EMAIL, LINKS, LIVE_MANIFEST, SITE, content } from "./content.mjs";
 import { back, day, esc, icon, locale, more, num } from "./html.mjs";
 import { dangerPicture, prefsPicture } from "./pictures.mjs";
@@ -220,6 +221,23 @@ function header(t, other, { home = "", otherPath = other.path } = {}) {
     <a class="lang" href="${otherPath}" hreflang="${other.lang}" lang="${other.lang}">${icon("languages")}<span>${esc(t.switchLabel)}</span></a>
   </div>
 </header>`;
+}
+
+// The panel under the main page's header, written hidden and empty. The owner
+// sets its words, link and on or off in Wasl's dashboard; motion.js reads
+// data-panels (Wasl's /api/panels, server.json wasl), fills the slots with
+// plain text, sets the link only to this page or a host data-hosts names, and
+// shows the panel and its close button unless the reader closed this version
+// in the last 30 days. Without script, or when Wasl does not answer or lists
+// no panel for SShield, nothing shows. The waitlist's own pages have none.
+function notice(t) {
+  const p = t.waitlist.panel;
+  return `<aside class="notice" id="waitlist-panel" aria-label="${esc(p.name)}" data-panels="${esc(WASL_PANELS)}" data-hosts="${esc(PANEL_LINK_HOSTS.join(" "))}" hidden>
+  <div class="wrap notice-bar">
+    <p class="notice-body"><span class="notice-text"></span> <a class="notice-link" hidden></a></p>
+    <button class="notice-close" type="button" aria-label="${esc(p.close)}" hidden>${icon("x")}</button>
+  </div>
+</aside>`;
 }
 
 const eyebrow = (text, tag = "p", id = "") =>
@@ -547,6 +565,7 @@ export function page(lang, stats = null) {
 ${head(t, other)}
 <body>
 ${header(t, other)}
+${notice(t)}
 <main id="main" tabindex="-1">
 ${hero(t, lang, stats)}
 ${figures(t, lang, stats)}
