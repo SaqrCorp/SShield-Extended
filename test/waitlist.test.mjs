@@ -375,7 +375,7 @@ test("the jobs: one confirm mail per sign-up, an open mail per confirmed row onc
     email: "a@example.com",
     lang: "ar",
     feature: aRows[0].feature,
-    featureName: new Intl.ListFormat("ar", { type: "conjunction" }).format(["حزمة كل ساعة", "موجز الزاحف"]),
+    featureName: new Intl.ListFormat("ar", { type: "conjunction" }).format(["قوائم كل ساعة", "موجز الزاحف"]),
     featureLink: FEATURE_LIST[0].link,
     confirmUrl: `${ORIGIN}/waitlist/confirm?t=${aToken}`,
     leaveUrl: `${ORIGIN}/waitlist/leave?t=${aToken}`,
@@ -384,7 +384,7 @@ test("the jobs: one confirm mail per sign-up, an open mail per confirmed row onc
   assert.equal(b.email, "b@example.com");
   assert.equal(b.lang, "en");
   assert.equal(b.feature, "hourly");
-  assert.equal(b.featureName, "Hourly bundles");
+  assert.equal(b.featureName, "Hourly lists");
   // The limit, oldest first.
   assert.deepEqual((await api("GET", "/waitlist/api/pending?limit=1")).jobs.map(j => j.email), ["a@example.com"]);
 
@@ -424,7 +424,7 @@ test("the jobs: one confirm mail per sign-up, an open mail per confirmed row onc
       email: "a@example.com",
       lang: "ar",
       feature: "hourly",
-      featureName: "حزمة كل ساعة",
+      featureName: "قوائم كل ساعة",
       featureLink: FEATURE_LIST[0].link,
       confirmUrl: `${ORIGIN}/waitlist/confirm?t=${aHourly.token}`,
       leaveUrl: `${ORIGIN}/waitlist/leave?t=${aHourly.token}`,

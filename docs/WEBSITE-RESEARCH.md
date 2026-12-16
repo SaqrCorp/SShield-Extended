@@ -24,8 +24,9 @@ Graph and Twitter tags, heading outline, footer), and what each pattern means fo
 
 ## What fits SShield
 
-1. **Name first.** The h1 is "SShield"; the line under it says what SShield blocks and where it runs, in one sentence. The
-   claim moved out of the h1 and onto the link preview card.
+1. **Name first.** The h1 is "SShield"; the line under it says what SShield blocks, in about ten words. Where it runs
+   is the gold button and the line under it (Sadim, Windows and Linux). The claim moved out of the h1 and onto the link
+   preview card.
 2. **One way to get it.** SShield comes built into Sadim, whose download page offers Windows and Linux builds, so
    the gold button opens that page in the reader's language. The source code is the one secondary button. The
    header carries the same "Get SShield" link on wide screens, and the footer on every page.
@@ -50,7 +51,9 @@ Graph and Twitter tags, heading outline, footer), and what each pattern means fo
    language), 1200 x 630 card, `og:image:alt` and `twitter:image:alt`. There is no `twitter:site` or
    `twitter:creator` tag and no `sameAs` in the organisation's structured data: Saqr Tech has no social accounts.
 7. **Calm copy.** Lines about how the work is done, plans, hosting and repository files were cut (`site/content.mjs`,
-   copy rules at the top).
+   copy rules at the top). On 2026-12-16 the crawler, publishing, developers and accounts sections went too: the
+   crawler's list is not in the live bundle yet, and the rest is engineering a reader of this page does not need. The
+   design documents (`docs/SHIELD.md`, `docs/DETECTION.md`, `docs/ACCOUNTS.md`) and `lib/rules.mjs` keep it.
 
 ## What does not fit
 

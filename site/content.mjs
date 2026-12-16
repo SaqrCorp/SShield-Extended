@@ -6,8 +6,8 @@
 // not translated). site/build.mjs renders both; test/site.test.mjs checks
 // that the two have the same keys and that no claim names a product that is
 // not public yet. Numbers come from the live signed manifest (site/stats.mjs),
-// sources.json, server.json, lib/rules.mjs and crawler/data/brands.json;
-// update them together. {placeholders} are filled in by site/build.mjs.
+// sources.json and server.json; update them together. {placeholders} are
+// filled in by site/build.mjs.
 //
 // Copy rules for every page here:
 // - The product speaks for itself: its name as the headline, one short line on
@@ -48,29 +48,13 @@ const file = path => `${REPO}/blob/main/${path}`;
 export const LINKS = {
   repo: REPO,
   manifest: LIVE_MANIFEST,
-  rules: file("lib/rules.mjs"),
   trademark: file("TRADEMARK.md"),
   commercial: file("COMMERCIAL.md"),
   security: file("SECURITY.md"),
   sources: file("sources.json"),
-  detection: file("docs/DETECTION.md"),
-  accounts: file("docs/ACCOUNTS.md"),
   licence: file("LICENSE"),
   email: `mailto:${EMAIL}`,
 };
-
-export const CODE = `import { verifyEnvelope, PINNED_KEYS, LIMITS } from "./lib/rules.mjs";
-
-const url = "${LIVE_MANIFEST}";
-const text = await (await fetch(url)).text();
-const signed = await verifyEnvelope(text, PINNED_KEYS,
-  LIMITS.manifestBytes);
-if (!signed) throw new Error("not signed by a pinned key");
-
-// Each list, by its sha256, with its rule count.
-for (const list of signed.payload.lists) {
-  console.log(list.id, list.rules, list.sha256);
-}`;
 
 // What the two drawn pictures show (site/pictures.mjs): the phishing page's
 // host and the first signed bundle's date. The lists in use at Standard are
@@ -90,18 +74,19 @@ export const content = {
     meta: {
       title: "SShield blocks ads, trackers and phishing pages in Sadim",
       description:
-        "SShield blocks ads, trackers and phishing pages in Sadim. Every check runs on your device, against signed lists rebuilt about once a day. Open source, MPL-2.0.",
+        "SShield blocks ads, trackers and phishing pages in the Sadim browser. Every check runs on your device, and no address you visit leaves it. Open source.",
       imageAlt:
-        "SShield's gold shield mark and name on a dark ground, with the lines: Blocks ads and trackers in the Sadim browser, and stops phishing pages before they open. Checks run on the device. Open source, MPL-2.0. Saqr Tech.",
+        "SShield's gold shield mark and name on a dark ground, with the lines: Blocks ads and trackers, and stops phishing pages before they open. Checks run on the device. Open source. Saqr Tech.",
     },
     skip: "Skip to content",
-    nav: { label: "Sections", browser: "In the browser", lists: "Lists", crawler: "Crawler", developers: "Developers", use: "Licence", get: "Get SShield" },
+    nav: { label: "Sections", browser: "In the browser", lists: "Lists", privacy: "Privacy", use: "For products", get: "Get SShield" },
     switchLabel: "العربية",
     hero: {
-      eyebrow: "Open source, MPL-2.0",
+      // The licence's name is in the footer and the "use" section.
+      eyebrow: "Open source",
       title: "SShield",
-      line: "Blocks ads and trackers in the Sadim browser, and stops phishing pages before they open.",
-      lead: "Every check runs on your device, against signed lists rebuilt about once a day. No address you visit leaves the device.",
+      line: "Blocks ads and trackers, and stops phishing pages before they open.",
+      lead: "Every check runs on your device. No address you visit leaves it.",
       // SShield comes built into Sadim; its download page names each platform.
       primary: "Get SShield in Sadim",
       primaryHref: `${SADIM}en/download/`,
@@ -109,8 +94,8 @@ export const content = {
       // Under the buttons, so a reader on a phone or a Mac knows before the
       // download page. Sadim's own hero says the same.
       platforms: "Sadim is in beta for Windows and Linux.",
-      bundle: "Current bundle: {date}, {n} lists, signature verified.",
-      fallback: "A new bundle about once a day.",
+      bundle: "Signed lists from {date}.",
+      fallback: "New lists about once a day.",
     },
     browser: {
       title: "In the browser",
@@ -134,19 +119,19 @@ export const content = {
       source: "Captured from Sadim beta 153.9.0.1b1 on Linux, 15 December 2026.",
     },
     stats: {
-      eyebrow: "In the bundle",
-      title: "What the current bundle holds.",
+      eyebrow: "In the lists",
+      title: "What the current lists hold.",
       blockRules: "rules for ads and trackers",
       dangerous: "phishing hosts and links",
       lists: "lists, each under its own licence",
-      hours: "hours between checks for a new bundle",
-      note: "From the signed manifest of {date}.",
-      link: "Open the manifest",
+      hours: "hours between checks for new lists",
+      note: "From the signed lists of {date}.",
+      link: "See the signed file",
     },
     danger: {
       eyebrow: "Dangerous sites",
       title: "A dangerous page stops before it opens.",
-      text: "Each address is checked on the device, by its host and by a hash of its link, against public lists of phishing sites. A match opens a warning instead of the page.",
+      text: "Each page you open is checked on your device against public lists of phishing sites. A match shows a warning instead of the page.",
       note: "A list can be wrong. Every warning has a link to report a mistake.",
       label:
         "A browser window on account-verify.example showing a red warning page: Dangerous site ahead, with Go back, See details, and the report link.",
@@ -192,9 +177,10 @@ export const content = {
     },
     lists: {
       eyebrow: "Lists",
-      title: "EasyList, uBlock Origin and Phishing.Database lists in one signed bundle.",
-      lead: "Standard uses every list but the annoyances. Strict adds them.",
-      caption: "The lists in the current bundle",
+      // Each list's name and licence are credited in the table below.
+      title: "Standard or Strict, from public lists.",
+      lead: "Standard uses every list but the annoyances, and Strict adds them. Sadim installs lists only when SShield's key has signed them.",
+      caption: "The lists in use",
       columns: { list: "List", kind: "Kind", level: "Level", rules: "Rules", licence: "Licence" },
       kinds: {
         ads: "Ads",
@@ -207,76 +193,18 @@ export const content = {
       levels: { standard: "Standard", strict: "Strict" },
       link: "Every list and its licence",
     },
-    crawler: {
-      eyebrow: "Crawler",
-      title: "A crawler looks for sites no list has yet.",
-      lead: "A list holds what someone has already reported. The crawler looks at new addresses before anyone reports them.",
-      steps: [
-        {
-          title: "Find",
-          text: "The crawler reads new certificates in Certificate Transparency logs and new phishing hosts, and keeps those whose name imitates one of {brands} brands.",
-        },
-        {
-          title: "Open",
-          text: "Each address opens in a locked-down browser. Its page is scored by written rules, each with its reason.",
-        },
-        { title: "Agree", text: "A site is listed only when two separate runs agree on it." },
-        { title: "Review", text: "A reported mistake goes to a person. A reported dangerous site goes back to the crawler." },
-      ],
-      inBundle: "{n} sites the crawler confirmed are in the current bundle.",
-      link: "Read the crawler's design",
-    },
     privacy: {
       eyebrow: "Privacy",
       title: "Checks run on the device.",
-      text: "Lists download whole, and every check runs on the device. SShield receives no address you visit.",
+      text: "Sadim downloads the lists whole and checks every address on your device. SShield receives no address you visit.",
       note: "A report keeps the host, its kind and the date. The sender's network address is kept only as a keyed hash, for about two days.",
-      waitlist: "The waitlist keeps your email address to send one email to confirm, then one when each feature you chose opens. Every email has a link to leave.",
-    },
-    // SShield's account protection (accounts/, docs/ACCOUNTS.md) and the
-    // products that use it. Saqr ID is SaqrCorp/Wasl's sign-in (pull request
-    // 230 there).
-    accounts: {
-      eyebrow: "Accounts",
-      title: "Sign-in to Saqr ID uses SShield's account protection.",
-      text: "A new password is checked against known data breaches, and only five characters of its hash leave the server. Repeated failed sign-ins are slowed, and after 100 a new device needs a code sent by email. Devices that signed in before are not affected. A sign-in from a new device, country or network gets a risk score.",
-      note: "The account module is plain JavaScript with no packages, under MPL-2.0, for any product's sign-in.",
-      link: "Read the account module's design",
-    },
-    how: {
-      eyebrow: "Publishing",
-      title: "A new bundle about once a day.",
-      steps: [
-        { title: "Fetch", text: "Each list from its publisher, with its licence." },
-        { title: "Clean", text: "Hosts that must never be blocked whole are removed." },
-        { title: "Test", text: "A bundle the browser would refuse is not published, such as one where a list lost more than 30% of its rules since the last bundle." },
-        { title: "Sign", text: "Each list named by its sha256. The manifest signed with Ed25519." },
-        { title: "Publish", text: "A bundle about once a day, which the browser checks for every six hours. An emergency file, checked every 30 minutes." },
-      ],
-    },
-    developers: {
-      eyebrow: "Developers",
-      title: "A client verifies each bundle before it blocks.",
-      lead: "The checks are plain JavaScript modules with no packages. verifyEnvelope returns the manifest when a pinned key signed it, and null otherwise.",
-      // What parseManifest and verifyEnvelope in lib/rules.mjs check, and
-      // nothing more: the 7-day and non-empty dangerous list checks are
-      // Sadim's release gate (docs/SHIELD.md 12.5), not the client's.
-      checksTitle: "A client accepts a bundle only when it is",
-      checks: [
-        "signed by a pinned Ed25519 key",
-        "not dated in the future",
-        "not past its expiry",
-        "good for 45 days at most",
-        "a match for every list's sha256",
-      ],
-      link: "Read lib/rules.mjs",
-      codeLabel: "JavaScript",
+      waitlist: "The waitlist keeps your email only to confirm it and to tell you when a feature you chose opens. Every email has a link to leave.",
     },
     use: {
-      eyebrow: "Licence",
-      title: "Licence and terms",
-      lead: "The code is open source under MPL-2.0. A product that uses the hosted lists under the community terms shows the badge, unchanged, where its users can see it.",
-      contract: "Use of the hosted lists without the badge comes under a contract.",
+      eyebrow: "For products",
+      title: "Use SShield's lists in your product.",
+      lead: "The code is open source under MPL-2.0. A product that uses the hosted lists shows the badge where its users can see it.",
+      contract: "Without the badge, use of the hosted lists comes under a contract.",
       badgeRules: "Badge rules",
       code: "The code, MPL-2.0",
       commercial: "Contract terms",
@@ -291,9 +219,9 @@ export const content = {
       meta: {
         title: "SShield waitlist for Business and Enterprise",
         description:
-          "Join the waitlist for SShield's Business and Enterprise terms: hourly bundles, the crawler's feed, support by email. One email to confirm, then one as each opens.",
+          "Join the waitlist for SShield's Business and Enterprise terms: signed lists every hour, the crawler's feed, support by email. One email to confirm, then one as each opens.",
         imageAlt:
-          "SShield's gold shield mark and name on a dark ground, with the lines: Business and Enterprise. A waitlist for the paid terms. Open source, MPL-2.0. Saqr Tech.",
+          "SShield's gold shield mark and name on a dark ground, with the lines: Business and Enterprise. A waitlist for the paid terms. Open source. Saqr Tech.",
       },
       crumb: "Waitlist",
       // The panel under the header on the main page (site/build.mjs notice()).
@@ -308,8 +236,8 @@ export const content = {
       title: "A waitlist for the paid terms.",
       lead: "Contract terms for products built on SShield's hosted lists. Choose the features you want.",
       features: [
-        { id: "hourly", text: "Signed list bundles every hour, and emergency updates within 30 minutes." },
-        { id: "feed", text: "The crawler's verdicts as a feed, each with its evidence." },
+        { id: "hourly", text: "Signed lists every hour, and emergency updates within 30 minutes." },
+        { id: "feed", text: "A feed of the sites SShield's crawler finds, each with its evidence." },
         { id: "limits", text: "Higher limits for site and API protection." },
         { id: "badge", text: "The hosted lists without the \"Secured by SShield\" badge." },
         { id: "support", text: "Support by email, with a first-answer time set in the contract." },
@@ -346,7 +274,7 @@ export const content = {
         },
         busy: {
           title: "The form could not be saved now.",
-          text: "The waitlist has taken all the sign-ups it can this hour, from this network or from everyone. Try again in an hour.",
+          text: "Too many sign-ups this hour. Try again in an hour.",
         },
         confirmed: {
           title: "You are on the waitlist.",
@@ -369,7 +297,7 @@ export const content = {
       },
     },
     footer: {
-      made: "SShield is open source software by {company}.",
+      made: "SShield is open source software by {company}, under MPL-2.0.",
       family: "More from Saqr Tech",
       // Beside the wordmark in the header, as Sadim's footer and card say it.
       endorsement: `by ${OPERATOR.en}`,
@@ -404,24 +332,24 @@ export const content = {
     meta: {
       title: "SShield يحظر الإعلانات والمتتبعات وصفحات التصيّد في سديم",
       description:
-        "يحظر SShield الإعلانات والمتتبعات وصفحات التصيّد في سديم. يجري كل فحص على جهازك، مقابل قوائم تُبنى وتُوقَّع مرةً في اليوم تقريبًا. مفتوح المصدر برخصة MPL-2.0.",
+        "يحظر SShield الإعلانات والمتتبعات وصفحات التصيّد في متصفح سديم. يجري كل فحص على جهازك، ولا يغادره أي عنوان تزوره. مفتوح المصدر.",
       imageAlt:
-        "علامة SShield، الدرع الذهبي واسمه، على خلفية داكنة، ومعها السطور: يحظر الإعلانات والمتتبعات في متصفح سديم، ويوقف صفحات التصيّد قبل أن تُفتح. يجري الفحص على الجهاز. مفتوح المصدر، برخصة MPL-2.0. صقر تك.",
+        "علامة SShield، الدرع الذهبي واسمه، على خلفية داكنة، ومعها السطور: يحظر الإعلانات والمتتبعات، ويوقف صفحات التصيّد قبل أن تُفتح. يجري الفحص على الجهاز. مفتوح المصدر. صقر تك.",
     },
     skip: "انتقل إلى المحتوى",
-    nav: { label: "أقسام الصفحة", browser: "في المتصفح", lists: "القوائم", crawler: "الزاحف", developers: "للمطوّرين", use: "الرخصة", get: "احصل على SShield" },
+    nav: { label: "أقسام الصفحة", browser: "في المتصفح", lists: "القوائم", privacy: "الخصوصية", use: "للمنتجات", get: "احصل على SShield" },
     switchLabel: "English",
     hero: {
-      eyebrow: "مفتوح المصدر، برخصة MPL-2.0",
+      eyebrow: "مفتوح المصدر",
       title: "SShield",
-      line: "يحظر الإعلانات والمتتبعات في متصفح سديم، ويوقف صفحات التصيّد قبل أن تُفتح.",
-      lead: "يجري كل فحصٍ على جهازك، مقابل قوائم موقّعة تُبنى مرةً في اليوم تقريبًا. ولا يغادره عنوانٌ تزوره.",
+      line: "يحظر الإعلانات والمتتبعات، ويوقف صفحات التصيّد قبل أن تُفتح.",
+      lead: "يجري كل فحصٍ على جهازك، ولا يغادره عنوانٌ تزوره.",
       primary: "احصل على SShield في سديم",
       primaryHref: `${SADIM}ar/download/`,
       secondary: "الشيفرة المصدرية",
       platforms: "سديم نسخة تجريبية لويندوز ولينكس.",
-      bundle: "الحزمة الحالية: {date}، فيها {n} قائمة، وتوقيعها صحيح.",
-      fallback: "حزمة جديدة مرةً في اليوم تقريبًا.",
+      bundle: "قوائم موقّعة بتاريخ {date}.",
+      fallback: "قوائم جديدة مرةً في اليوم تقريبًا.",
     },
     browser: {
       title: "في المتصفح",
@@ -444,20 +372,20 @@ export const content = {
       source: "لقطة من بناء تجريبي لسديم 153.9.0.1a0 على لينكس، بتاريخ ١٥ ديسمبر ٢٠٢٦.",
     },
     stats: {
-      eyebrow: "في الحزمة",
-      title: "ما تحمله الحزمة الحالية.",
+      eyebrow: "في القوائم",
+      title: "ما تحمله القوائم الحالية.",
       blockRules: "قاعدة للإعلانات والمتتبعات",
       dangerous: "نطاقًا ورابطًا للتصيّد",
       lists: "قائمة، لكلٍّ منها رخصتها",
       // «ساعات» is the plural for 3 to 10 (test/site.test.mjs checks checkHours).
-      hours: "ساعات بين فحصٍ وآخر لحزمة جديدة",
-      note: "من البيان الموقّع بتاريخ {date}.",
-      link: "افتح البيان",
+      hours: "ساعات بين بحثٍ وآخر عن قوائم جديدة",
+      note: "من القوائم الموقّعة بتاريخ {date}.",
+      link: "اعرض الملف الموقّع",
     },
     danger: {
       eyebrow: "المواقع الخطرة",
       title: "تتوقف الصفحة الخطرة قبل أن تُفتح.",
-      text: "يُفحص كل عنوان على الجهاز، بنطاقه وببصمة رابطه، مقابل قوائم عامة لمواقع التصيّد. وإذا طابق إحداها فُتح التحذير مكان الصفحة.",
+      text: "تُفحص كل صفحة تفتحها على جهازك مقابل قوائم عامة لمواقع التصيّد، فإن طابقت إحداها ظهر التحذير مكان الصفحة.",
       note: "قد تخطئ القائمة، وفي كل تحذيرٍ رابطٌ للإبلاغ عن الخطأ.",
       label:
         "نافذة متصفح على account-verify.example تعرض صفحة تحذير حمراء: أمامك موقع خطِر، مع زرَّي رجوع واعرض التفاصيل، ورابط الإبلاغ.",
@@ -501,9 +429,9 @@ export const content = {
     },
     lists: {
       eyebrow: "القوائم",
-      title: "قوائم EasyList وuBlock Origin وPhishing.Database في حزمة واحدة موقّعة.",
-      lead: "يستعمل المستوى القياسي كل القوائم إلا المزعجات، ويضيفها المستوى الصارم.",
-      caption: "القوائم في الحزمة الحالية",
+      title: "قياسي أو صارم، من قوائم عامة.",
+      lead: "يستعمل المستوى القياسي كل القوائم إلا المزعجات، ويضيفها المستوى الصارم. ولا يثبّت سديم قائمةً لم يوقّعها مفتاح SShield.",
+      caption: "القوائم المستخدمة",
       columns: { list: "القائمة", kind: "النوع", level: "المستوى", rules: "القواعد", licence: "الرخصة" },
       kinds: {
         ads: "إعلانات",
@@ -516,70 +444,18 @@ export const content = {
       levels: { standard: "قياسي", strict: "صارم" },
       link: "كل قائمة ورخصتها",
     },
-    crawler: {
-      eyebrow: "الزاحف",
-      title: "زاحفٌ يبحث عمّا لم تبلغه القوائم.",
-      lead: "تحمل القائمة ما أبلغ عنه أحدٌ من قبل، أما الزاحف فينظر في العناوين الجديدة قبل أن يُبلِغ عنها أحد.",
-      steps: [
-        {
-          title: "الرصد",
-          text: "يقرأ الزاحف الشهادات الجديدة في سجلات شفافية الشهادات ونطاقات التصيّد الجديدة، ويُبقي منها ما ينتحل اسمُه واحدةً من {brands} علامة تجارية.",
-        },
-        {
-          title: "الفتح",
-          text: "يُفتح كل عنوان في متصفح معزول، وتُقيَّم صفحته بقواعد مكتوبة، لكلٍّ منها سببها.",
-        },
-        { title: "الاتفاق", text: "لا يُدرج موقعٌ حتى تتفق عليه جولتان منفصلتان." },
-        { title: "المراجعة", text: "البلاغ عن خطأ يقرؤه شخص، والبلاغ عن موقع خطر يعود إلى الزاحف." },
-      ],
-      inBundle: "عدد المواقع التي أكّدها الزاحف في الحزمة الحالية: {n}.",
-      link: "اقرأ تصميم الزاحف",
-    },
     privacy: {
       eyebrow: "الخصوصية",
       title: "يجري الفحص على الجهاز.",
-      text: "تُنزَّل القوائم كاملة، ويجري كل فحص على الجهاز، ولا يصل إلى SShield أي عنوان تزوره.",
+      text: "يُنزّل سديم القوائم كاملةً ويفحص كل عنوان على جهازك، ولا يصل إلى SShield أي عنوان تزوره.",
       note: "يحفظ البلاغ النطاق ونوعه وتاريخه، ولا يُحفظ عنوان شبكة المُرسِل إلا بصمةً بمفتاح سري، نحو يومين.",
-      waitlist: "تحفظ قائمة الانتظار بريدك الإلكتروني لترسل إليه رسالةً للتأكيد، ثم رسالةً حين تُتاح كل ميزة اخترتها. في كل رسالة رابطٌ للخروج من القائمة.",
-    },
-    accounts: {
-      eyebrow: "الحسابات",
-      title: "يستخدم تسجيل الدخول إلى Saqr ID حمايةَ الحسابات في SShield.",
-      text: "تُقارَن كل كلمة مرور جديدة بتسريبات البيانات المعروفة، ولا يغادر الخادمَ منها إلا خمسة أحرف من تجزئتها. وتُبطَّأ محاولات الدخول الفاشلة المتكررة، وبعد ١٠٠ محاولة يحتاج الجهاز الجديد إلى رمز يُرسَل بالبريد. ولا تتأثر بذلك الأجهزة التي سجّلت الدخول من قبل. ويُعطى كل دخول من جهاز جديد أو بلد جديد أو شبكة جديدة درجةَ خطر.",
-      note: "وحدة الحسابات ملفات JavaScript بسيطة بلا حزم، برخصة MPL-2.0، ويستطيع أي منتج أن يبني عليها تسجيل الدخول.",
-      link: "اقرأ تصميم وحدة الحسابات",
-    },
-    how: {
-      eyebrow: "النشر",
-      title: "حزمة جديدة مرةً في اليوم تقريبًا.",
-      steps: [
-        { title: "الجلب", text: "كل قائمة من ناشرها، ومعها رخصتها." },
-        { title: "التنظيف", text: "تُحذف النطاقات التي لا يجوز حظرها كاملةً." },
-        { title: "الاختبار", text: "لا تُنشر حزمةٌ سيرفضها المتصفح، كأن تفقد قائمةٌ فيها أكثر من ٣٠٪ من قواعدها منذ الحزمة السابقة." },
-        { title: "التوقيع", text: "لكل قائمة بصمتها sha256، والبيان موقّع بمفتاح Ed25519." },
-        { title: "النشر", text: "حزمة مرةً في اليوم تقريبًا، يبحث عنها المتصفح كل ست ساعات، وملف طوارئ يُفحص كل ٣٠ دقيقة." },
-      ],
-    },
-    developers: {
-      eyebrow: "للمطوّرين",
-      title: "يتحقق العميل من كل حزمة قبل أن يحظر.",
-      lead: "الفحوص وحدات JavaScript بسيطة بلا حزم خارجية. تُرجع الدالة verifyEnvelope البيان إذا وقّعه مفتاحٌ مثبّت، وتُرجع null في غير ذلك.",
-      checksTitle: "لا يقبل العميل حزمةً إلا إذا كانت",
-      checks: [
-        "موقّعة بمفتاح Ed25519 مثبّت",
-        "غير مؤرَّخة بوقتٍ لم يأتِ بعد",
-        "لم تنتهِ صلاحيتها",
-        "صالحة ٤٥ يومًا على الأكثر",
-        "مطابِقة لبصمة sha256 لكل قائمة",
-      ],
-      link: "اقرأ lib/rules.mjs",
-      codeLabel: "JavaScript",
+      waitlist: "لا تحفظ قائمة الانتظار بريدك إلا لتأكيده ولإخبارك حين تُتاح ميزةٌ اخترتها. في كل رسالة رابطٌ للخروج من القائمة.",
     },
     use: {
-      eyebrow: "الرخصة",
-      title: "الرخصة والشروط",
-      lead: "الشيفرة مفتوحة المصدر برخصة MPL-2.0. المنتج الذي يستخدم القوائم المستضافة وفق شروط المجتمع يعرض الشارة كما هي حيث يراها مستخدموه.",
-      contract: "استخدام القوائم المستضافة بلا شارة يكون بعقد.",
+      eyebrow: "للمنتجات",
+      title: "استخدم قوائم SShield في منتجك.",
+      lead: "الشيفرة مفتوحة المصدر برخصة MPL-2.0. والمنتج الذي يستخدم القوائم المستضافة يعرض الشارة حيث يراها مستخدموه.",
+      contract: "أما استخدام القوائم المستضافة بلا شارة فيكون بعقد.",
       badgeRules: "قواعد الشارة",
       code: "الشيفرة، MPL-2.0",
       commercial: "شروط العقد",
@@ -594,9 +470,9 @@ export const content = {
       meta: {
         title: "قائمة انتظار SShield للأعمال والمؤسسات",
         description:
-          "انضم إلى قائمة انتظار شروط الأعمال والمؤسسات في SShield: حزم موقّعة كل ساعة، وموجز الزاحف، ودعم بالبريد الإلكتروني. رسالةٌ للتأكيد، وأخرى حين تُتاح كل ميزة.",
+          "انضم إلى قائمة انتظار شروط الأعمال والمؤسسات في SShield: قوائم موقّعة كل ساعة، وموجز الزاحف، ودعم بالبريد الإلكتروني. رسالةٌ للتأكيد، وأخرى حين تُتاح كل ميزة.",
         imageAlt:
-          "علامة SShield، الدرع الذهبي واسمه، على خلفية داكنة، ومعها السطور: الأعمال والمؤسسات. قائمة انتظار للخطط المدفوعة. مفتوح المصدر، برخصة MPL-2.0. صقر تك.",
+          "علامة SShield، الدرع الذهبي واسمه، على خلفية داكنة، ومعها السطور: الأعمال والمؤسسات. قائمة انتظار للخطط المدفوعة. مفتوح المصدر. صقر تك.",
       },
       crumb: "قائمة الانتظار",
       panel: {
@@ -607,8 +483,8 @@ export const content = {
       title: "قائمة انتظار للخطط المدفوعة.",
       lead: "شروطٌ بعقد للمنتجات التي تعتمد على قوائم SShield المستضافة. اختر الميزات التي تريدها.",
       features: [
-        { id: "hourly", text: "حزم قوائم موقّعة كل ساعة، وتحديثات طارئة خلال ٣٠ دقيقة." },
-        { id: "feed", text: "أحكام الزاحف في موجز، ومع كل حكمٍ دليله." },
+        { id: "hourly", text: "قوائم موقّعة كل ساعة، وتحديثات طارئة خلال ٣٠ دقيقة." },
+        { id: "feed", text: "موجزٌ بالمواقع التي يجدها زاحف SShield، ومع كل موقعٍ دليله." },
         { id: "limits", text: "حدود أعلى لحماية المواقع والواجهات البرمجية." },
         { id: "badge", text: "القوائم المستضافة دون شارة «محمي بـ SShield»." },
         { id: "support", text: "دعمٌ بالبريد الإلكتروني، بموعدٍ لأول ردّ يحدّده العقد." },
@@ -644,7 +520,7 @@ export const content = {
         },
         busy: {
           title: "تعذّر حفظ النموذج الآن.",
-          text: "بلغت قائمة الانتظار حدّها من التسجيلات في هذه الساعة، من هذه الشبكة أو من الجميع. حاول من جديد بعد ساعة.",
+          text: "التسجيلات كثيرة في هذه الساعة. حاول من جديد بعد ساعة.",
         },
         confirmed: {
           title: "أنت في قائمة الانتظار.",
@@ -667,7 +543,7 @@ export const content = {
       },
     },
     footer: {
-      made: "SShield برنامج مفتوح المصدر من {company}.",
+      made: "SShield برنامج مفتوح المصدر من {company}، برخصة MPL-2.0.",
       family: "المزيد من صقر تك",
       endorsement: `من ${OPERATOR.ar}`,
       company: { label: OPERATOR.ar, href: `${COMPANY}ar/` },

@@ -3,7 +3,7 @@
   "features": [
     {
       "id": "hourly",
-      "name": { "en": "Hourly bundles", "ar": "حزمة كل ساعة" },
+      "name": { "en": "Hourly lists", "ar": "قوائم كل ساعة" },
       "link": "https://github.com/SaqrCorp/SShield-Extended/blob/main/COMMERCIAL.md",
       "open": false
     },

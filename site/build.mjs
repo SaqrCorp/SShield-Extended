@@ -26,8 +26,8 @@ import { fileURLToPath } from "node:url";
 
 import { CARD, ICON_FILES, INK, card } from "./cards.mjs";
 import { PANEL_LINK_HOSTS, SECURITY_CONTACT, WASL_PANELS } from "../lib/hosts.mjs";
-import { CODE, EMAIL, LINKS, LIVE_MANIFEST, SITE, content } from "./content.mjs";
-import { back, day, esc, icon, locale, more, num } from "./html.mjs";
+import { EMAIL, LINKS, LIVE_MANIFEST, SITE, content } from "./content.mjs";
+import { back, day, esc, icon, more, num } from "./html.mjs";
 import { dangerPicture, prefsPicture } from "./pictures.mjs";
 import { fetchStats, sourceLists } from "./stats.mjs";
 import { waitlistForm } from "./waitlist-form.mjs";
@@ -35,13 +35,10 @@ import { FEATURES, TOKEN_SLOT } from "./worker/waitlist.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const SERVER = JSON.parse(readFileSync(join(here, "..", "server.json"), "utf8"));
-const BRANDS = JSON.parse(readFileSync(join(here, "..", "crawler", "data", "brands.json"), "utf8")).brands.length;
 
 const absolute = path => new URL(path, SITE).href;
 
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => values[key]);
-// A step's number, two digits wide, in the page's digits: 01 or ٠١.
-const stepNumber = (lang, n) => new Intl.NumberFormat(locale(lang), { minimumIntegerDigits: 2 }).format(n);
 
 // Open Graph's locale for each language, and the other as its alternate.
 const OG_LOCALE = { en: "en_US", ar: "ar_AR" };
@@ -213,8 +210,7 @@ function header(t, other, { home = "", otherPath = other.path } = {}) {
     <nav class="nav" aria-label="${esc(n.label)}">
       <a href="${home}#browser">${esc(n.browser)}</a>
       <a href="${home}#lists">${esc(n.lists)}</a>
-      <a href="${home}#crawler">${esc(n.crawler)}</a>
-      <a href="${home}#developers">${esc(n.developers)}</a>
+      <a href="${home}#privacy">${esc(n.privacy)}</a>
       <a href="${home}#use">${esc(n.use)}</a>
       <a class="nav-get" href="${t.hero.primaryHref}">${esc(n.get)}</a>
     </nav>
@@ -273,7 +269,7 @@ function capture(t) {
 function hero(t, lang, stats) {
   const h = t.hero;
   const b = t.browser;
-  const meta = stats ? fill(h.bundle, { date: day(lang, stats.issued), n: num(lang, stats.lists) }) : h.fallback;
+  const meta = stats ? fill(h.bundle, { date: day(lang, stats.issued) }) : h.fallback;
   const captions = b.steps
     .map((s, i) => `<li class="cap m a-cap${i + 1}"><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></li>`)
     .join("\n          ");
@@ -391,37 +387,9 @@ function lists(t, lang, stats) {
 </section>`;
 }
 
-function crawler(t, lang, stats) {
-  const k = t.crawler;
-  const found = stats?.rules["crawler-dangerous"];
-  const status = found ? fill(k.inBundle, { n: num(lang, found) }) : "";
-  return `<section class="section" id="crawler" aria-labelledby="crawler-title">
-  <div class="wrap split split-top">
-    <div>
-      ${sectionHead(k, "crawler")}
-      ${status ? `<p class="status-line" data-reveal>${esc(status)}</p>` : ""}
-      ${more(LINKS.detection, k.link)}
-    </div>
-    <ol class="crawl">
-      ${k.steps
-        .map(
-          (s, i) => `<li class="crawl-step" data-reveal>
-        <span class="step-n">${stepNumber(t.lang, i + 1)}</span>
-        <h3>${esc(s.title)}</h3>
-        <p>${esc(fill(s.text, { brands: num(lang, BRANDS) }))}</p>
-      </li>`
-        )
-        .join("\n      ")}
-    </ol>
-  </div>
-</section>`;
-}
-
 function body(t) {
-  const d = t.developers;
   const u = t.use;
   const p = t.privacy;
-  const a = t.accounts;
   const badgeHtml = `<a href="${SITE}"><img src="${absolute(u.file)}" alt="${u.alt}" width="${u.width}" height="${u.height}"></a>`;
   return `<section class="section statement" id="privacy" aria-labelledby="privacy-title">
   <div class="wrap split split-top">
@@ -434,54 +402,6 @@ function body(t) {
       <p class="note">${esc(p.note)}</p>
       <p class="note">${esc(p.waitlist)}</p>
     </div>
-  </div>
-</section>
-
-<section class="section" id="accounts" aria-labelledby="accounts-title">
-  <div class="wrap split split-top">
-    <div data-reveal>
-      ${eyebrow(a.eyebrow)}
-      <h2 id="accounts-title">${esc(a.title)}</h2>
-    </div>
-    <div data-reveal>
-      <p class="lead">${esc(a.text)}</p>
-      <p class="note">${esc(a.note)}</p>
-      ${more(LINKS.accounts, a.link)}
-    </div>
-  </div>
-</section>
-
-<section class="section" id="how" aria-labelledby="how-title">
-  <div class="wrap">
-    ${sectionHead(t.how, "how")}
-    <ol class="steps">
-      ${t.how.steps
-        .map(
-          (s, i) => `<li class="step" data-reveal>
-        <span class="step-n">${stepNumber(t.lang, i + 1)}</span>
-        <h3>${esc(s.title)}</h3>
-        <p>${esc(s.text)}</p>
-      </li>`
-        )
-        .join("\n      ")}
-    </ol>
-  </div>
-</section>
-
-<section class="section band-ink" id="developers" aria-labelledby="developers-title">
-  <div class="wrap split split-top">
-    <div>
-      ${sectionHead(d, "developers")}
-      <p class="checks-title">${esc(d.checksTitle)}</p>
-      <ul class="checks" data-reveal>
-        ${d.checks.map(c => `<li>${esc(c)}</li>`).join("\n        ")}
-      </ul>
-      ${more(LINKS.rules, d.link)}
-    </div>
-    <figure class="code" data-reveal>
-      <figcaption>${esc(d.codeLabel)}</figcaption>
-      <pre dir="ltr" lang="en" tabindex="0"><code>${esc(CODE)}</code></pre>
-    </figure>
   </div>
 </section>
 
@@ -572,7 +492,6 @@ ${figures(t, lang, stats)}
 ${scene(t, "danger", dangerPicture(t))}
 ${scene(t, "settings", prefsPicture(t, lang, stats), true)}
 ${lists(t, lang, stats)}
-${crawler(t, lang, stats)}
 ${body(t)}
 </main>
 ${footer(t, other)}

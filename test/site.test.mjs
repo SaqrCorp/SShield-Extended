@@ -503,6 +503,8 @@ test("one gold button a page, and no planning status in the copy", () => {
   walk(content);
   const copy = strings.join("\n");
   assert.doesNotMatch(copy, /\bdraft\b|on sale|once it is built|coming soon|مسودة|للبيع|حين تُبنى/i);
+  // No hosting, vendor or engineering detail in the words: the design documents keep it.
+  assert.doesNotMatch(copy, /\bCloudflare\b|\bfree (tier|plan)|\bEd25519\b|\bsha256\b|\bcrate\b|\bBrave\b|verifyEnvelope/i);
   for (const path of ["index.html", "ar/index.html", "waitlist/index.html", "ar/waitlist/index.html"]) {
     assert.equal((read(path).match(/class="btn btn-gold/g) ?? []).length, 1, path);
   }
