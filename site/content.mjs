@@ -95,7 +95,6 @@ export const content = {
     nav: { label: "Sections", menu: "Menu", browser: "On a page", danger: "Phishing", privacy: "Privacy", use: "For products", get: "Get SShield" },
     language: "Language",
     hero: {
-      eyebrow: "SShield",
       // The one headline (owner, 2026-12-16): what the person gets.
       title: "Pages load without ads, and phishing pages never open.",
       line: "SShield blocks ads and trackers in the Sadim browser, and puts a warning in place of a phishing page.",
@@ -210,11 +209,10 @@ export const content = {
         description:
           "Join the waitlist for SShield's Business and Enterprise terms: signed lists every hour, the crawler's feed, support by email. One email to confirm, then one as each opens.",
         imageAlt:
-          "SShield's gold shield mark and name on a dark ground, with the lines: Business and Enterprise. A waitlist for the paid terms. Open source. Saqr Tech.",
+          "SShield's gold shield mark and name on a dark ground, with the lines: A waitlist for the Business and Enterprise terms. Open source. Saqr Tech.",
       },
       crumb: "Waitlist",
-      eyebrow: "Business and Enterprise",
-      title: "A waitlist for the paid terms.",
+      title: "A waitlist for the Business and Enterprise terms.",
       lead: "Contract terms for products built on SShield's hosted lists.",
       features: [
         { id: "hourly", text: "Signed lists every hour, and emergency updates within 30 minutes." },
@@ -324,7 +322,6 @@ export const content = {
     nav: { label: "أقسام الصفحة", menu: "القائمة", browser: "في الصفحة", danger: "التصيّد", privacy: "الخصوصية", use: "للمنتجات", get: "احصل على SShield" },
     language: "اللغة",
     hero: {
-      eyebrow: "SShield",
       title: "تُفتح الصفحات بلا إعلانات، ولا تُفتح صفحات التصيّد أبدًا.",
       line: "يحظر SShield الإعلانات والمتتبعات في متصفح سديم، ويضع تحذيرًا مكان صفحة التصيّد.",
       primary: "احصل على SShield في سديم",
@@ -426,11 +423,10 @@ export const content = {
         description:
           "انضم إلى قائمة انتظار شروط الأعمال والمؤسسات في SShield: قوائم موقّعة كل ساعة، وموجز الزاحف، ودعم بالبريد الإلكتروني. رسالةٌ للتأكيد، وأخرى حين تُتاح كل ميزة.",
         imageAlt:
-          "علامة SShield، الدرع الذهبي واسمه، على خلفية داكنة، ومعها السطور: الأعمال والمؤسسات. قائمة انتظار للخطط المدفوعة. مفتوح المصدر. صقر تك.",
+          "علامة SShield، الدرع الذهبي واسمه، على خلفية داكنة، ومعها السطور: قائمة انتظار لشروط الأعمال والمؤسسات. مفتوح المصدر. صقر تك.",
       },
       crumb: "قائمة الانتظار",
-      eyebrow: "الأعمال والمؤسسات",
-      title: "قائمة انتظار للخطط المدفوعة.",
+      title: "قائمة انتظار لشروط الأعمال والمؤسسات.",
       lead: "شروطٌ بعقد للمنتجات التي تعتمد على قوائم SShield المستضافة.",
       features: [
         { id: "hourly", text: "قوائم موقّعة كل ساعة، وتحديثات طارئة خلال ٣٠ دقيقة." },

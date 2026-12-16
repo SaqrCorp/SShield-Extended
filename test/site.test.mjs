@@ -10,7 +10,7 @@
 // are 2 px, and each page stays inside its budget (owner, 2026-12-16).
 
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -503,7 +503,6 @@ test("Arabic keeps its joining and its room: no letter-spacing reaches it, headi
   // The pictures of the browser keep the browser's own 1.6.
   const lineHeight = head => Number(rules.find(r => r.head == head)?.decls["line-height"]);
   assert.ok(lineHeight(":lang(ar)") >= 1.7);
-  assert.ok(lineHeight(":lang(ar) .eyebrow") >= 1.7);
   for (const rule of rules) {
     if (!rule.head.startsWith(":lang(ar)") || !rule.decls["line-height"] || rule.head.includes(".pic")) continue;
     const heading = rule.selectors.every(s => /\bh[1-3]$/.test(s));
@@ -881,4 +880,29 @@ test("each landmark has its own name, and the footer links the privacy section",
   const css = read("styles.css");
   assert.match(css, /\.icon\.flip:dir\(rtl\)/);
   assert.doesNotMatch(css, /\[dir="rtl"\] \.icon\.flip/);
+});
+
+test("no small label above a heading: no eyebrow, kicker or overline, and the hero's H1 opens it (owner, 2026-12-16)", () => {
+  const html = [];
+  const walk = dir => {
+    for (const name of readdirSync(dir)) {
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) walk(path);
+      else if (name.endsWith(".html")) html.push([path, readFileSync(path, "utf8")]);
+    }
+  };
+  walk(out);
+  assert.ok(html.length > 4);
+  for (const [path, page] of html) {
+    assert.doesNotMatch(page, /class="[^"]*\b(eyebrow|kicker|overline|hero-name)\b/, path);
+    // Every h1 is the first thing in its block: no paragraph right above it.
+    assert.doesNotMatch(page, /<\/p>\s*<h1[ >]/, path);
+  }
+  for (const lang of ["en", "ar"]) {
+    const start = pages[lang].indexOf('<div class="hero-text">');
+    assert.match(pages[lang].slice(start), /^<div class="hero-text">\s*<h1 /, lang);
+  }
+  const css = readFileSync(join(out, "styles.css"), "utf8");
+  assert.doesNotMatch(css, /\.(eyebrow|kicker|overline|hero-name)\b/);
+  for (const c of CARDS) assert.equal(c.eyebrow, undefined, c.file);
 });
