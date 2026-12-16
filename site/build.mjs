@@ -7,8 +7,8 @@
 // for the planned paid terms at waitlist/ and ar/waitlist/ with its answers
 // (thanks, check, busy, confirmed, leaving, left, gone; site/worker/waitlist.mjs
 // sends the reader to them or serves them), 404.html with both, a web app
-// manifest per language, sitemap.xml with each page's lastmod, and robots.txt
-// (every absolute address on server.json's canonical.site,
+// manifest per language, sitemap.xml with each page's lastmod, robots.txt and
+// the IndexNow key file (every absolute address on server.json's canonical.site,
 // never workers.dev: indexedOrigin), and site/public/ copied as it is. The link preview
 // cards and icons in site/public/ are drawn by site/scripts/og.mjs. Node 24, no packages; the pages run one
 // same-origin script, /motion.js (which also fills and shows the main page's
@@ -32,6 +32,7 @@ import {
   COMPANY_LOGO,
   COMPANY_ORG_ID,
   GITHUB_ORG,
+  INDEXNOW_KEY,
   OPERATOR,
   PANEL_LINK_HOSTS,
   SECURITY_CONTACT,
@@ -50,7 +51,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const SERVER = JSON.parse(readFileSync(join(here, "..", "server.json"), "utf8"));
 
 // Every address a search engine reads (canonical, og:url, hreflang, JSON-LD,
-// the sitemap, robots.txt, security.txt) is on the page's canonical
+// the sitemap, robots.txt, security.txt, IndexNow) is on the page's canonical
 // host on Saqr Tech's domain, which the forwarder answers. The workers.dev host
 // serves the same files, so an address there would split the page in two in
 // search: the build refuses a canonical.site that is empty or on workers.dev.
@@ -692,7 +693,7 @@ const INDEXED = [
   { kind: "waitlist", paths: [content.en.waitlist.path, content.ar.waitlist.path] },
 ];
 
-/** Every address in the sitemap, in its order. */
+/** Every address in the sitemap, in its order: what IndexNow is told about. */
 export const indexedUrls = () => INDEXED.flatMap(({ paths }) => paths.map(absolute));
 
 // What the pages are made from. site/worker, site/migrations, site/scripts and
@@ -779,6 +780,14 @@ export const securityTxt = () =>
     "",
   ].join("\n");
 
+// IndexNow's key file (indexnow.org/documentation): at the host's root, named
+// after the key, its body the key and nothing else, served as text/plain by
+// its .txt name. It proves the deploy's ping (site/indexnow.mjs) comes from
+// whoever runs the host. The key is public by design and not a secret.
+if (!/^[A-Za-z0-9-]{8,128}$/.test(INDEXNOW_KEY)) throw new Error("site: server.json indexNow.key must be 8 to 128 letters, digits or dashes");
+export const INDEXNOW_KEY_FILE = `/${INDEXNOW_KEY}.txt`;
+export const indexNowKeyLocation = () => absolute(INDEXNOW_KEY_FILE);
+
 /**
  * The addresses search engines take as a page's own: canonical, hreflang,
  * og:url and og:image, every address in its JSON-LD, and the sitemap's and
@@ -831,6 +840,7 @@ export async function build(out = join(here, "dist"), { stats = null, source = s
   for (const lang of ["en", "ar"]) await writeFile(join(out, manifestPath(content[lang])), manifest(lang));
   await put("sitemap.xml", sitemap(lastmods(stats, source)));
   await put("robots.txt", robots());
+  await writeFile(join(out, INDEXNOW_KEY_FILE), INDEXNOW_KEY);
   await mkdir(join(out, ".well-known"), { recursive: true });
   await put(join(".well-known", "security.txt"), securityTxt());
   return out;

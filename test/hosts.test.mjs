@@ -49,6 +49,7 @@ test("server.json holds the addresses, the contact and the operator in both lang
   assert.equal(COMPANY_LOGO.url, new URL(SETTINGS.companyLogo.path, SETTINGS.company).href);
   assert.equal(COMPANY_ORG_ID, `${SETTINGS.company}#organization`);
   assert.ok(Number.isInteger(COMPANY_LOGO.width) && COMPANY_LOGO.width >= 112 && COMPANY_LOGO.height == COMPANY_LOGO.width);
+  assert.match(SETTINGS.indexNow.key, /^[A-Za-z0-9-]{8,128}$/);
   assert.deepEqual(Object.keys(SETTINGS.canonical).sort(), ["reportURL", "server", "site"]);
   for (const [kind, address] of Object.entries(SETTINGS.canonical)) {
     if (!address) continue;

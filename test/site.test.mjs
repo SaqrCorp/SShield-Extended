@@ -15,9 +15,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { brotliCompressSync, constants } from "node:zlib";
-import { CAPTURE, build, indexedAddresses, indexedOrigin, indexedUrls, isWorkersDev, lastmods, page, sitemap, sourceDay } from "../site/build.mjs";
+import { CAPTURE, INDEXNOW_KEY_FILE, build, indexedAddresses, indexedOrigin, indexedUrls, isWorkersDev, lastmods, page, sitemap, sourceDay } from "../site/build.mjs";
 import { CARD, CARDS, ICON_FILES, cardLines } from "../site/cards.mjs";
-import { GITHUB_ORG, PANEL_LINK_HOSTS, SECURITY_CONTACT, SETTINGS, WASL_ORIGIN, WASL_PANELS } from "../lib/hosts.mjs";
+import { GITHUB_ORG, INDEXNOW_KEY, PANEL_LINK_HOSTS, SECURITY_CONTACT, SETTINGS, WASL_ORIGIN, WASL_PANELS } from "../lib/hosts.mjs";
+import { indexNowBody, sitemapEntries } from "../site/indexnow.mjs";
 import { SITE, content } from "../site/content.mjs";
 import { num } from "../site/html.mjs";
 import { ICONS } from "../site/icons.mjs";
@@ -54,9 +55,6 @@ const meta = (html, key) => {
   const found = [...html.matchAll(/<meta (?:property|name)="([^"]+)" content="([^"]*)"/g)].filter(m => m[1] == key);
   return found.map(m => m[2].replaceAll("&quot;", '"').replaceAll("&amp;", "&"));
 };
-// Each <url> of the sitemap: its address and lastmod.
-const sitemapEntries = xml =>
-  [...xml.matchAll(/<url>\s*<loc>([^<]+)<\/loc>(?:\s*<lastmod>([^<]+)<\/lastmod>)?/g)].map(([, loc, lastmod = ""]) => ({ loc, lastmod }));
 const jsonLd = html =>
   [...html.matchAll(/<script type="application\/ld\+json">([^<]*)<\/script>/g)].flatMap(m => JSON.parse(m[1])["@graph"]);
 
@@ -779,6 +777,39 @@ test("no address a search engine reads names workers.dev: canonical, og:url, hre
   ]) {
     assert.ok(indexedAddresses(text).some(isWorkersDev), text);
   }
+});
+
+test("IndexNow: the key file is at the root with the key as its whole body, and the ping names the sitemap's addresses", () => {
+  assert.match(INDEXNOW_KEY, /^[A-Za-z0-9-]{8,128}$/);
+  assert.equal(INDEXNOW_KEY_FILE, `/${INDEXNOW_KEY}.txt`);
+  // Served by its .txt name, which static assets send as text/plain.
+  assert.equal(readFileSync(join(out, INDEXNOW_KEY_FILE), "utf8"), INDEXNOW_KEY);
+  const xml = read("sitemap.xml");
+  assert.deepEqual(indexNowBody(xml), {
+    host: new URL(SETTINGS.canonical.site).host,
+    key: INDEXNOW_KEY,
+    keyLocation: `${new URL(SETTINGS.canonical.site).origin}${INDEXNOW_KEY_FILE}`,
+    urlList: indexedUrls(),
+  });
+  assert.equal(indexNowBody(xml).host, "sshield.saqrcorp.tech");
+  // The daily rebuild names only the pages whose lastmod is that day, and sends nothing when none is.
+  const days = sitemap(lastmods({ issued: "2026-12-20" }, "2026-12-16"));
+  assert.deepEqual(indexNowBody(days, { changedOn: "2026-12-20" }).urlList, indexedUrls().slice(0, 2));
+  assert.deepEqual(indexNowBody(days, { changedOn: "2026-12-16" }).urlList, indexedUrls().slice(2));
+  assert.equal(indexNowBody(days, { changedOn: "2026-12-21" }), null);
+  // Never an address on another host.
+  assert.throws(() => indexNowBody("<url>\n    <loc>https://secure.one.workers.dev/</loc>\n  </url>"), /is not on/);
+  // The deploy pings only on main, after the deploy, never failing it, with curl and no new action.
+  const workflow = readFileSync(new URL("../.github/workflows/shield-site-deploy.yml", import.meta.url), "utf8");
+  const step = workflow.slice(workflow.indexOf("- name: Tell IndexNow"));
+  assert.ok(workflow.indexOf("- name: Deploy") < workflow.indexOf("- name: Tell IndexNow"));
+  assert.match(step, /if: steps\.account\.outputs\.deploy == 'true' && github\.ref == 'refs\/heads\/main'/);
+  assert.match(step, /continue-on-error: true/);
+  assert.match(step, /https:\/\/api\.indexnow\.org\/indexnow/);
+  assert.match(step, /node site\/indexnow\.mjs site\/dist\/sitemap\.xml/);
+  assert.match(step, /Google does not use IndexNow/);
+  assert.doesNotMatch(step, /uses:/);
+  assert.match(workflow, /fetch-depth: 0/, "the whole history, for lastmod");
 });
 
 test("the Arabic word for the hours between checks fits the number", () => {
