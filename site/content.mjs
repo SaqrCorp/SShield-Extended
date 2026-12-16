@@ -296,11 +296,12 @@ export const content = {
           "SShield's gold shield mark and name on a dark ground, with the lines: Business and Enterprise. A waitlist for the paid terms. Open source, MPL-2.0. Saqr Tech.",
       },
       crumb: "Waitlist",
-      // The panel under the header on the main page (site/build.mjs notice()):
-      // the paid terms by the names the waitlist's description gives them.
+      // The panel under the header on the main page (site/build.mjs notice()).
+      // Its words and link come from Wasl's dashboard (/api/panels, read by
+      // site/public/motion.js); only the landmark's name and the close button's
+      // label are written here.
       panel: {
-        text: "Business and Enterprise terms: hourly bundles, the crawler's feed and support by email.",
-        link: "Join the waitlist",
+        name: "Notice",
         close: "Close",
       },
       eyebrow: "Business and Enterprise",
@@ -599,8 +600,7 @@ export const content = {
       },
       crumb: "قائمة الانتظار",
       panel: {
-        text: "شروط الأعمال والمؤسسات: حزمٌ موقّعة كل ساعة، وموجز الزاحف، ودعمٌ بالبريد الإلكتروني.",
-        link: "انضم إلى قائمة الانتظار",
+        name: "إشعار",
         close: "إغلاق",
       },
       eyebrow: "الأعمال والمؤسسات",

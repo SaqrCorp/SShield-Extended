@@ -361,9 +361,9 @@ main:focus {
   }
 }
 
-/* The waitlist panel under the main page's header (site/build.mjs notice()):
- * one line on the soft ground, a hairline under it, the link in the accent
- * text colour, and a close button motion.js shows. */
+/* The panel under the main page's header (site/build.mjs notice()): one line
+ * on the soft ground, a hairline under it, the link in the accent text colour,
+ * and a close button. Hidden until motion.js fills it from Wasl. */
 
 .notice {
   border-block-end: 1px solid var(--line);
@@ -371,6 +371,7 @@ main:focus {
 }
 
 .notice[hidden],
+.notice-link[hidden],
 .notice-close[hidden] {
   display: none;
 }

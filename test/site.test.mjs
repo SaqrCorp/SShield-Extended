@@ -17,7 +17,7 @@ import test from "node:test";
 import { brotliCompressSync, constants } from "node:zlib";
 import { CAPTURE, build, page } from "../site/build.mjs";
 import { CARD, CARDS, ICON_FILES, cardLines } from "../site/cards.mjs";
-import { SECURITY_CONTACT } from "../lib/hosts.mjs";
+import { PANEL_LINK_HOSTS, SECURITY_CONTACT, SETTINGS, WASL_ORIGIN, WASL_PANELS } from "../lib/hosts.mjs";
 import { SITE, content } from "../site/content.mjs";
 import { num } from "../site/html.mjs";
 import { ICONS } from "../site/icons.mjs";
@@ -101,6 +101,39 @@ test("one script, /motion.js, and styles, fonts and icons come from the page's o
   for (const [, url] of css.matchAll(/url\("([^"]+)"\)/g)) {
     assert.ok(url.startsWith("/") && existsSync(join(out, url)), url);
   }
+});
+
+test("the main page's panel is written hidden and empty, and only motion.js fills it from Wasl's /api/panels", () => {
+  for (const lang of ["en", "ar"]) {
+    const p = content[lang].waitlist.panel;
+    // Only the landmark's name and the close label are written here; the owner sets the words in Wasl.
+    assert.deepEqual(Object.keys(p).sort(), ["close", "name"], lang);
+    const html = pages[lang];
+    const start = html.indexOf('<aside class="notice"');
+    assert.ok(start > html.indexOf("</header>") && start < html.indexOf('<main id="main"'), lang);
+    const aside = html.slice(start, html.indexOf("</aside>", start));
+    assert.ok(
+      aside.startsWith(
+        `<aside class="notice" id="waitlist-panel" aria-label="${p.name}" data-panels="${WASL_PANELS}" data-hosts="${PANEL_LINK_HOSTS.join(" ")}" hidden>`
+      ),
+      lang
+    );
+    assert.ok(aside.includes('<span class="notice-text"></span> <a class="notice-link" hidden></a>'), lang);
+    assert.match(aside, new RegExp(`<button class="notice-close" type="button" aria-label="${p.close}" hidden>`), lang);
+  }
+  // The waitlist's own pages and the 404 page have none.
+  for (const path of ["waitlist/index.html", "ar/waitlist/index.html", "404.html"]) assert.doesNotMatch(read(path), /class="notice/, path);
+  // Wasl's address comes from server.json; the CSP lets the page connect to it and nothing else outside.
+  assert.equal(WASL_PANELS, new URL("api/panels", SETTINGS.wasl).href);
+  assert.deepEqual(PANEL_LINK_HOSTS, [SETTINGS.zone, `*.${SETTINGS.zone}`, "*.sqr.workers.dev", "*.sshield.workers.dev"]);
+  assert.ok(read("_headers").includes(`connect-src 'self' ${WASL_ORIGIN};`));
+  // The words go in as text, the request carries no cookies, and a closed panel is kept by version.
+  const js = read("motion.js");
+  assert.doesNotMatch(js, /innerHTML|outerHTML|insertAdjacentHTML|document\.write/);
+  assert.match(js, /credentials: "omit"/);
+  assert.match(js, /\.textContent = p\.text/);
+  assert.match(js, /PANEL_KEY = "sshield-waitlist-panel-closed"/);
+  assert.match(js, /`\$\{p\.version\}:\$\{Date\.now\(\)\}`/);
 });
 
 test("every link to a section has its section", () => {
