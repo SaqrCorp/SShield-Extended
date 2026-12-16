@@ -125,7 +125,10 @@ test("the main page's panel is written hidden and empty, and only motion.js fill
   for (const path of ["waitlist/index.html", "ar/waitlist/index.html", "404.html"]) assert.doesNotMatch(read(path), /class="notice/, path);
   // Wasl's address comes from server.json; the CSP lets the page connect to it and nothing else outside.
   assert.equal(WASL_PANELS, new URL("api/panels", SETTINGS.wasl).href);
-  assert.deepEqual(PANEL_LINK_HOSTS, [SETTINGS.zone, `*.${SETTINGS.zone}`, "*.sqr.workers.dev", "*.sshield.workers.dev"]);
+  // The Worker accounts are read from server.json, so a move (tools/set-host.mjs) keeps this true.
+  const accounts = [SETTINGS.server, SETTINGS.site, SETTINGS.reportURL].map(address => `*.${new URL(address).hostname.split(".").slice(-3).join(".")}`);
+  assert.deepEqual(PANEL_LINK_HOSTS, [...new Set([SETTINGS.zone, `*.${SETTINGS.zone}`, ...accounts])]);
+  for (const host of accounts) assert.match(host, /^\*\.[a-z0-9-]+\.workers\.dev$/, host);
   assert.ok(read("_headers").includes(`connect-src 'self' ${WASL_ORIGIN};`));
   // The words go in as text, the request carries no cookies, and a closed panel is kept by version.
   const js = read("motion.js");

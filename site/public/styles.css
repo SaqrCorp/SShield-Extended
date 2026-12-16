@@ -388,7 +388,9 @@ main:focus {
 
 .notice-body {
   flex: 1;
+  min-inline-size: 0;
   padding-block: 0.6rem;
+  overflow-wrap: anywhere;
   color: var(--text-muted);
   font-size: 0.9375rem;
   line-height: 1.5;
@@ -403,7 +405,6 @@ main:focus {
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 0.25em;
-  white-space: nowrap;
 }
 
 .notice-body a:hover {
