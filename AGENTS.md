@@ -47,9 +47,11 @@ secured: `docs/SECURITY-BASELINE.md`.
   the first button. Nothing in the first screen that cannot be had today (no waitlist bar, no panel), and no versions,
   checksums, limits or counts above the fold; a count of zero is hidden. Headings are actions a person does or gets,
   each reassurance is said once, and the product is shown doing the thing. Other Saqr Tech products appear in the
-  footer only. Buttons are fills, not outlines; the focus ring is for keyboards only. A globe and language-name menu
-  sits at the header's end and in the footer; the phone has a menu button. Nothing moves on scroll. The phone page
-  aims at about four screens and the footer at under 0.6 of a phone screen.
+  footer only. No small label above a heading (owner, 2026-12-16): no eyebrow, kicker or overline, no gold line with
+  a small word over an H1 or a section heading; the heading opens its block. Buttons are fills, not outlines; the
+  focus ring is for keyboards only. A globe and language-name menu sits at the header's end and in the footer; the
+  phone has a menu button. Nothing moves on scroll. The phone page aims at about four screens and the footer at under
+  0.6 of a phone screen.
 - **Licence header.** Every code file starts with the MPL-2.0 header. No packages at the root.
 - **Addresses.** Code reads hosts, the contact and the operator from `server.json` through `lib/hosts.mjs`;
   `test/hosts.test.mjs` fails on a literal in any `.mjs` outside `test/`. Other hosts go in `baseline.json`.

@@ -144,7 +144,7 @@ h3 {
  * named here, and test/site.test.mjs fails on one that is not. Its
  * specificity is above each of theirs, so the order in the file does not
  * matter. */
-:lang(ar) :is(h1, h2, h3, .eyebrow, .section-head h2, .section h2, .hero h1, .hero-line, .step h3, .wl h1) {
+:lang(ar) :is(h1, h2, h3, .section-head h2, .section h2, .hero h1, .hero-line, .step h3, .wl h1) {
   letter-spacing: 0;
 }
 
@@ -430,29 +430,6 @@ main:focus {
 
 /* Small parts */
 
-.eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  margin-block-end: 1.1rem;
-  color: var(--text-muted);
-  font-size: 0.875rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  line-height: 1.4;
-}
-
-:lang(ar) .eyebrow {
-  line-height: 1.7;
-}
-
-.eyebrow::before {
-  content: "";
-  inline-size: 1.5rem;
-  block-size: 2px;
-  background: var(--gold);
-}
-
 .lead {
   color: var(--text-muted);
   font-size: 1.125rem;
@@ -568,20 +545,6 @@ main:focus {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
   gap: clamp(2rem, 5vw, 4rem);
   align-items: center;
-}
-
-.hero-name {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  margin-block-end: 1.25rem;
-  font-size: 1.125rem;
-  font-weight: 650;
-}
-
-.hero-name img {
-  inline-size: 1.75rem;
-  block-size: 1.75rem;
 }
 
 .hero h1 {
@@ -707,10 +670,6 @@ main:focus {
   }
   .hero {
     padding-block: 1.75rem 2rem;
-  }
-  /* The header's wordmark is right above: the name is not said twice. */
-  .hero-name {
-    display: none;
   }
   .hero-line {
     margin-block: 0.85rem 1.25rem;

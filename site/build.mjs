@@ -306,8 +306,9 @@ function capture(t) {
       </figure>`;
 }
 
-// The hero (owner, 2026-12-16): the name, the one outcome headline, one line
-// on what SShield is, then at once the gold button with what it opens and
+// The hero (owner, 2026-12-16): the one outcome headline, standing alone with
+// no small label over it (the header's logo names SShield), one line on what
+// SShield is, then at once the gold button with what it opens and
 // where Sadim runs under it (task first, AGENTS.md: nothing to read between
 // the line and the button), and the capture of SShield at work beside them, on
 // SShield's gold tint. No version, date or count here, and nothing moves.
@@ -316,7 +317,6 @@ function hero(t) {
   return `<section class="hero" aria-labelledby="hero-title">
   <div class="wrap hero-grid">
     <div class="hero-text">
-      <p class="hero-name"><img src="/brand/sshield-icon.svg" alt="" width="24" height="24">${esc(h.eyebrow)}</p>
       <h1 id="hero-title">${esc(h.title)}</h1>
       <p class="hero-line">${esc(h.line)}</p>
       <a class="btn btn-gold" href="${h.primaryHref}"><span>${esc(h.primary)}</span>${icon("arrow-up-right", "flip")}</a>
@@ -478,8 +478,6 @@ ${footer(t, other)}
 `;
 }
 
-const eyebrow = text => `<p class="eyebrow">${esc(text)}</p>`;
-
 // The waitlist for the paid terms: the features as checkboxes, the email, and
 // what is sent (site/waitlist-form.mjs, which the Worker also writes when a
 // post comes back wrong). A plain form post: site/worker/waitlist.mjs answers
@@ -492,7 +490,6 @@ function waitlist(t) {
   return `<section class="section wl" aria-labelledby="waitlist-title">
   <div class="wrap">
     <div class="section-head">
-      ${eyebrow(w.eyebrow)}
       <h1 id="waitlist-title">${esc(w.title)}</h1>
       <p class="lead">${esc(w.lead)}</p>
     </div>
