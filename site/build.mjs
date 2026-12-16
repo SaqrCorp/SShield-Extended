@@ -7,8 +7,9 @@
 // for the planned paid terms at waitlist/ and ar/waitlist/ with its answers
 // (thanks, check, busy, confirmed, leaving, left, gone; site/worker/waitlist.mjs
 // sends the reader to them or serves them), 404.html with both, a web app
-// manifest per language, sitemap.xml and robots.txt (every absolute address
-// from content.mjs SITE), and site/public/ copied as it is. The link preview
+// manifest per language, sitemap.xml with each page's lastmod, and robots.txt
+// (every absolute address on server.json's canonical.site,
+// never workers.dev: indexedOrigin), and site/public/ copied as it is. The link preview
 // cards and icons in site/public/ are drawn by site/scripts/og.mjs. Node 24, no packages; the pages run one
 // same-origin script, /motion.js (which also fills and shows the main page's
 // panel from Wasl), and read whole without it. The pictures
@@ -19,14 +20,26 @@
 // .github/workflows/shield-site-deploy.yml runs it, then
 // `wrangler deploy --config site/wrangler.toml`.
 
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { cp, mkdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { CARD, ICON_FILES, INK, card } from "./cards.mjs";
-import { PANEL_LINK_HOSTS, SECURITY_CONTACT, WASL_PANELS } from "../lib/hosts.mjs";
-import { EMAIL, LINKS, LIVE_MANIFEST, SITE, content } from "./content.mjs";
+import {
+  COMPANY,
+  COMPANY_LOGO,
+  COMPANY_ORG_ID,
+  GITHUB_ORG,
+  OPERATOR,
+  PANEL_LINK_HOSTS,
+  SECURITY_CONTACT,
+  SETTINGS,
+  WASL_PANELS,
+  canonicalOrigin,
+} from "../lib/hosts.mjs";
+import { EMAIL, LINKS, LIVE_MANIFEST, content } from "./content.mjs";
 import { back, day, esc, icon, more, num } from "./html.mjs";
 import { dangerPicture, prefsPicture } from "./pictures.mjs";
 import { fetchStats, sourceLists } from "./stats.mjs";
@@ -36,7 +49,24 @@ import { FEATURES, TOKEN_SLOT } from "./worker/waitlist.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const SERVER = JSON.parse(readFileSync(join(here, "..", "server.json"), "utf8"));
 
-const absolute = path => new URL(path, SITE).href;
+// Every address a search engine reads (canonical, og:url, hreflang, JSON-LD,
+// the sitemap, robots.txt, security.txt) is on the page's canonical
+// host on Saqr Tech's domain, which the forwarder answers. The workers.dev host
+// serves the same files, so an address there would split the page in two in
+// search: the build refuses a canonical.site that is empty or on workers.dev.
+export function indexedOrigin(settings = SETTINGS) {
+  const origin = canonicalOrigin("site", settings);
+  if (!origin || isWorkersDev(origin)) {
+    throw new Error(`site: server.json canonical.site must be the page's address on Saqr Tech's domain, not "${origin}"`);
+  }
+  return origin;
+}
+
+/** Whether an address is on workers.dev, which no indexed address may name. */
+export const isWorkersDev = address => /(^|\.)workers\.dev$/i.test(new URL(address).hostname);
+
+const ORIGIN = indexedOrigin();
+const absolute = path => new URL(path, ORIGIN).href;
 
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => values[key]);
 
@@ -64,16 +94,22 @@ function jsonLd(graph) {
   return `\n<script type="application/ld+json">${json}</script>`;
 }
 
-const ORG_ID = absolute("/#organization");
+const ORG_ID = COMPANY_ORG_ID;
 
+// Saqr Tech as the one node every Saqr Tech site writes: the company site's
+// @id, url and logo (SaqrCorp/saqrcorp.github.io src/lib/seo.ts siteNodes), so
+// search engines read one company behind all of them. sameAs is the GitHub
+// organisation only: Saqr Tech has no social accounts (owner, 2026-12-15).
 function organization() {
   return {
     "@type": "Organization",
     "@id": ORG_ID,
-    name: content.en.footer.company.label,
-    alternateName: content.ar.footer.company.label,
-    url: content.en.footer.company.href,
+    name: OPERATOR.en,
+    alternateName: OPERATOR.ar,
+    url: COMPANY,
+    logo: { "@type": "ImageObject", url: COMPANY_LOGO.url, width: COMPANY_LOGO.width, height: COMPANY_LOGO.height },
     email: EMAIL,
+    sameAs: [GITHUB_ORG],
   };
 }
 
@@ -390,7 +426,7 @@ function lists(t, lang, stats) {
 function body(t) {
   const u = t.use;
   const p = t.privacy;
-  const badgeHtml = `<a href="${SITE}"><img src="${absolute(u.file)}" alt="${u.alt}" width="${u.width}" height="${u.height}"></a>`;
+  const badgeHtml = `<a href="${absolute("/")}"><img src="${absolute(u.file)}" alt="${u.alt}" width="${u.width}" height="${u.height}"></a>`;
   return `<section class="section statement" id="privacy" aria-labelledby="privacy-title">
   <div class="wrap split split-top">
     <div data-reveal>
@@ -649,20 +685,76 @@ export function manifest(lang) {
 `;
 }
 
-// The pages search engines may list, each with its other language.
+// The pages search engines may list, each with its other language; kind names
+// the page's lastmod (lastmods()).
 const INDEXED = [
-  [content.en.path, content.ar.path],
-  [content.en.waitlist.path, content.ar.waitlist.path],
+  { kind: "home", paths: [content.en.path, content.ar.path] },
+  { kind: "waitlist", paths: [content.en.waitlist.path, content.ar.waitlist.path] },
 ];
 
-export function sitemap() {
-  const urls = INDEXED.flatMap(([en, ar]) => {
+/** Every address in the sitemap, in its order. */
+export const indexedUrls = () => INDEXED.flatMap(({ paths }) => paths.map(absolute));
+
+// What the pages are made from. site/worker, site/migrations, site/scripts and
+// site/wrangler.toml change no page a search engine lists.
+export const PAGE_SOURCES = [
+  "site",
+  ":(exclude)site/worker",
+  ":(exclude)site/migrations",
+  ":(exclude)site/scripts",
+  ":(exclude)site/wrangler.toml",
+  "brand",
+  "lib/hosts.mjs",
+  "server.json",
+  "sources.json",
+  "waitlist/features.json",
+];
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * The day (UTC) of the last commit on this branch's first-parent line that
+ * changed a page source: a merge to main counts on the day it was merged. The
+ * deploy checks out the whole history, so this is the change's day and not the
+ * checkout's. "" when git cannot say, and the sitemap then leaves lastmod out
+ * rather than guess.
+ */
+export function sourceDay(paths = PAGE_SOURCES, git = execFileSync) {
+  try {
+    const day = String(
+      git("git", ["log", "-1", "--first-parent", "--date=format-local:%Y-%m-%d", "--format=%cd", "--", ...paths], {
+        cwd: join(here, ".."),
+        encoding: "utf8",
+        env: { ...process.env, TZ: "UTC" },
+        stdio: ["ignore", "pipe", "ignore"],
+      })
+    ).trim();
+    return DAY.test(day) ? day : "";
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * Each page's lastmod: the day its sources last changed, and for the main
+ * pages, which state the live bundle's numbers and date, the later of that and
+ * the day the bundle was issued. The same sources and bundle give the same
+ * days on every build, so the daily rebuild moves a date only when the page did.
+ */
+export function lastmods(stats = null, source = sourceDay()) {
+  const later = (...days) => days.filter(day => DAY.test(day ?? "")).sort().at(-1) ?? "";
+  return { home: later(source, stats?.issued), waitlist: later(source) };
+}
+
+export function sitemap(days = {}) {
+  const urls = INDEXED.flatMap(({ kind, paths: [en, ar] }) => {
     const links = [
       `    <xhtml:link rel="alternate" hreflang="en" href="${absolute(en)}"/>`,
       `    <xhtml:link rel="alternate" hreflang="ar" href="${absolute(ar)}"/>`,
       `    <xhtml:link rel="alternate" hreflang="x-default" href="${absolute(en)}"/>`,
     ].join("\n");
-    return [en, ar].map(path => `  <url>\n    <loc>${absolute(path)}</loc>\n${links}\n  </url>`);
+    const lastmod = DAY.test(days[kind] ?? "") ? `\n    <lastmod>${days[kind]}</lastmod>` : "";
+    return [en, ar].map(path => `  <url>\n    <loc>${absolute(path)}</loc>${lastmod}\n${links}\n  </url>`);
   });
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
@@ -687,9 +779,35 @@ export const securityTxt = () =>
     "",
   ].join("\n");
 
+/**
+ * The addresses search engines take as a page's own: canonical, hreflang,
+ * og:url and og:image, every address in its JSON-LD, and the sitemap's and
+ * robots.txt's addresses. None may be on workers.dev (indexedOrigin).
+ */
+export function indexedAddresses(text) {
+  const found = [];
+  for (const [tag] of text.matchAll(/<link [^>]*rel="(?:canonical|alternate)"[^>]*>/g)) found.push(tag.match(/href="([^"]*)"/)[1]);
+  for (const [, value] of text.matchAll(/<meta (?:property|name)="(?:og:url|og:image|twitter:image)" content="([^"]*)"/g)) found.push(value);
+  for (const [, json] of text.matchAll(/<script type="application\/ld\+json">([^<]*)<\/script>/g)) {
+    found.push(...(JSON.stringify(JSON.parse(json)).match(/https?:\/\/[^"\\\s]+/g) ?? []));
+  }
+  for (const [, value] of text.matchAll(/<loc>([^<]*)<\/loc>/g)) found.push(value);
+  for (const [, value] of text.matchAll(/<xhtml:link [^>]*href="([^"]*)"/g)) found.push(value);
+  for (const [, value] of text.matchAll(/^(?:Sitemap|Canonical): (\S+)$/gm)) found.push(value);
+  return found.filter(Boolean);
+}
+
+function checkIndexed(file, text) {
+  const wrong = indexedAddresses(text).filter(address => !URL.canParse(address) || isWorkersDev(address));
+  if (wrong.length) throw new Error(`site: ${file} names ${wrong.join(", ")} where search engines read the page's address`);
+  return text;
+}
+
 // stats: the figures from site/stats.mjs, or null to leave them out (the
-// tests build without the network).
-export async function build(out = join(here, "dist"), { stats = null } = {}) {
+// tests build without the network). source: the page sources' last day
+// (sourceDay), read from git when left out.
+export async function build(out = join(here, "dist"), { stats = null, source = sourceDay() } = {}) {
+  const put = (file, text) => writeFile(join(out, file), checkIndexed(file, text));
   await rm(out, { recursive: true, force: true });
   await mkdir(join(out, "ar"), { recursive: true });
   await cp(join(here, "public"), out, { recursive: true });
@@ -698,23 +816,23 @@ export async function build(out = join(here, "dist"), { stats = null } = {}) {
   for (const file of ["sshield-icon.svg", "sshield-logo.svg", "sshield-logo-light.svg"]) {
     await cp(join(here, "..", "brand", file), join(out, "brand", file));
   }
-  await writeFile(join(out, "index.html"), page("en", stats));
-  await writeFile(join(out, "ar", "index.html"), page("ar", stats));
+  await put("index.html", page("en", stats));
+  await put(join("ar", "index.html"), page("ar", stats));
   for (const lang of ["en", "ar"]) {
-    const dir = join(out, content[lang].waitlist.path);
-    await mkdir(dir, { recursive: true });
-    await writeFile(join(dir, "index.html"), waitlistPage(lang));
+    const dir = content[lang].waitlist.path;
+    await mkdir(join(out, dir), { recursive: true });
+    await put(join(dir, "index.html"), waitlistPage(lang));
     for (const state of WAITLIST_STATES) {
-      await mkdir(join(dir, state), { recursive: true });
-      await writeFile(join(dir, state, "index.html"), statePage(lang, state));
+      await mkdir(join(out, dir, state), { recursive: true });
+      await put(join(dir, state, "index.html"), statePage(lang, state));
     }
   }
-  await writeFile(join(out, "404.html"), notFound());
+  await put("404.html", notFound());
   for (const lang of ["en", "ar"]) await writeFile(join(out, manifestPath(content[lang])), manifest(lang));
-  await writeFile(join(out, "sitemap.xml"), sitemap());
-  await writeFile(join(out, "robots.txt"), robots());
+  await put("sitemap.xml", sitemap(lastmods(stats, source)));
+  await put("robots.txt", robots());
   await mkdir(join(out, ".well-known"), { recursive: true });
-  await writeFile(join(out, ".well-known", "security.txt"), securityTxt());
+  await put(join(".well-known", "security.txt"), securityTxt());
   return out;
 }
 

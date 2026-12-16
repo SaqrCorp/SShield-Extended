@@ -15,9 +15,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { brotliCompressSync, constants } from "node:zlib";
-import { CAPTURE, build, page } from "../site/build.mjs";
+import { CAPTURE, build, indexedAddresses, indexedOrigin, indexedUrls, isWorkersDev, lastmods, page, sitemap, sourceDay } from "../site/build.mjs";
 import { CARD, CARDS, ICON_FILES, cardLines } from "../site/cards.mjs";
-import { PANEL_LINK_HOSTS, SECURITY_CONTACT, SETTINGS, WASL_ORIGIN, WASL_PANELS } from "../lib/hosts.mjs";
+import { GITHUB_ORG, PANEL_LINK_HOSTS, SECURITY_CONTACT, SETTINGS, WASL_ORIGIN, WASL_PANELS } from "../lib/hosts.mjs";
 import { SITE, content } from "../site/content.mjs";
 import { num } from "../site/html.mjs";
 import { ICONS } from "../site/icons.mjs";
@@ -54,6 +54,9 @@ const meta = (html, key) => {
   const found = [...html.matchAll(/<meta (?:property|name)="([^"]+)" content="([^"]*)"/g)].filter(m => m[1] == key);
   return found.map(m => m[2].replaceAll("&quot;", '"').replaceAll("&amp;", "&"));
 };
+// Each <url> of the sitemap: its address and lastmod.
+const sitemapEntries = xml =>
+  [...xml.matchAll(/<url>\s*<loc>([^<]+)<\/loc>(?:\s*<lastmod>([^<]+)<\/lastmod>)?/g)].map(([, loc, lastmod = ""]) => ({ loc, lastmod }));
 const jsonLd = html =>
   [...html.matchAll(/<script type="application\/ld\+json">([^<]*)<\/script>/g)].flatMap(m => JSON.parse(m[1])["@graph"]);
 
@@ -169,7 +172,11 @@ test("no page links or names a social account: Saqr Tech has none (owner, 2026-1
     assert.doesNotMatch(html, /(?<![\w.+-])@SaqrCorp\b|(x|twitter)\.com\/SaqrCorp/i, path);
     assert.deepEqual(meta(html, "twitter:site"), [], path);
     assert.deepEqual(meta(html, "twitter:creator"), [], path);
-    for (const node of jsonLd(html)) assert.ok(!("sameAs" in node), `${path}: ${node["@type"]} has no sameAs`);
+    // The company's one sameAs is its GitHub organisation; no other node has one.
+    for (const node of jsonLd(html)) {
+      if (node["@type"] == "Organization") assert.deepEqual(node.sameAs, [GITHUB_ORG], path);
+      else assert.ok(!("sameAs" in node), `${path}: ${node["@type"]} has no sameAs`);
+    }
   }
 });
 
@@ -592,26 +599,39 @@ test("each page has its own link preview, in its language", () => {
     const types = graph.map(node => node["@type"]);
     assert.ok(types.includes("WebSite") && types.includes("Organization"), path);
     assert.equal(graph.find(n => n["@type"] == "WebSite").inLanguage, lang, path);
-    assert.equal(graph.find(n => n["@type"] == "Organization").name, "Saqr Tech", path);
+    // Saqr Tech is the one node every Saqr Tech site writes, at the company site's @id.
+    assert.deepEqual(graph.find(n => n["@type"] == "Organization"), {
+      "@type": "Organization",
+      "@id": "https://saqrcorp.tech/#organization",
+      name: "Saqr Tech",
+      alternateName: "صقر تك",
+      url: "https://saqrcorp.tech/",
+      logo: { "@type": "ImageObject", url: "https://saqrcorp.tech/brand/icon-512.png", width: 512, height: 512 },
+      email: SETTINGS.contact,
+      sameAs: ["https://github.com/SaqrCorp"],
+    }, path);
+    for (const node of graph.filter(n => "publisher" in n)) assert.deepEqual(node.publisher, { "@id": "https://saqrcorp.tech/#organization" }, path);
     if (kind == "home") {
       const app = graph.find(n => n["@type"] == "SoftwareApplication");
       assert.equal(app.name, "SShield", path);
       assert.equal(app.offers.price, "0", path);
       assert.equal(app.aggregateRating, undefined, "no rating anyone did not give");
     } else {
-      const crumbs = graph.find(n => n["@type"] == "BreadcrumbList").itemListElement;
+      const list = graph.find(n => n["@type"] == "BreadcrumbList");
+      assert.deepEqual(graph.find(n => n["@type"] == "WebPage").breadcrumb, { "@id": list["@id"] }, path);
+      assert.deepEqual(list.itemListElement.map(i => i.name), ["SShield", content[lang].waitlist.crumb], path);
+      const crumbs = list.itemListElement;
       assert.deepEqual(
         crumbs.map(i => i.item),
         [abs(content[lang].path), abs(path)],
         path
       );
     }
-    for (const node of graph) {
-      for (const value of JSON.stringify(node).match(/https:\/\/[^"]+/g)) {
-        assert.ok(!value.includes("workers.dev") || value.startsWith(SITE) || /saqrtech|github/.test(value), value);
-      }
-    }
+    for (const value of JSON.stringify(graph).match(/https:\/\/[^"]+/g)) assert.doesNotMatch(value, /workers\.dev/, `${path}: ${value}`);
   }
+  // Each listed page has a description of its own.
+  const descriptions = Object.keys(indexed).map(path => meta(read(`${path}index.html`), "description")[0]);
+  assert.equal(new Set(descriptions).size, descriptions.length);
   // The waitlist's answers are not listed and show the waitlist's card.
   for (const lang of ["en", "ar"]) {
     const html = read(`${content[lang].waitlist.path}thanks/index.html`);
@@ -643,8 +663,19 @@ test("the sitemap, robots.txt and manifests name the page's one origin", () => {
   const sitemap = read("sitemap.xml");
   const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
   assert.deepEqual(locs, ["/", "/ar/", "/waitlist/", "/ar/waitlist/"].map(abs));
-  // Each entry names both languages and the default.
+  assert.deepEqual(indexedUrls(), locs);
+  // Each entry names both languages and the default, the same three as its pair's, and each page names the same.
   assert.equal((sitemap.match(/<xhtml:link rel="alternate" hreflang="(en|ar|x-default)"/g) ?? []).length, locs.length * 3);
+  const alternates = [...sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)].map(([, entry]) =>
+    Object.fromEntries([...entry.matchAll(/hreflang="([^"]+)" href="([^"]+)"/g)].map(([, lang, href]) => [lang, href]))
+  );
+  for (const [i, loc] of locs.entries()) {
+    const set = alternates[i];
+    assert.ok(Object.values(set).includes(loc), `${loc} is among its own alternates`);
+    for (const href of [set.en, set.ar]) assert.deepEqual(alternates[locs.indexOf(href)], set, `${loc} and ${href} name each other`);
+    const html = read(`${new URL(loc).pathname}index.html`);
+    for (const [lang, href] of Object.entries(set)) assert.ok(html.includes(`<link rel="alternate" hreflang="${lang}" href="${href}">`), `${loc}: ${lang}`);
+  }
   for (const url of sitemap.match(/https:\/\/[^"<]+/g)) {
     if (!url.includes("sitemaps.org") && !url.includes("w3.org")) assert.ok(url.startsWith(SITE), url);
   }
@@ -663,6 +694,91 @@ test("the sitemap, robots.txt and manifests name the page's one origin", () => {
     assert.ok(pages[lang].includes('<link rel="apple-touch-icon" href="/apple-touch-icon.png">'), lang);
   }
   assert.match(read("_headers"), /manifest-src 'self'/);
+});
+
+test("each sitemap address has a lastmod: the day its sources last changed, or the bundle's day for the main pages", () => {
+  const entries = sitemapEntries(read("sitemap.xml"));
+  const source = sourceDay();
+  // Tests run in a git checkout; the day is a commit's, so the same on every build.
+  assert.match(source, /^\d{4}-\d{2}-\d{2}$/);
+  assert.ok(source <= new Date().toISOString().slice(0, 10));
+  assert.equal(sourceDay(), source, "stable from one build to the next");
+  assert.deepEqual(entries.map(e => e.lastmod), [source, source, source, source]);
+  // lastmod comes right after loc, as the sitemap schema orders them.
+  assert.equal((read("sitemap.xml").match(/<\/loc>\n    <lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>\n    <xhtml:link/g) ?? []).length, 4);
+  // A bundle issued after the last change moves only the main pages, which state its numbers and date.
+  assert.deepEqual(lastmods({ issued: "2026-12-20" }, "2026-12-16"), { home: "2026-12-20", waitlist: "2026-12-16" });
+  assert.deepEqual(lastmods({ issued: "2026-12-10" }, "2026-12-16"), { home: "2026-12-16", waitlist: "2026-12-16" });
+  const days = sitemapEntries(sitemap(lastmods({ issued: "2026-12-20" }, "2026-12-16"))).map(e => e.lastmod);
+  assert.deepEqual(days, ["2026-12-20", "2026-12-20", "2026-12-16", "2026-12-16"]);
+  // When git cannot say, lastmod is left out rather than guessed.
+  const broken = () => {
+    throw new Error("not a git repository");
+  };
+  assert.equal(sourceDay(undefined, broken), "");
+  assert.equal(sourceDay(undefined, () => "fatal\n"), "");
+  assert.doesNotMatch(sitemap(lastmods(null, "")), /<lastmod>/);
+  // The day is read in UTC from the first-parent line, so a merge counts on its own day.
+  let asked;
+  sourceDay(["site"], (cmd, args, options) => {
+    asked = { cmd, args, tz: options.env.TZ };
+    return "2026-12-16\n";
+  });
+  assert.deepEqual(asked, { cmd: "git", args: ["log", "-1", "--first-parent", "--date=format-local:%Y-%m-%d", "--format=%cd", "--", "site"], tz: "UTC" });
+});
+
+test("no address a search engine reads names workers.dev: canonical, og:url, hreflang, JSON-LD, the sitemap", () => {
+  // The page Worker's own host serves the same files, behind the forwarder.
+  assert.match(SETTINGS.site, /\.workers\.dev\/$/);
+  assert.equal(indexedOrigin(), new URL(SETTINGS.canonical.site).origin);
+  assert.doesNotMatch(SITE, /workers\.dev/);
+  const files = ["index.html", "ar/index.html", "waitlist/index.html", "ar/waitlist/index.html", "404.html", "sitemap.xml", "robots.txt", ".well-known/security.txt"];
+  for (const lang of ["en", "ar"]) for (const state of ["thanks", "check", "busy", "confirmed", "leaving", "left", "gone"]) files.push(`${content[lang].waitlist.path.slice(1)}${state}/index.html`);
+  for (const file of files) {
+    const text = read(file);
+    const found = indexedAddresses(text);
+    if (file.endsWith(".html") && file != "404.html") {
+      // canonical, three hreflang, og:url, og:image, twitter:image at least.
+      assert.ok(found.length >= 7, `${file}: ${found.length}`);
+    }
+    // The page's own host, and in JSON-LD the company's site and its GitHub organisation.
+    const allowed = [indexedOrigin(), new URL(SETTINGS.company).origin, new URL(SETTINGS.github).origin];
+    for (const address of found) {
+      assert.ok(allowed.includes(new URL(address).origin), `${file}: ${address}`);
+      assert.ok(!isWorkersDev(address), `${file}: ${address}`);
+    }
+    // The tags themselves, read here without the build's own helper.
+    const tags = [
+      ...text.matchAll(/<link rel="(?:canonical|alternate)"[^>]*href="([^"]+)"/g),
+      ...text.matchAll(/<meta property="og:url" content="([^"]+)"/g),
+      ...text.matchAll(/<loc>([^<]+)<\/loc>/g),
+      ...text.matchAll(/<xhtml:link [^>]*href="([^"]+)"/g),
+    ].map(m => m[1]);
+    for (const tag of tags) assert.doesNotMatch(tag, /workers\.dev/i, `${file}: ${tag}`);
+    for (const [, json] of text.matchAll(/<script type="application\/ld\+json">([^<]*)<\/script>/g)) assert.doesNotMatch(json, /workers\.dev/i, file);
+  }
+  assert.doesNotMatch(read("sitemap.xml"), /workers\.dev/i);
+  assert.doesNotMatch(read("robots.txt"), /workers\.dev/i);
+  // The build refuses a page origin that is empty or on workers.dev, so no setting can bring one back.
+  assert.throws(() => indexedOrigin({ ...SETTINGS, canonical: { ...SETTINGS.canonical, site: "" } }), /canonical\.site/);
+  assert.throws(() => indexedOrigin({ ...SETTINGS, canonical: { ...SETTINGS.canonical, site: SETTINGS.site } }), /canonical\.site/);
+  assert.throws(() => indexedOrigin({ ...SETTINGS, canonical: { ...SETTINGS.canonical, site: "https://WORKERS.dev/" } }), /canonical\.site/);
+  assert.ok(isWorkersDev("https://secure.sshield.workers.dev/ar/"));
+  assert.ok(!isWorkersDev("https://sshield.saqrcorp.tech/"));
+  assert.ok(!isWorkersDev("https://notworkers.dev.example/"));
+  // The helper finds a workers.dev address in each kind of tag.
+  const bad = "https://secure.one.workers.dev/";
+  for (const text of [
+    `<link rel="canonical" href="${bad}">`,
+    `<link rel="alternate" hreflang="ar" href="${bad}ar/">`,
+    `<meta property="og:url" content="${bad}">`,
+    `<script type="application/ld+json">{"@graph":[{"url":"${bad}"}]}</script>`,
+    `<url>\n    <loc>${bad}</loc>`,
+    `<xhtml:link rel="alternate" hreflang="en" href="${bad}"/>`,
+    `Sitemap: ${bad}sitemap.xml\n`,
+  ]) {
+    assert.ok(indexedAddresses(text).some(isWorkersDev), text);
+  }
 });
 
 test("the Arabic word for the hours between checks fits the number", () => {
