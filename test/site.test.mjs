@@ -286,6 +286,38 @@ test("the hero is a capture of Sadim, described in its alt and named under it (o
   }
 });
 
+test("task first: the gold button follows the hero's one line, says what it opens before the privacy line, and never waits for motion (owner, 2026-12-16)", () => {
+  for (const lang of ["en", "ar"]) {
+    const t = content[lang];
+    const html = pages[lang];
+    const start = html.indexOf('<section class="hero"');
+    const hero = html.slice(start, html.indexOf('<div class="scene scene-pin"', start));
+    // In reading order: the line, the gold button, what it opens, then privacy.
+    const at = needle => {
+      const i = hero.indexOf(needle);
+      assert.ok(i > 0, `${lang}: ${needle}`);
+      return i;
+    };
+    const order = [
+      at(`<p class="hero-line">${t.hero.line}</p>`),
+      at('class="btn btn-gold"'),
+      at(`<p class="hero-for">${t.hero.platforms}</p>`),
+      at(`<p class="lead">${t.hero.lead}</p>`),
+    ];
+    assert.deepEqual([...order].sort((a, b) => a - b), order, lang);
+    // Between the line and the button there are no words to read.
+    const between = hero.slice(order[0], hero.lastIndexOf("<a ", order[1])).replace(/<[^>]+>/g, " ").replace(t.hero.line, "").trim();
+    assert.equal(between, "", lang);
+    // The line under the button names the download page and the platforms.
+    assert.match(t.hero.platforms, lang == "en" ? /download page.*Windows and Linux/ : /صفحة تنزيل سديم.*ويندوز ولينكس/, lang);
+  }
+  // The column with the way to get SShield has no animation: it is whole at the first paint.
+  for (const rule of cssRules()) {
+    if (!Object.keys(rule.decls).some(prop => /^animation/.test(prop))) continue;
+    for (const selector of rule.selectors) assert.doesNotMatch(selector, /hero-side|\.actions|btn-gold/, `${rule.head} animates the way to get SShield`);
+  }
+});
+
 // Every string in a value, walked.
 const strings = value =>
   typeof value == "string" ? [value] : value && typeof value == "object" ? Object.values(value).flatMap(strings) : [];

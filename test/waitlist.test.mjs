@@ -38,6 +38,7 @@ import {
   monthsBefore,
   network,
   prune,
+  readJoin,
   signedText,
   waslKeySource,
 } from "../site/worker/waitlist.mjs";
@@ -635,6 +636,23 @@ test("both languages show every feature, with no planning status, and a form tha
   }
   assert.equal(content.en.waitlist.path, "/waitlist/");
   assert.equal(content.ar.waitlist.path, "/ar/waitlist/");
+});
+
+test("task first: the form says the minimum readJoin checks before it is sent, not only in the error after (owner, 2026-12-16)", () => {
+  // The Worker refuses a join with no feature ticked.
+  const none = readJoin(new URLSearchParams({ lang: "en", email: "ops@example.com" }));
+  assert.equal(none.problems.features, true);
+  const said = { en: /at least one/, ar: /واحدةً على الأقل/ };
+  for (const lang of ["en", "ar"]) {
+    const t = content[lang];
+    assert.match(t.waitlist.form.features, said[lang], lang);
+    // The empty form shows it as the features' legend, before any box and the button.
+    const html = waitlistPage(lang);
+    const legend = html.indexOf(`<legend class="wl-legend">${t.waitlist.form.features}</legend>`);
+    assert.ok(legend > 0, lang);
+    assert.ok(legend < html.indexOf('name="feature"') && legend < html.indexOf('class="btn btn-gold wl-submit"'), lang);
+    assert.doesNotMatch(html, /wl-error/, lang);
+  }
 });
 
 test("a join through the forwarder or on the workers.dev host is accepted and stays on the host it came from", async () => {

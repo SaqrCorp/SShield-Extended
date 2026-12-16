@@ -30,6 +30,9 @@ Graph and Twitter tags, heading outline, footer), and what each pattern means fo
 2. **One way to get it.** SShield comes built into Sadim, whose download page offers Windows and Linux builds, so
    the gold button opens that page in the reader's language. The source code is the one secondary button. The
    header carries the same "Get SShield" link on wide screens, and the footer on every page.
+   Since 2026-12-16 (task first, `AGENTS.md`) the buttons come straight after the line, the words under them say
+   what the gold one opens, the privacy line follows, and the column with the buttons does not fade in
+   (`docs/research/2026-12-16-task-first.md`).
 3. **Numbers with a source.** The figures already come from the live signed manifest (`site/stats.mjs`), verified
    with the pinned key at build time; the note under them now gives only the manifest's date. No timing from
    `docs/SHIELD.md` section 9 is shown: that section asks for a repeat on a CI build before any number is quoted.
