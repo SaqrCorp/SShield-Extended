@@ -62,7 +62,7 @@ Graph and Twitter tags, heading outline, footer), and what each pattern means fo
 
 - **A newsroom or changelog row.** SShield has no dated release notes of its own; bundles change about once a day and
   their date is already beside the figures. A news row would need stories that do not exist.
-- **A platform-detecting download button.** The page runs one script for motion and the download lives on Sadim's
+- **A platform-detecting download button.** The page runs one small script, to close the phone menu, and the download lives on Sadim's
   page, which already lists each platform.
 - **Proof by user counts or logos.** There is no measured count of people and no customer to name.
 - **Captures everywhere.** A capture goes stale with every browser release and needs a copy per language, so only

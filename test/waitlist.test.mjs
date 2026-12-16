@@ -626,13 +626,13 @@ test("both languages show every feature, with no planning status, and a form tha
       assert.ok(s.includes(t.waitlist.states[state].title.replaceAll('"', "&quot;")), `${lang} ${state}`);
       assert.ok(s.includes(`href="${t.waitlist.path}"`));
     }
-    // The home page links it twice, from the badge terms and the footer's Business and Enterprise; the "next" section is gone.
-    // The panel under the header has no link in the HTML: its words and link come from Wasl (test/site.test.mjs).
+    // The home page links it once, from the "use" section's links, never from
+    // the first screen or a bar under the header (owner, 2026-12-16).
     const home = page(lang);
-    assert.equal(home.split(`href="${t.waitlist.path}"`).length - 1, 2, lang);
-    assert.ok(home.includes('<a class="notice-link" hidden></a>'), lang);
-    assert.ok(home.includes(`<li><a href="${t.waitlist.path}">${t.waitlist.eyebrow}</a></li>`), lang);
-    assert.ok(home.includes(t.privacy.waitlist), lang);
+    assert.equal(home.split(`href="${t.waitlist.path}"`).length - 1, 1, lang);
+    assert.ok(home.indexOf(`href="${t.waitlist.path}"`) > home.indexOf('id="use"'), lang);
+    assert.ok(home.includes(t.use.waitlist), lang);
+    assert.doesNotMatch(home, /notice-link|class="notice/, lang);
   }
   assert.equal(content.en.waitlist.path, "/waitlist/");
   assert.equal(content.ar.waitlist.path, "/ar/waitlist/");

@@ -124,8 +124,8 @@ Markdown and comments keep their addresses written out.
 | --- | --- |
 | `README.md`, `TRADEMARK.md`, `COMMERCIAL.md` | the page at `https://sshield.saqrcorp.tech/`, questions to `hello@saqrcorp.tech` |
 | `SECURITY.md` | `security@saqrcorp.tech` |
-| `docs/DEPENDENCIES.md` | Wasl's key at `wasl.saqrcorp.tech`, with the workers.dev address as the fallback; the main page's panel from `https://wasl.saqrcorp.tech/api/panels` |
-| `site/public/_headers` | `connect-src 'self' https://wasl.saqrcorp.tech`, for the main page's panel; `PAGE_CSP` in `site/worker/waitlist.mjs` builds the same line from `server.json` `wasl`, and `test/waitlist.test.mjs` fails when they differ |
+| `docs/DEPENDENCIES.md` | Wasl's key at `wasl.saqrcorp.tech`, with the workers.dev address as the fallback |
+| `site/public/_headers` | `connect-src 'self'`: the pages fetch nothing from another host since the panel under the header went (owner, 2026-12-16); `PAGE_CSP` in `site/worker/waitlist.mjs` sends the same line, and `test/waitlist.test.mjs` fails when they differ |
 
 Kept as they are, on purpose:
 

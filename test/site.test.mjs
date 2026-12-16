@@ -3,11 +3,11 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 // The SShield page (site/): both languages say the same things, the pages load
-// nothing from another origin and run only /motion.js, the hero is a real
-// capture of Sadim and the pictures say what the lists hold, the motion stays
-// behind prefers-reduced-motion, the words follow the house rules and the
-// Arabic glossary and digits, focus rings are 2 px, and each page stays inside
-// its budget.
+// nothing from another origin and run only /page.js, the hero is one outcome
+// headline with the way to get SShield and a real capture of Sadim, nothing
+// moves, controls are filled, other products are in the footer only, the
+// words follow the house rules and the Arabic glossary and digits, focus rings
+// are 2 px, and each page stays inside its budget (owner, 2026-12-16).
 
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
@@ -17,13 +17,13 @@ import test from "node:test";
 import { brotliCompressSync, constants } from "node:zlib";
 import { CAPTURE, INDEXNOW_KEY_FILE, build, indexedAddresses, indexedOrigin, indexedUrls, isWorkersDev, lastmods, page, sitemap, sourceDay } from "../site/build.mjs";
 import { CARD, CARDS, ICON_FILES, cardLines } from "../site/cards.mjs";
-import { GITHUB_ORG, INDEXNOW_KEY, PANEL_LINK_HOSTS, SECURITY_CONTACT, SETTINGS, WASL_ORIGIN, WASL_PANELS } from "../lib/hosts.mjs";
+import { GITHUB_ORG, ICONS_SITE, INDEXNOW_KEY, NOUR, SECURITY_CONTACT, SETTINGS, WASL } from "../lib/hosts.mjs";
 import { indexNowBody, sitemapEntries } from "../site/indexnow.mjs";
-import { SITE, content } from "../site/content.mjs";
+import { LANGUAGE_NAMES, SITE, content } from "../site/content.mjs";
 import { num } from "../site/html.mjs";
 import { ICONS } from "../site/icons.mjs";
 import { prefsLabel, standardLists } from "../site/pictures.mjs";
-import { fetchStats, sourceLists, statsFrom } from "../site/stats.mjs";
+import { fetchStats, statsFrom } from "../site/stats.mjs";
 
 function shape(value) {
   if (Array.isArray(value)) return value.map(shape);
@@ -76,13 +76,13 @@ test("the pages set their language and direction", () => {
   assert.ok(pages.ar.includes(`hreflang="en" href="${SITE}"`));
 });
 
-test("one script, /motion.js, and styles, fonts and icons come from the page's own origin", () => {
+test("one script, /page.js, and styles, fonts and icons come from the page's own origin", () => {
   for (const [name, html] of Object.entries(pages)) {
-    // The 404 page runs nothing; the two pages run only /motion.js. Structured
+    // The 404 page runs nothing; the two pages run only /page.js. Structured
     // data is not run.
     const data = /^<script type="application\/ld\+json">/;
     const scripts = [...html.matchAll(/<script\b[^>]*>[^<]*<\/script>/gi)].map(([tag]) => tag);
-    const want = name == "notFound" ? [] : ['<script src="/motion.js" defer></script>'];
+    const want = name == "notFound" ? [] : ['<script src="/page.js" defer></script>'];
     assert.deepEqual(scripts.filter(tag => !data.test(tag)), want, name);
     assert.equal((html.match(/<script/gi) ?? []).length, scripts.length, name);
     assert.doesNotMatch(html, /\son[a-z]+=/i, name);
@@ -97,47 +97,58 @@ test("one script, /motion.js, and styles, fonts and icons come from the page's o
     }
   }
   assert.match(readFileSync(join(out, "_headers"), "utf8"), /script-src 'self';/);
-  assert.ok(existsSync(join(out, "motion.js")));
+  assert.ok(existsSync(join(out, "page.js")));
   const css = readFileSync(join(out, "styles.css"), "utf8");
   for (const [, url] of css.matchAll(/url\("([^"]+)"\)/g)) {
     assert.ok(url.startsWith("/") && existsSync(join(out, url)), url);
   }
 });
 
-test("the main page's panel is written hidden and empty, and only motion.js fills it from Wasl's /api/panels", () => {
-  for (const lang of ["en", "ar"]) {
-    const p = content[lang].waitlist.panel;
-    // Only the landmark's name and the close label are written here; the owner sets the words in Wasl.
-    assert.deepEqual(Object.keys(p).sort(), ["close", "name"], lang);
-    const html = pages[lang];
-    const start = html.indexOf('<aside class="notice"');
-    assert.ok(start > html.indexOf("</header>") && start < html.indexOf('<main id="main"'), lang);
-    const aside = html.slice(start, html.indexOf("</aside>", start));
-    assert.ok(
-      aside.startsWith(
-        `<aside class="notice" id="waitlist-panel" aria-label="${p.name}" data-panels="${WASL_PANELS}" data-hosts="${PANEL_LINK_HOSTS.join(" ")}" hidden>`
-      ),
-      lang
-    );
-    assert.ok(aside.includes('<span class="notice-text"></span> <a class="notice-link" hidden></a>'), lang);
-    assert.match(aside, new RegExp(`<button class="notice-close" type="button" aria-label="${p.close}" hidden>`), lang);
+test("no waitlist bar and no panel: the pages ask no other origin, and the script only closes menus (owner, 2026-12-16)", () => {
+  for (const path of ["index.html", "ar/index.html", "waitlist/index.html", "ar/waitlist/index.html"]) {
+    assert.doesNotMatch(read(path), /class="notice|data-panels/, path);
   }
-  // The waitlist's own pages and the 404 page have none.
-  for (const path of ["waitlist/index.html", "ar/waitlist/index.html", "404.html"]) assert.doesNotMatch(read(path), /class="notice/, path);
-  // Wasl's address comes from server.json; the CSP lets the page connect to it and nothing else outside.
-  assert.equal(WASL_PANELS, new URL("api/panels", SETTINGS.wasl).href);
-  // The Worker accounts are read from server.json, so a move (tools/set-host.mjs) keeps this true.
-  const accounts = [SETTINGS.server, SETTINGS.site, SETTINGS.reportURL].map(address => `*.${new URL(address).hostname.split(".").slice(-3).join(".")}`);
-  assert.deepEqual(PANEL_LINK_HOSTS, [...new Set([SETTINGS.zone, `*.${SETTINGS.zone}`, ...accounts])]);
-  for (const host of accounts) assert.match(host, /^\*\.[a-z0-9-]+\.workers\.dev$/, host);
-  assert.ok(read("_headers").includes(`connect-src 'self' ${WASL_ORIGIN};`));
-  // The words go in as text, the request carries no cookies, and a closed panel is kept by version.
-  const js = read("motion.js");
-  assert.doesNotMatch(js, /innerHTML|outerHTML|insertAdjacentHTML|document\.write/);
-  assert.match(js, /credentials: "omit"/);
-  assert.match(js, /\.textContent = p\.text/);
-  assert.match(js, /PANEL_KEY = "sshield-waitlist-panel-closed"/);
-  assert.match(js, /`\$\{p\.version\}:\$\{Date\.now\(\)\}`/);
+  assert.match(read("_headers"), /connect-src 'self';/);
+  const js = read("page.js");
+  assert.doesNotMatch(js, /fetch\(|XMLHttpRequest|localStorage|innerHTML|animate\(/);
+  assert.match(js, /details\[data-menu\]/);
+});
+
+test("the language menu: a globe and the language's name in the header's end and the footer, both languages each in its own (owner, 2026-12-16)", () => {
+  for (const lang of ["en", "ar"]) {
+    const t = content[lang];
+    const html = pages[lang];
+    const menus = [...html.matchAll(/<details class="menu lang-menu[^"]*" data-menu>([\s\S]*?)<\/details>/g)].map(m => m[1]);
+    assert.equal(menus.length, 2, lang);
+    const header = html.slice(html.indexOf('<header class="top">'), html.indexOf("</header>"));
+    const footer = html.slice(html.indexOf("<footer"));
+    assert.ok(header.includes(menus[0]) && footer.includes(menus[1]), lang);
+    for (const menu of menus) {
+      assert.ok(menu.includes(`<span>${LANGUAGE_NAMES[lang]}</span>`), lang);
+      assert.ok(menu.includes(`aria-label="${t.language}: ${LANGUAGE_NAMES[lang]}"`), lang);
+      assert.ok(menu.includes(`href="${t.path}" lang="${lang}" aria-current="true">${LANGUAGE_NAMES[lang]}</a>`), lang);
+      const other = lang == "en" ? "ar" : "en";
+      assert.ok(menu.includes(`href="${content[other].path}" hreflang="${other}" lang="${other}">${LANGUAGE_NAMES[other]}</a>`), lang);
+      assert.ok(menu.includes(ICONS.globe), lang);
+    }
+    // The phone's menu button holds the sections.
+    assert.match(header, new RegExp(`<details class="menu nav-menu" data-menu>\\s*<summary class="tool" aria-label="${t.nav.menu}">`), lang);
+  }
+  // The waitlist's menu leads to the waitlist in the other language.
+  assert.ok(read("waitlist/index.html").includes(`href="${content.ar.waitlist.path}" hreflang="ar"`));
+});
+
+test("each product stands alone: other Saqr Tech products are linked in the footer only (owner, 2026-12-16)", () => {
+  for (const lang of ["en", "ar"]) {
+    const html = pages[lang];
+    const body = html.slice(html.indexOf("<body"), html.indexOf("<footer"));
+    for (const host of [WASL, NOUR, ICONS_SITE]) assert.ok(!body.includes(`href="${host}`), `${lang}: ${host}`);
+    // Sadim is where SShield runs: its download page, and nothing else of it.
+    for (const [, href] of body.matchAll(/href="(https:\/\/[^"]+)"/g)) {
+      if (href.startsWith(SETTINGS.sadim)) assert.equal(href, content[lang].hero.primaryHref, `${lang}: ${href}`);
+    }
+    assert.doesNotMatch(body, /Wasl|Nour|Saqr Icons|وصل|نور|أيقونات صقر/, lang);
+  }
 });
 
 test("every link to a section has its section", () => {
@@ -272,9 +283,12 @@ test("the hero is a capture of Sadim, described in its alt and named under it (o
     assert.deepEqual(webpSize(file), { width: CAPTURE.width, height: CAPTURE.height }, lang);
     const start = pages[lang].indexOf('<section class="hero"');
     const hero = pages[lang].slice(start, pages[lang].indexOf("</section>", start));
-    const figure = hero.match(/<figure class="capture">\s*<img ([^>]*)>\s*<figcaption>([^<]*)<\/figcaption>\s*<\/figure>/);
+    const figure = hero.match(/<figure class="capture">\s*<img ([^>]*)>\s*<\/figure>/);
     assert.ok(figure, lang);
-    const [, img, caption] = figure;
+    const [, img] = figure;
+    // The build it came from is named under the steps, below the fold.
+    const browser = pages[lang].slice(pages[lang].indexOf('id="browser"'));
+    const caption = browser.match(/<p class="note">([^<]*)<\/p>/)[1];
     assert.ok(img.includes(`src="${CAPTURE.file(lang)}"`), lang);
     assert.ok(img.includes(`alt="${t.browser.label}"`), lang);
     assert.ok(img.includes(`width="${CAPTURE.width}" height="${CAPTURE.height}"`), lang);
@@ -286,35 +300,38 @@ test("the hero is a capture of Sadim, described in its alt and named under it (o
   }
 });
 
-test("task first: the gold button follows the hero's one line, says what it opens before the privacy line, and never waits for motion (owner, 2026-12-16)", () => {
+test("task first: one fixed outcome headline, the line, then the gold button and what it opens, and no spec text in the first screen (owner, 2026-12-16)", () => {
   for (const lang of ["en", "ar"]) {
     const t = content[lang];
     const html = pages[lang];
     const start = html.indexOf('<section class="hero"');
-    const hero = html.slice(start, html.indexOf('<div class="scene scene-pin"', start));
-    // In reading order: the line, the gold button, what it opens, then privacy.
+    const hero = html.slice(start, html.indexOf("</section>", start));
+    // One headline, the outcome, written once in the page's words; never the bare name.
+    assert.equal((html.match(/<h1\b/g) ?? []).length, 1, lang);
+    assert.ok(hero.includes(`<h1 id="hero-title">${t.hero.title}</h1>`), lang);
+    assert.notEqual(t.hero.title, "SShield", lang);
+    // In reading order: the headline, the line, the gold button, what it opens.
     const at = needle => {
       const i = hero.indexOf(needle);
       assert.ok(i > 0, `${lang}: ${needle}`);
       return i;
     };
     const order = [
+      at(`<h1 id="hero-title">`),
       at(`<p class="hero-line">${t.hero.line}</p>`),
       at('class="btn btn-gold"'),
       at(`<p class="hero-for">${t.hero.platforms}</p>`),
-      at(`<p class="lead">${t.hero.lead}</p>`),
     ];
     assert.deepEqual([...order].sort((a, b) => a - b), order, lang);
     // Between the line and the button there are no words to read.
-    const between = hero.slice(order[0], hero.lastIndexOf("<a ", order[1])).replace(/<[^>]+>/g, " ").replace(t.hero.line, "").trim();
+    const between = hero.slice(order[1], hero.lastIndexOf("<a ", order[2])).replace(/<[^>]+>/g, " ").replace(t.hero.line, "").trim();
     assert.equal(between, "", lang);
     // The line under the button names the download page and the platforms.
     assert.match(t.hero.platforms, lang == "en" ? /download page.*Windows and Linux/ : /صفحة تنزيل سديم.*ويندوز ولينكس/, lang);
-  }
-  // The column with the way to get SShield has no animation: it is whole at the first paint.
-  for (const rule of cssRules()) {
-    if (!Object.keys(rule.decls).some(prop => /^animation/.test(prop))) continue;
-    for (const selector of rule.selectors) assert.doesNotMatch(selector, /hero-side|\.actions|btn-gold/, `${rule.head} animates the way to get SShield`);
+    // No version, date, count or waitlist in the first screen.
+    const words = hero.replace(/<[^>]+>/g, " ");
+    assert.doesNotMatch(words, /[0-9\u0660-\u0669]/, lang);
+    assert.doesNotMatch(hero, /waitlist|قائمة الانتظار/i, lang);
   }
 });
 
@@ -407,42 +424,12 @@ test("each home page loads under 180,000 bytes, every font counted", () => {
   }
 });
 
-test("motion only moves opacity and transform, and only without prefers-reduced-motion", () => {
+test("nothing moves: no keyframes, animations or transitions (owner, 2026-12-16)", () => {
   const css = readFileSync(join(out, "styles.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-  // Walk the blocks, keeping the at-rules and selectors we are inside.
-  const stack = [];
-  let prelude = "";
-  let keyframes = 0;
-  for (const ch of css) {
-    if (ch == "{") {
-      stack.push(prelude.trim());
-      prelude = "";
-    } else if (ch == "}") {
-      stack.pop();
-      prelude = "";
-    } else if (ch == ";") {
-      const decl = prelude.trim();
-      prelude = "";
-      const prop = decl.split(":")[0].trim();
-      if (stack.some(p => p.startsWith("@keyframes"))) {
-        keyframes++;
-        assert.ok(["opacity", "transform"].includes(prop), `${stack.join(" > ")}: ${decl}`);
-      }
-      if (/^(animation|transition)/.test(prop)) {
-        assert.ok(
-          stack.some(p => p == "@media (prefers-reduced-motion: no-preference)"),
-          `${stack.join(" > ")}: ${decl}`
-        );
-      }
-    } else {
-      prelude += ch;
-    }
-  }
-  assert.ok(keyframes > 0);
-  // Nothing is hidden for a reveal unless motion.js has run.
-  for (const [rule] of css.matchAll(/[^{}]*\[data-reveal\][^{}]*\{[^}]*\}/g)) {
-    if (/opacity:\s*0/.test(rule)) assert.match(rule.split("{")[0], /\.js /, rule);
-  }
+  assert.doesNotMatch(css, /@keyframes|animation|transition|animation-timeline/);
+  // Smooth scrolling to a section only for readers who have not asked for less motion.
+  const smooth = cssRules().filter(r => r.decls["scroll-behavior"] == "smooth");
+  for (const rule of smooth) assert.deepEqual(rule.at, ["@media (prefers-reduced-motion: no-preference)"], rule.head);
 });
 
 // Each style rule of styles.css: the at-rules it sits in, its selectors and
@@ -534,8 +521,19 @@ test("control edges and the ticked box are 3:1 against the page in both schemes"
     }
   }
   const decl = (head, prop) => rules.find(r => r.head == head)?.decls[prop] ?? "";
-  for (const head of [".wl-field input", ".btn-line", ".lang", ".nav a.nav-get"]) {
-    assert.match(decl(head, "border") + decl(head, "border-color"), /var\(--control-line\)/, head);
+  // A field keeps its edge; buttons, tools and menus are filled, never
+  // outlined (owner, 2026-12-16).
+  assert.match(decl(".wl-field input", "border") + decl(".wl-field input", "border-color"), /var\(--control-line\)/);
+  for (const head of [".tool", ".snippet summary"]) {
+    assert.equal(decl(head, "background"), "var(--fill)", head);
+    assert.equal(decl(head, "border"), "", head);
+  }
+  for (const rule of rules) {
+    if (!rule.selectors.some(s => /\.(btn|tool|menu|menu-item|nav a)\b/.test(s))) continue;
+    for (const prop of ["border", "border-color"]) {
+      const value = rule.decls[prop];
+      if (value) assert.match(value, /transparent|none/, `${rule.head}: ${prop}: ${value}`);
+    }
   }
   assert.equal(decl('.wl-form input[type="checkbox"]', "accent-color"), "var(--accent-text)");
 });
@@ -551,11 +549,11 @@ test("one gold button a page, and no planning status in the copy", () => {
   for (const path of ["index.html", "ar/index.html", "waitlist/index.html", "ar/waitlist/index.html"]) {
     assert.equal((read(path).match(/class="btn btn-gold/g) ?? []).length, 1, path);
   }
-  const navGet = cssRules().find(r => r.head == ".nav a.nav-get");
-  assert.doesNotMatch(JSON.stringify(navGet.decls), /gold/);
+  const get = cssRules().find(r => r.head == ".tool-get");
+  assert.doesNotMatch(JSON.stringify(get.decls), /gold/);
 });
 
-test("the figures come from a verified manifest and are left out without one", async () => {
+test("the manifest's counts are read only when it verifies, and the page shows no counts but the Settings picture's (owner, 2026-12-16)", async () => {
   const manifest = {
     issued: "2026-12-13T06:00:00Z",
     lists: [
@@ -571,13 +569,10 @@ test("the figures come from a verified manifest and are left out without one", a
   );
   for (const lang of ["en", "ar"]) {
     const html = page(lang, stats);
-    assert.ok(html.includes(num(lang, 130000)), lang);
-    assert.ok(html.includes(num(lang, 300000)), lang);
-    // Only the lists the bundle holds get a row.
-    assert.equal((html.match(/<td class="num">/g) ?? []).length, 3, lang);
-    assert.doesNotMatch(page(lang, null), new RegExp(`${num(lang, 130000)}|stats-title`), lang);
+    // No figures and no table of counts: a number the reader did not ask for,
+    // and a zero, never show.
+    assert.doesNotMatch(html, new RegExp(`${num(lang, 130000)}|${num(lang, 300000)}|stats-title|<table`), lang);
   }
-  assert.ok(sourceLists().some(list => list.id == "easylist"));
 
   const warn = console.warn;
   console.warn = () => {};
@@ -850,12 +845,6 @@ test("IndexNow: the key file is at the root with the key as its whole body, and 
   assert.match(step, /Google does not use IndexNow/);
   assert.doesNotMatch(step, /uses:/);
   assert.match(workflow, /fetch-depth: 0/, "the whole history, for lastmod");
-});
-
-test("the Arabic word for the hours between checks fits the number", () => {
-  // «ساعات» counts 3 to 10; another checkHours in server.json needs «ساعة» (11 and up) or «ساعتان».
-  const { checkHours } = JSON.parse(readFileSync(new URL("../server.json", import.meta.url), "utf8"));
-  assert.ok(checkHours >= 3 && checkHours <= 10, `site/content.mjs ar.stats.hours for ${checkHours}`);
 });
 
 test("security.txt names the security contact and has not expired", () => {
