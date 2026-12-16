@@ -96,9 +96,11 @@ export const content = {
       primary: "Get SShield in Sadim",
       primaryHref: `${SADIM}en/download/`,
       secondary: "Source code",
-      // Under the buttons, so a reader on a phone or a Mac knows before the
-      // download page. Sadim's own hero says the same.
-      platforms: "Sadim is in beta for Windows and Linux.",
+      // Under the buttons and before the privacy line: what the gold button
+      // opens and where Sadim runs, so a reader on a phone or a Mac knows
+      // before the download page (task first, AGENTS.md). Sadim's download
+      // page offers the beta for Windows and Linux.
+      platforms: "Opens Sadim's download page: the beta for Windows and Linux.",
       bundle: "Signed lists from {date}.",
       fallback: "New lists about once a day.",
     },
@@ -239,7 +241,7 @@ export const content = {
       },
       eyebrow: "Business and Enterprise",
       title: "A waitlist for the paid terms.",
-      lead: "Contract terms for products built on SShield's hosted lists. Choose the features you want.",
+      lead: "Contract terms for products built on SShield's hosted lists.",
       features: [
         { id: "hourly", text: "Signed lists every hour, and emergency updates within 30 minutes." },
         { id: "feed", text: "A feed of the sites SShield's crawler finds, each with its evidence." },
@@ -250,7 +252,10 @@ export const content = {
       ],
       form: {
         title: "Join the waitlist",
-        features: "Features you want",
+        // The legend says the minimum the Worker checks (site/worker/waitlist.mjs
+        // readJoin), so no one learns it from an error after sending (task first,
+        // AGENTS.md). The error under errors.features stays for a form sent anyway.
+        features: "Choose the features you want, at least one",
         email: "Work email",
         trap: "Leave this field empty",
         submit: "Join the waitlist",
@@ -352,7 +357,7 @@ export const content = {
       primary: "احصل على SShield في سديم",
       primaryHref: `${SADIM}ar/download/`,
       secondary: "الشيفرة المصدرية",
-      platforms: "سديم نسخة تجريبية لويندوز ولينكس.",
+      platforms: "يفتح صفحة تنزيل سديم: النسخة التجريبية لويندوز ولينكس.",
       bundle: "قوائم موقّعة بتاريخ {date}.",
       fallback: "قوائم جديدة مرةً في اليوم تقريبًا.",
     },
@@ -486,7 +491,7 @@ export const content = {
       },
       eyebrow: "الأعمال والمؤسسات",
       title: "قائمة انتظار للخطط المدفوعة.",
-      lead: "شروطٌ بعقد للمنتجات التي تعتمد على قوائم SShield المستضافة. اختر الميزات التي تريدها.",
+      lead: "شروطٌ بعقد للمنتجات التي تعتمد على قوائم SShield المستضافة.",
       features: [
         { id: "hourly", text: "قوائم موقّعة كل ساعة، وتحديثات طارئة خلال ٣٠ دقيقة." },
         { id: "feed", text: "موجزٌ بالمواقع التي يجدها زاحف SShield، ومع كل موقعٍ دليله." },
@@ -497,7 +502,7 @@ export const content = {
       ],
       form: {
         title: "انضم إلى قائمة الانتظار",
-        features: "الميزات التي تريدها",
+        features: "اختر الميزات التي تريدها، واحدةً على الأقل",
         email: "بريد العمل",
         trap: "اترك هذا الحقل فارغًا",
         submit: "انضم إلى قائمة الانتظار",

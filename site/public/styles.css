@@ -636,28 +636,26 @@ main:focus {
   line-height: 1.7;
 }
 
-.hero-side .actions {
-  margin-block-start: 1.75rem;
-}
-
-/* Where Sadim runs, right under the way to get it. */
+/* What the button opens and where Sadim runs, right under the way to get it. */
 .hero-for {
   margin-block-start: 0.75rem;
   color: var(--text-muted);
   font-size: 0.875rem;
 }
 
+/* The way to get SShield leads the column and the line on privacy follows it
+ * (site/build.mjs hero()). */
+.hero-side .lead {
+  margin-block-start: 1.5rem;
+}
+
 .hero-meta {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  margin-block-start: 1.25rem;
+  margin-block-start: 0.75rem;
   color: var(--text-muted);
   font-size: 0.875rem;
-}
-
-.hero-for + .hero-meta {
-  margin-block-start: 0.5rem;
 }
 
 .hero-meta .icon {
@@ -1683,14 +1681,11 @@ main:focus {
     }
   }
 
-  /* The hero arrives in order when the page loads. */
-  .hero-main,
-  .hero-side {
+  /* The name and its line rise when the page loads. The column with the way
+   * to get SShield does not wait for them: it is there, whole, at the first
+   * paint (task first, AGENTS.md). */
+  .hero-main {
     animation: rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  }
-
-  .hero-side {
-    animation-delay: 120ms;
   }
 
   /* The scenes' keyframes. A keyframe left out is the part's last frame. */

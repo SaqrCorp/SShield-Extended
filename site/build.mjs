@@ -300,9 +300,12 @@ function capture(t) {
         </figure>`;
 }
 
-// The hero: the name, one line on what it does, the way to get it and the
-// source, then SShield in Sadim. The capture is the first scene: it holds on
-// screen while its three captions pass (styles.css, "Scenes").
+// The hero: the name, one line on what it does, then at once the way to get it
+// and the source, with what the button opens and where Sadim runs under them,
+// and only then the line on privacy (task first, AGENTS.md: nothing to read
+// between the line and the button). Then SShield in Sadim. The capture is the
+// first scene: it holds on screen while its three captions pass (styles.css,
+// "Scenes").
 function hero(t, lang, stats) {
   const h = t.hero;
   const b = t.browser;
@@ -318,12 +321,12 @@ function hero(t, lang, stats) {
       <p class="hero-line">${esc(h.line)}</p>
     </div>
     <div class="hero-side">
-      <p class="lead">${esc(h.lead)}</p>
       <div class="actions">
         <a class="btn btn-gold" href="${h.primaryHref}"><span>${esc(h.primary)}</span>${icon("arrow-up-right", "flip")}</a>
         <a class="btn btn-line" href="${LINKS.repo}">${icon("code-xml")}<span>${esc(h.secondary)}</span></a>
       </div>
       <p class="hero-for">${esc(h.platforms)}</p>
+      <p class="lead">${esc(h.lead)}</p>
       <p class="hero-meta">${icon("shield-check")}<span>${esc(meta)}</span></p>
     </div>
   </div>
