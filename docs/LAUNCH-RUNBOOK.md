@@ -6,8 +6,9 @@ changes in this repository, what happens on Cloudflare at go-live, and how to ch
 
 In short: the page keeps running as the Worker `secure` on the SShield account at `secure.sshield.workers.dev`.
 `https://sshield.saqrcorp.tech` is answered by a forwarding Worker on kimo (`forwarder/`), which passes every request
-to it. Every canonical tag, link and email names `sshield.saqrcorp.tech`; the workers.dev host keeps answering with no
-redirect. The signed bundle host and the report form do not move. The contact becomes `hello@saqrcorp.tech` and the
+to it. Every canonical tag, link and email names `sshield.saqrcorp.tech`. A person who opens a page on the workers.dev
+host directly gets a 301 to the same path on `sshield.saqrcorp.tech` (owner, 16 December 2026); the files, the badge,
+`/.well-known/` and the waitlist's paths keep answering there. The signed bundle host and the report form do not move. The contact becomes `hello@saqrcorp.tech` and the
 security contact `security@saqrcorp.tech`.
 
 ## 1. Hosted today
@@ -74,15 +75,21 @@ visitor's:
   `2a06:98c0:3600::103` for every visitor
   (https://developers.cloudflare.com/fundamentals/reference/http-headers/#cf-connecting-ip-in-worker-subrequests,
   read 15 December 2026). The forwarder sets `x-saqr-client-ip` to the visitor's `cf-connecting-ip`. The page reads it
-  only when `CF-Worker` is `saqrcorp.tech`: Cloudflare adds `CF-Worker`, the zone that owns the Worker, to every
+  only when `CF-Worker` is `saqrcorp.tech` and `cf-connecting-ip` is in Cloudflare's Workers range `2a06:98c0::/29`
+  (https://www.cloudflare.com/ips-v6, read 16 December 2026; Nour's test): Cloudflare adds `CF-Worker`, the zone that owns the Worker, to every
   Worker subrequest (same page, "CF-Worker"), and a Worker cannot set or remove it. Without this the waitlist's limit
   of 5 joins an hour per network would count everyone as one network. `site/worker/visitor.mjs`.
 - **The form's Origin.** The browser posts the waitlist form with `Origin: https://sshield.saqrcorp.tech` to a request
   the page sees on `secure.sshield.workers.dev`. The page accepts both origins, and its 303 after a join goes back to
   the origin the form came from.
-- **No redirect on the page Worker.** The forwarder fetches `secure.sshield.workers.dev`, so a 301 from there to
-  `sshield.saqrcorp.tech` would loop. Both hosts serve the same pages; the canonical tags tell search engines which
-  one to show. `run_worker_first` keeps its list of the waitlist's paths.
+- **Only a direct visit moves.** The forwarder fetches `secure.sshield.workers.dev`, so a 301 for its request would
+  loop. The page Worker tells the two apart with the same test as the visitor's address (`viaForwarder`), which no
+  visitor can pass, serves the forwarder's request and answers a direct GET or HEAD for a page with a 301 to
+  `sshield.saqrcorp.tech`, same path and query, `Cache-Control: public, max-age=3600` (`site/worker/moved.mjs`, since
+  16 December 2026). Never moved: files (`/styles.css`, `/fonts/*`, `/badge/*`, `robots.txt`, `sitemap.xml`, the
+  manifests and the rest), `/.well-known/`, `/waitlist/join`, `/waitlist/confirm`, `/waitlist/leave`,
+  `/waitlist/api/*`, and every other method. `run_worker_first` is `/*` with the file paths negated, so a file never
+  runs the script; a page view costs one Worker request.
 
 Kept as they are: the lists and the report form on their workers.dev addresses (`sadim-shield.sqr.workers.dev`,
 `sadim-shield-crawler.sqr.workers.dev`, `sadim-shield-crawler.sshield.workers.dev`); the Turnstile widgets and their
@@ -145,8 +152,8 @@ This repository sends no email; Wasl sends the waitlist's, from `saqrcorp@gmail.
 
 Google Search Console and Bing Webmaster Tools (free): add `https://sshield.saqrcorp.tech/` as a URL-prefix property
 (or the `saqrcorp.tech` domain property, verified by DNS on kimo) and submit
-`https://sshield.saqrcorp.tech/sitemap.xml`. The workers.dev host has no redirect, so Search Console's change of
-address tool does not apply; the canonical tags on both hosts point at `sshield.saqrcorp.tech`.
+`https://sshield.saqrcorp.tech/sitemap.xml`. The workers.dev host's pages answer 301 to `sshield.saqrcorp.tech`, and
+the canonical tags on both hosts point at it.
 
 ## 8. Store listings (only if SShield ships as an extension)
 
@@ -195,7 +202,7 @@ Everything else here stays $0.
 
 `workers_dev = true` stays in all three configs; `test/hosts.test.mjs` fails without it. The forwarder fetches
 `secure.sshield.workers.dev`, and the lists, the report form, the waitlist API, the badge and the token endpoints
-answer on their workers.dev hosts with no redirect.
+answer on their workers.dev hosts with no redirect. Only the page's pages move, and only for a direct visit.
 
 ## 12. Verify
 
@@ -204,7 +211,8 @@ dig +short sshield.saqrcorp.tech                                                
 curl -sI https://sshield.saqrcorp.tech/ar/ | grep -i '^HTTP'                           # 200, no redirect
 curl -s https://sshield.saqrcorp.tech/ | grep -o '<link rel="canonical"[^>]*>'          # https://sshield.saqrcorp.tech/ (after the merge)
 curl -s https://sshield.saqrcorp.tech/.well-known/security.txt                          # Contact: mailto:security@saqrcorp.tech
-curl -sI https://secure.sshield.workers.dev/ar/ | grep -i -e '^HTTP' -e '^location'    # 200, no location
+curl -sI 'https://secure.sshield.workers.dev/ar/?x=1' | grep -i -e '^HTTP' -e '^location' -e '^cache-control'   # 301, location https://sshield.saqrcorp.tech/ar/?x=1, max-age=3600
+curl -sI https://secure.sshield.workers.dev/badge/secured-by-sshield.svg | grep -i '^HTTP'   # 200: files never move
 curl -s -o /dev/null -w '%{http_code}\n' https://wasl.saqrcorp.tech/.well-known/saqr-waitlist-key   # 200
 curl -sI https://sadim-shield.sqr.workers.dev/manifest.json | grep '^HTTP'             # 200, lists unchanged
 curl -s https://sadim-shield-crawler.sshield.workers.dev/status                        # 200 JSON
@@ -217,7 +225,9 @@ links name the new Wasl, company, Nour, Sadim, Icons and Community addresses and
 
 ## 13. Rollback
 
-Revert the move pull request: links and emails name `secure.sshield.workers.dev` again. Then remove the
+Revert the move pull request: links and emails name `secure.sshield.workers.dev` again, and with `canonical.site`
+empty its pages stop answering 301 (`canonicalRedirect` has no address to send to). Deploy the page, wait an hour for
+browsers' cached 301s to expire (`max-age=3600`), then remove the
 `sshield.saqrcorp.tech` custom domain from the forwarder on kimo. The workers.dev hosts never stopped answering, so no
 installed client notices. Confirm links already mailed with the new address stop working only if the forwarder is
 removed; keep it while any such email is less than 7 days old.

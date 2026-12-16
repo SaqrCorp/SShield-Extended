@@ -33,6 +33,9 @@ test("sites come from baseline.json, addresses from server.json by key", () => {
     ],
   );
   assert.throws(() => sites({ headers: [], sites: [{ name: "c", from: "nothing" }] }, {}), /no address/);
+  // A dotted key reads a nested one: the SShield page is checked on its canonical address, since its workers.dev pages move there.
+  assert.equal(sites({ headers: [], sites: [{ name: "d", from: "canonical.site" }] }, { canonical: { site: "https://d.example/" } })[0].origin, "https://d.example");
+  assert.throws(() => sites({ headers: [], sites: [{ name: "e", from: "canonical.nothing" }] }, { canonical: {} }), /no address/);
   // The real list reads: every site has an origin.
   assert.ok(sites().every(s => s.origin.startsWith("https://")));
 });

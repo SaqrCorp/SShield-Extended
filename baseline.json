@@ -1,5 +1,5 @@
 {
-  "comment": "What SShield expects of Saqr Tech's own websites, mail domain and dashboards (docs/SECURITY-BASELINE.md). tools/zone-baseline.mjs applies the zone and email parts to Cloudflare on Free plans; tools/site-audit.mjs checks every part each day from .github/workflows/site-audit.yml. Site addresses come from server.json by key (from) where it holds them, and the zone's name is server.json's zone; the rest are written here. Change a value here, never in the tools.",
+  "comment": "What SShield expects of Saqr Tech's own websites, mail domain and dashboards (docs/SECURITY-BASELINE.md). tools/zone-baseline.mjs applies the zone and email parts to Cloudflare on Free plans; tools/site-audit.mjs checks every part each day from .github/workflows/site-audit.yml. Site addresses come from server.json by key (from; canonical.site reads the nested key) where it holds them, and the zone's name is server.json's zone; the rest are written here. Change a value here, never in the tools.",
   "zone": {
     "settings": {
       "always_use_https": "on",
@@ -89,13 +89,13 @@
     "sites": [
       { "name": "company", "from": "company", "paths": ["/en/", "/ar/"] },
       { "name": "wasl", "from": "wasl", "paths": ["/", "/admin"], "redirects": ["/", "/auth/callback"] },
-      { "name": "saqr-id", "url": "https://id.sqr.workers.dev/", "paths": ["/"], "connect": "/connect" },
+      { "name": "saqr-id", "url": "https://id.saqrcorp.tech/", "paths": ["/"], "connect": "/connect" },
       { "name": "sadim", "from": "sadim", "paths": ["/"] },
       { "name": "icons", "from": "icons", "paths": ["/"] },
       { "name": "community", "from": "community", "paths": ["/en", "/ar"], "redirects": ["/auth/signin"] },
       { "name": "nour", "from": "nour", "paths": ["/"], "redirects": ["/auth/signin"] },
       { "name": "nour-about", "url": "https://about.nourengine.workers.dev/", "paths": ["/"] },
-      { "name": "sshield", "from": "site", "paths": ["/", "/ar/"] },
+      { "name": "sshield", "from": "canonical.site", "paths": ["/", "/ar/"] },
       { "name": "sshield-lists", "from": "server", "paths": ["/manifest.json"], "headers": ["x-content-type-options"] }
     ],
     "secretPaths": ["/.git/config", "/.env", "/.dev.vars", "/wrangler.toml", "/.DS_Store", "/server/.env"],

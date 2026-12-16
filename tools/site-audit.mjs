@@ -55,10 +55,10 @@ const SERIOUS = new Set(["high", "medium"]);
 
 // ---- Sites -----------------------------------------------------------------
 
-/** The sites to check: baseline.json's list, addresses read from server.json by key. */
+/** The sites to check: baseline.json's list, addresses read from server.json by key (a dotted key reads a nested one). */
 export function sites(audit = AUDIT, settings = SETTINGS) {
   return audit.sites.map(s => {
-    const address = s.url ?? settings[s.from];
+    const address = s.url ?? s.from?.split(".").reduce((value, key) => value?.[key], settings);
     if (!address) {
       throw new Error(`site-audit: ${s.name} has no address (from ${s.from})`);
     }
