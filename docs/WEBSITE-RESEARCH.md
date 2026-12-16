@@ -37,14 +37,17 @@ Graph and Twitter tags, heading outline, footer), and what each pattern means fo
    with the pinned key at build time; the note under them now gives only the manifest's date. No timing from
    `docs/SHIELD.md` section 9 is shown: that section asks for a repeat on a CI build before any number is quoted.
 4. **The product as the picture.** The hero is a capture of Sadim itself (owner, 15 December 2026) on Linux, in
-   its light theme and in English for `/` and Arabic for `/ar/`. The English one is Sadim 153.9.0.1b1. The Arabic
-   one is the test build of Sadim's main at c268320 (153.9.0.1a0, SaqrCorp/SadimBrowser pull request 84), whose
-   panel leads with SShield and uses the page's Arabic words and digits. Both are on a made-up article at
+   English for `/` and Arabic for `/ar/`, each in the light and the dark theme; the page shows the one that matches
+   the reader's `prefers-color-scheme`. All four come from Sadim beta 153.9.0.1b2 (16 December 2026), whose panel
+   leads with SShield, from one page state, so every count agrees: the mark shows 3, the panel says 3 blocked on this
+   page, 1 ad and 2 trackers, and no count is zero (owner, 2026-12-16: the earlier English capture showed the
+   browser's "0 Trackers blocked" beside SShield's 2 and read as broken). They are on a made-up article at
    `news.example` served on the capturing machine. The article loads one ad and two trackers from their real hosts
    (pagead2.googlesyndication.com, securepubads.g.doubleclick.net, www.google-analytics.com), since first-party ad
-   paths are not on the lists; SShield's mark shows 3 and its site panel is open. The capture is stored as an 800 x
-   454 WebP under `site/public/shots/` with its build and date under it, and its alt says what it shows. A new
-   Sadim release that changes the panel needs a new capture. The other two pictures, the warning and Settings, stay
+   paths are not on the lists. Each capture is taken at twice the window's size and stored as a 1200 x 681 WebP
+   under `site/public/shots/` (`-dark` for the dark theme), within the page's 180,000-byte budget, with its build
+   and date under the steps and an alt that says what it shows. A new Sadim release that changes the panel needs
+   all four again. The other two pictures, the warning and Settings, stay
    drawn (`site/pictures.mjs`) from the browser's own words and shapes. The home page keeps its link to the
    waitlist (owner, 15 December 2026).
 5. **Grouped footer that links the family.** Columns for SShield and for Saqr Tech: the company site, Wasl, Nour,

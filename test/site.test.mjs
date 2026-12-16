@@ -278,14 +278,20 @@ function webpSize(file) {
 test("the hero is a capture of Sadim, described in its alt and named under it (owner, 15 December 2026)", () => {
   for (const lang of ["en", "ar"]) {
     const t = content[lang];
-    const file = join(out, CAPTURE.file(lang));
-    assert.ok(existsSync(file), file);
-    assert.deepEqual(webpSize(file), { width: CAPTURE.width, height: CAPTURE.height }, lang);
+    // One capture per theme, the same size; the dark one under prefers-color-scheme.
+    for (const theme of ["light", "dark"]) {
+      const file = join(out, CAPTURE.file(lang, theme));
+      assert.ok(existsSync(file), file);
+      assert.deepEqual(webpSize(file), { width: CAPTURE.width, height: CAPTURE.height }, `${lang} ${theme}`);
+    }
     const start = pages[lang].indexOf('<section class="hero"');
     const hero = pages[lang].slice(start, pages[lang].indexOf("</section>", start));
-    const figure = hero.match(/<figure class="capture">\s*<img ([^>]*)>\s*<\/figure>/);
+    const figure = hero.match(/<figure class="capture">\s*<picture>\s*<source ([^>]*)>\s*<img ([^>]*)>\s*<\/picture>\s*<\/figure>/);
     assert.ok(figure, lang);
-    const [, img] = figure;
+    const [, source, img] = figure;
+    assert.ok(source.includes('media="(prefers-color-scheme: dark)"'), lang);
+    assert.ok(source.includes(`srcset="${CAPTURE.file(lang, "dark")}"`), lang);
+    assert.notEqual(CAPTURE.file(lang, "dark"), CAPTURE.file(lang), lang);
     // The build it came from is named under the steps, below the fold.
     const browser = pages[lang].slice(pages[lang].indexOf('id="browser"'));
     const caption = browser.match(/<p class="note">([^<]*)<\/p>/)[1];
@@ -297,6 +303,10 @@ test("the hero is a capture of Sadim, described in its alt and named under it (o
     assert.match(caption, /\b153\.9\.0\.1[ab]\d+\b/, lang);
     // The alt says what the panel shows: the count, and the ad and trackers.
     assert.ok(t.browser.label.includes(num(lang, 3)), lang);
+    // The capture shows one page state: SShield's 3 is 1 ad and 2 trackers, and
+    // the alt names no zero count (owner, 2026-12-16: a zero reads as broken).
+    assert.ok(t.browser.label.includes(lang == "en" ? "1 ad and 2 trackers" : "إعلانٌ واحد ومتتبعان"), lang);
+    assert.doesNotMatch(t.browser.label, /\b0\b|٠/, lang);
   }
 });
 

@@ -623,14 +623,19 @@ main:focus {
   font-size: 0.875rem;
 }
 
-/* The capture of Sadim: what ships. It is of the light theme, so it stays
- * light in the dark scheme. */
+/* The capture of Sadim: what ships, in the reader's theme (a <picture> with a
+ * dark source). */
 .capture {
   margin: 0;
 }
 
+.capture picture {
+  display: block;
+}
+
 .capture img {
   display: block;
+  block-size: auto;
   inline-size: 100%;
   border-radius: 0.75rem;
   box-shadow: var(--shadow);

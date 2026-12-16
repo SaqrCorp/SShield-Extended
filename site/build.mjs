@@ -283,17 +283,26 @@ function header(t, other, { home = "", otherPath = other.path, here = t.path } =
 </header>`;
 }
 
-// The hero's picture: a capture of Sadim in the page's language, light theme,
-// on a made-up article at news.example served locally, with SShield's button
-// and its panel open after it blocked the page's ad and trackers
-// (docs/WEBSITE-RESEARCH.md, "The product as the picture"). Both files are
-// WebP; a new capture keeps these sizes or changes them here. The build it
-// came from is named under the steps, below the fold (browser.source).
-export const CAPTURE = { width: 800, height: 454, file: lang => `/shots/sadim-sshield-${lang}.webp` };
+// The hero's picture: a capture of Sadim in the page's language, in the
+// reader's theme (light, or dark under prefers-color-scheme), on a made-up
+// article at news.example served locally, with SShield's button and its panel
+// open after it blocked the page's ad and trackers (docs/WEBSITE-RESEARCH.md,
+// "The product as the picture"). All four are one page state, so every count
+// agrees and none is zero. WebP at about twice the drawn size; a new capture keeps
+// these sizes or changes them here. The build it came from is named under the
+// steps, below the fold (browser.source).
+export const CAPTURE = {
+  width: 1200,
+  height: 681,
+  file: (lang, theme = "light") => `/shots/sadim-sshield-${lang}${theme == "dark" ? "-dark" : ""}.webp`,
+};
 
 function capture(t) {
   return `<figure class="capture">
-        <img src="${CAPTURE.file(t.lang)}" alt="${esc(t.browser.label)}" width="${CAPTURE.width}" height="${CAPTURE.height}" fetchpriority="high">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="${CAPTURE.file(t.lang, "dark")}" width="${CAPTURE.width}" height="${CAPTURE.height}">
+          <img src="${CAPTURE.file(t.lang)}" alt="${esc(t.browser.label)}" width="${CAPTURE.width}" height="${CAPTURE.height}" fetchpriority="high">
+        </picture>
       </figure>`;
 }
 
