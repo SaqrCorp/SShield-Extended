@@ -325,6 +325,7 @@ test("Wasl's API answers only a good signature, made in the last 5 minutes, once
     stale: await w.signed("GET", "/waitlist/api/entries", { at: NOW - LIMITS.skewMs - 1000 }),
     future: await w.signed("GET", "/waitlist/api/entries", { at: NOW + LIMITS.skewMs + 1000 }),
     unknownRoute: await w.signed("GET", "/waitlist/api/everything"),
+    unsignedRevenue: new Request(`${ORIGIN}/waitlist/api/revenue`),
   };
   for (const [name, request] of Object.entries(refused)) {
     const res = await call(request);
@@ -435,6 +436,14 @@ test("the jobs: one confirm mail per sign-up, an open mail per confirmed row onc
   const notifiedAt = at;
   assert.equal(db.rows().find(r => r.id == aHourly.id).notified_at, notifiedAt);
   assert.deepEqual((await api("GET", "/waitlist/api/pending", { features: opened })).jobs, []);
+
+  // What SShield could earn, for Wasl's /admin: planned, unpriced, nothing sponsored.
+  assert.deepEqual(await api("GET", "/waitlist/api/revenue"), {
+    streams: [{ id: "hosted-tiers", state: "planned", switchName: null, priced: false }],
+    sponsored: null,
+    plans: [],
+    keys: [],
+  });
 
   // The counts and rows for Wasl's /admin, in Sadim's shape.
   const list = await api("GET", "/waitlist/api/entries", { features: opened });

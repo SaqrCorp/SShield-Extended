@@ -461,7 +461,7 @@ function footer(t, other, otherPath = other.path) {
       <p class="foot-title" id="family-title">${esc(f.family)}</p>
       <ul class="foot-links">
         <li><a href="${f.company.href}">${esc(f.company.label)}</a></li>
-        <li><a href="${f.wasl.href}">${esc(f.wasl.label)}</a></li>
+        <li><a href="${esc(f.wasl.href)}">${esc(f.wasl.label)}</a></li>
         <li><a href="${f.nour.href}">${esc(f.nour.label)}</a></li>
         <li><a href="${f.sadim.href}">${esc(f.sadim.label)}</a></li>
         <li><a href="${f.icons.href}">${esc(f.icons.label)}</a></li>
