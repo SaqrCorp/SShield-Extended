@@ -739,8 +739,8 @@ test("no address a search engine reads names workers.dev: canonical, og:url, hre
       // canonical, three hreflang, og:url, og:image, twitter:image at least.
       assert.ok(found.length >= 7, `${file}: ${found.length}`);
     }
-    // The page's own host, and in JSON-LD the company's site and its GitHub organisation.
-    const allowed = [indexedOrigin(), new URL(SETTINGS.company).origin, new URL(SETTINGS.github).origin];
+    // The page's own host, and in JSON-LD the schema.org @context, the company's site and its GitHub organisation.
+    const allowed = [indexedOrigin(), "https://schema.org", new URL(SETTINGS.company).origin, new URL(SETTINGS.github).origin];
     for (const address of found) {
       assert.ok(allowed.includes(new URL(address).origin), `${file}: ${address}`);
       assert.ok(!isWorkersDev(address), `${file}: ${address}`);
