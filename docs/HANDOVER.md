@@ -87,7 +87,7 @@ literal in any `.mjs` outside `test/`. The full procedure is [MOVE.md#sshield](h
 | SShield account (`sshield`) | `secure`, the crawler, both D1 databases | `node tools/set-host.mjs <subdomain>`: rewrites `server`, `reportURL` and `site` in every tracked file (the forwarder's `TARGET` included) and keeps the old hosts allowlisted; then `CLOUDFLARE_ACCOUNT_ID` and the token |
 | kimo (`sqr`) | The bundle host, the forwarder, `mta-sts`, the zone | The bundle host stays until a Sadim release reads a new one (`docs/SHIELD.md` section 11) |
 | The domain | Links, contact, the page's canonical host | `server.json` `zone`, `canonical`, `contact`, `security`; `tools/zone-baseline.mjs` now reads the zone from there |
-| Wasl | The waitlist's key; the main page's panel (`/api/panels`) | `server.json` `wasl` and `previous.wasl`, and the origin in `connect-src` in `site/public/_headers` (the one copy that cannot read `server.json`) |
+| Wasl | The waitlist's key | `server.json` `wasl` and `previous.wasl` |
 
 `tools/set-host.mjs` moves all three hosts to one subdomain, the bundle host on kimo too, so run it only at the
 publishing cutover. Two hosts are not read from `server.json`: the route in `mail/mta-sts/wrangler.toml` and the Access
@@ -108,5 +108,4 @@ lacks; `--apply` only by the owner) and `node tools/check-live.mjs` (the live bu
 - No database copy older than Time Travel's 7 days; the waitlist holds email addresses.
 - Repository secrets are readable by a workflow on any branch; keep the key and token in `shield` only.
 - Wasl's key is cached an hour, so rotating `WAITLIST_SIGNING_KEY` refuses Wasl's calls for up to an hour.
-- The panel under the main page's header comes from Wasl's `/api/panels` in the reader's browser: while Wasl is down, slow, or its CORS list lacks the page's origin (`secure.sshield.workers.dev` and `sshield.saqrcorp.tech`), no panel shows. Its words are edited in Wasl's dashboard, not here.
 - Schedules run late, and pause after 60 days without repository activity.

@@ -18,13 +18,13 @@ export const CARD = { width: 1200, height: 630, type: "image/png" };
 // from it.
 export function card(lang, kind) {
   const t = content[lang];
-  const base = { lang, dir: t.dir, file: `/og/${kind}-${lang}.png`, foot: t.hero.eyebrow, company: t.footer.company.label };
+  const base = { lang, dir: t.dir, file: `/og/${kind}-${lang}.png`, foot: t.card.foot, company: t.footer.company.label };
   if (kind == "waitlist") {
     const w = t.waitlist;
     return { ...base, eyebrow: w.eyebrow, headline: w.title, sub: "", alt: w.meta.imageAlt };
   }
-  // The mark and name sit above; the headline is the line under the page's name.
-  return { ...base, eyebrow: "", headline: t.hero.line, sub: t.privacy.title, alt: t.meta.imageAlt };
+  // The mark and name sit above; the card's own words (content.mjs card) under them.
+  return { ...base, eyebrow: "", headline: t.card.line, sub: t.card.sub, alt: t.meta.imageAlt };
 }
 
 export const CARDS = ["en", "ar"].flatMap(lang => ["home", "waitlist"].map(kind => card(lang, kind)));

@@ -11,17 +11,16 @@
 // the IndexNow key file (every absolute address on server.json's canonical.site,
 // never workers.dev: indexedOrigin), and site/public/ copied as it is. The link preview
 // cards and icons in site/public/ are drawn by site/scripts/og.mjs. Node 24, no packages; the pages run one
-// same-origin script, /motion.js (which also fills and shows the main page's
-// panel from Wasl), and read whole without it. The pictures
-// of SShield in a browser are site/pictures.mjs; the numbers come from the
-// live signed manifest (site/stats.mjs) and are left out when it cannot be
-// verified. Run: node site/build.mjs [outDir]
+// same-origin script, /page.js, which only closes an open menu, and work
+// whole without it. Nothing on the pages moves (owner, 2026-12-16). The
+// pictures of SShield in a browser are site/pictures.mjs; the Settings
+// picture's date and count come from the live signed manifest
+// (site/stats.mjs) when it verifies. Run: node site/build.mjs [outDir]
 //
 // .github/workflows/shield-site-deploy.yml runs it, then
 // `wrangler deploy --config site/wrangler.toml`.
 
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
 import { cp, mkdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -34,21 +33,18 @@ import {
   GITHUB_ORG,
   INDEXNOW_KEY,
   OPERATOR,
-  PANEL_LINK_HOSTS,
   SECURITY_CONTACT,
   SETTINGS,
-  WASL_PANELS,
   canonicalOrigin,
 } from "../lib/hosts.mjs";
-import { EMAIL, LINKS, LIVE_MANIFEST, content } from "./content.mjs";
-import { back, day, esc, icon, more, num } from "./html.mjs";
+import { EMAIL, LANGUAGE_NAMES, LINKS, LIVE_MANIFEST, content } from "./content.mjs";
+import { back, esc, icon, more } from "./html.mjs";
 import { dangerPicture, prefsPicture } from "./pictures.mjs";
-import { fetchStats, sourceLists } from "./stats.mjs";
+import { fetchStats } from "./stats.mjs";
 import { waitlistForm } from "./waitlist-form.mjs";
 import { FEATURES, TOKEN_SLOT } from "./worker/waitlist.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const SERVER = JSON.parse(readFileSync(join(here, "..", "server.json"), "utf8"));
 
 // Every address a search engine reads (canonical, og:url, hreflang, JSON-LD,
 // the sitemap, robots.txt, security.txt, IndexNow) is on the page's canonical
@@ -220,7 +216,7 @@ ${(t.lang == "ar" ? ["/fonts/plex-arabic-400.woff2", "/fonts/plex-arabic-600.wof
   .map(font => `<link rel="preload" href="${font}" as="font" type="font/woff2" crossorigin>`)
   .join("\n")}
 <link rel="stylesheet" href="/styles.css">${jsonLd(graph)}
-<script src="/motion.js" defer></script>
+<script src="/page.js" defer></script>
 </head>`;
 }
 
@@ -234,153 +230,123 @@ function logo(cls = "brand-logo") {
 // Tech".
 const lockup = t => `${logo()}<span class="endorse">${esc(t.footer.endorsement)}</span>`;
 
+// The language menu (owner, 2026-12-16): a globe and the page's language by
+// name, opening on both languages, each written in its own; the page's own is
+// marked. A <details>, so it opens without script; /page.js only closes it on
+// an outside click, a link or Escape. In the header's end and the footer.
+// paths: this page's address in each language.
+function langMenu(t, paths, cls = "") {
+  const items = Object.entries(LANGUAGE_NAMES)
+    .map(([lang, name]) =>
+      lang == t.lang
+        ? `<a class="menu-item" href="${paths[lang]}" lang="${lang}" aria-current="true">${esc(name)}</a>`
+        : `<a class="menu-item" href="${paths[lang]}" hreflang="${lang}" lang="${lang}">${esc(name)}</a>`
+    )
+    .join("");
+  return `<details class="menu lang-menu${cls ? ` ${cls}` : ""}" data-menu>
+      <summary class="tool" aria-label="${esc(t.language)}: ${esc(LANGUAGE_NAMES[t.lang])}">${icon("globe")}<span>${esc(LANGUAGE_NAMES[t.lang])}</span></summary>
+      <div class="menu-list">${items}</div>
+    </details>`;
+}
+
 // home: the main page's path when this page is another one, so the nav's
-// links lead back to its sections.
-function header(t, other, { home = "", otherPath = other.path } = {}) {
+// links lead back to its sections. On a phone the sections go behind the menu
+// button, and the way to get SShield stays beside it.
+function header(t, other, { home = "", otherPath = other.path, here = t.path } = {}) {
   const n = t.nav;
-  // In the header the brand link holds the lockup, not the bare wordmark.
-  const logo = () => lockup(t);
+  const links = [
+    ["browser", n.browser],
+    ["danger", n.danger],
+    ["privacy", n.privacy],
+    ["use", n.use],
+  ]
+    .map(([id, label]) => `<a href="${home}#${id}">${esc(label)}</a>`)
+    .join("\n      ");
   return `<a class="skip" href="#main">${esc(t.skip)}</a>
 <header class="top">
   <div class="wrap bar">
-    <a class="brand" href="${t.path}">${logo()}</a>
+    <a class="brand" href="${t.path}">${lockup(t)}</a>
     <nav class="nav" aria-label="${esc(n.label)}">
-      <a href="${home}#browser">${esc(n.browser)}</a>
-      <a href="${home}#lists">${esc(n.lists)}</a>
-      <a href="${home}#privacy">${esc(n.privacy)}</a>
-      <a href="${home}#use">${esc(n.use)}</a>
-      <a class="nav-get" href="${t.hero.primaryHref}">${esc(n.get)}</a>
+      ${links}
     </nav>
-    <a class="lang" href="${otherPath}" hreflang="${other.lang}" lang="${other.lang}">${icon("languages")}<span>${esc(t.switchLabel)}</span></a>
+    <div class="tools">
+    ${langMenu(t, { [t.lang]: here, [other.lang]: otherPath })}
+    <a class="tool tool-get" href="${t.hero.primaryHref}">${esc(n.get)}</a>
+    <details class="menu nav-menu" data-menu>
+      <summary class="tool" aria-label="${esc(n.menu)}">${icon("menu")}</summary>
+      <div class="menu-list">
+      ${links.replaceAll("<a href=", '<a class="menu-item" href=')}
+      </div>
+    </details>
+    </div>
   </div>
 </header>`;
 }
 
-// The panel under the main page's header, written hidden and empty. The owner
-// sets its words, link and on or off in Wasl's dashboard; motion.js reads
-// data-panels (Wasl's /api/panels, server.json wasl), fills the slots with
-// plain text, sets the link only to this page or a host data-hosts names, and
-// shows the panel and its close button unless the reader closed this version
-// in the last 30 days. Without script, or when Wasl does not answer or lists
-// no panel for SShield, nothing shows. The waitlist's own pages have none.
-function notice(t) {
-  const p = t.waitlist.panel;
-  return `<aside class="notice" id="waitlist-panel" aria-label="${esc(p.name)}" data-panels="${esc(WASL_PANELS)}" data-hosts="${esc(PANEL_LINK_HOSTS.join(" "))}" hidden>
-  <div class="wrap notice-bar">
-    <p class="notice-body"><span class="notice-text"></span> <a class="notice-link" hidden></a></p>
-    <button class="notice-close" type="button" aria-label="${esc(p.close)}" hidden>${icon("x")}</button>
-  </div>
-</aside>`;
-}
-
-const eyebrow = (text, tag = "p", id = "") =>
-  `<${tag} class="eyebrow"${id ? ` id="${id}"` : ""}>${esc(text)}</${tag}>`;
-
-function sectionHead(s, id, { lead = s.lead } = {}) {
-  return `<div class="section-head" data-reveal>
-      ${s.eyebrow ? eyebrow(s.eyebrow) : ""}
-      <h2 id="${id}-title">${esc(s.title)}</h2>
-      ${lead ? `<p class="lead">${esc(lead)}</p>` : ""}
-    </div>`;
-}
-
-// The hero's picture: a capture of Sadim in the page's language (the build is
-// named under it, site/content.mjs browser.source),
-// light theme, on a made-up article at news.example served locally, with
-// SShield's button and its panel open after it blocked the page's ad and
-// trackers (docs/WEBSITE-RESEARCH.md, "The product as the picture"). Both
-// files are WebP; a new capture keeps these sizes or changes them here.
+// The hero's picture: a capture of Sadim in the page's language, light theme,
+// on a made-up article at news.example served locally, with SShield's button
+// and its panel open after it blocked the page's ad and trackers
+// (docs/WEBSITE-RESEARCH.md, "The product as the picture"). Both files are
+// WebP; a new capture keeps these sizes or changes them here. The build it
+// came from is named under the steps, below the fold (browser.source).
 export const CAPTURE = { width: 800, height: 454, file: lang => `/shots/sadim-sshield-${lang}.webp` };
 
 function capture(t) {
-  const b = t.browser;
   return `<figure class="capture">
-          <img src="${CAPTURE.file(t.lang)}" alt="${esc(b.label)}" width="${CAPTURE.width}" height="${CAPTURE.height}" fetchpriority="high">
-          <figcaption>${esc(b.source)}</figcaption>
-        </figure>`;
+        <img src="${CAPTURE.file(t.lang)}" alt="${esc(t.browser.label)}" width="${CAPTURE.width}" height="${CAPTURE.height}" fetchpriority="high">
+      </figure>`;
 }
 
-// The hero: the name, one line on what it does, then at once the way to get it
-// and the source, with what the button opens and where Sadim runs under them,
-// and only then the line on privacy (task first, AGENTS.md: nothing to read
-// between the line and the button). Then SShield in Sadim. The capture is the
-// first scene: it holds on screen while its three captions pass (styles.css,
-// "Scenes").
-function hero(t, lang, stats) {
+// The hero (owner, 2026-12-16): the name, the one outcome headline, one line
+// on what SShield is, then at once the gold button with what it opens and
+// where Sadim runs under it (task first, AGENTS.md: nothing to read between
+// the line and the button), and the capture of SShield at work beside them, on
+// SShield's gold tint. No version, date or count here, and nothing moves.
+function hero(t) {
   const h = t.hero;
-  const b = t.browser;
-  const meta = stats ? fill(h.bundle, { date: day(lang, stats.issued) }) : h.fallback;
-  const captions = b.steps
-    .map((s, i) => `<li class="cap m a-cap${i + 1}"><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></li>`)
-    .join("\n          ");
   return `<section class="hero" aria-labelledby="hero-title">
-  <div class="wrap hero-head">
-    <div class="hero-main">
-      ${eyebrow(h.eyebrow)}
+  <div class="wrap hero-grid">
+    <div class="hero-text">
+      <p class="hero-name"><img src="/brand/sshield-icon.svg" alt="" width="24" height="24">${esc(h.eyebrow)}</p>
       <h1 id="hero-title">${esc(h.title)}</h1>
       <p class="hero-line">${esc(h.line)}</p>
-    </div>
-    <div class="hero-side">
-      <div class="actions">
-        <a class="btn btn-gold" href="${h.primaryHref}"><span>${esc(h.primary)}</span>${icon("arrow-up-right", "flip")}</a>
-        <a class="btn btn-line" href="${LINKS.repo}">${icon("code-xml")}<span>${esc(h.secondary)}</span></a>
-      </div>
+      <a class="btn btn-gold" href="${h.primaryHref}"><span>${esc(h.primary)}</span>${icon("arrow-up-right", "flip")}</a>
       <p class="hero-for">${esc(h.platforms)}</p>
-      <p class="lead">${esc(h.lead)}</p>
-      <p class="hero-meta">${icon("shield-check")}<span>${esc(meta)}</span></p>
     </div>
-  </div>
-  <div class="scene scene-pin" id="browser" role="group" aria-labelledby="browser-title">
-    <div class="wrap scene-grid">
-      <div class="captions-col">
-        ${eyebrow(b.title, "h2", "browser-title")}
-        <ol class="captions">
-          ${captions}
-        </ol>
-      </div>
-      <div class="shot m a-lift">
-        ${capture(t)}
-      </div>
+    <div class="hero-shot">
+      ${capture(t)}
     </div>
   </div>
 </section>`;
 }
 
-// What the current bundle holds, from the verified manifest.
-function figures(t, lang, stats) {
-  if (!stats) return "";
-  const s = t.stats;
-  const items = [
-    [stats.blockRules, s.blockRules],
-    [stats.dangerous, s.dangerous],
-    [stats.lists, s.lists],
-    [SERVER.checkHours, s.hours],
-  ];
-  return `<section class="section figures-section" aria-labelledby="stats-title">
+// What the capture shows, as three steps a person takes, and where it came from.
+function steps(t) {
+  const b = t.browser;
+  const items = b.steps.map(s => `<li class="step"><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></li>`).join("\n      ");
+  return `<section class="section" id="browser" aria-labelledby="browser-title">
   <div class="wrap">
-    ${sectionHead(s, "stats", { lead: "" })}
-    <dl class="figures">
-      ${items
-        .map(([n, label]) => `<div class="figure" data-reveal><dt>${esc(label)}</dt><dd>${num(lang, n)}</dd></div>`)
-        .join("\n      ")}
-    </dl>
-    <p class="note figures-note">${esc(fill(s.note, { date: day(lang, stats.issued) }))}</p>
-    ${more(LIVE_MANIFEST, s.link)}
+    <h2 id="browser-title">${esc(b.title)}</h2>
+    <ol class="steps">
+      ${items}
+    </ol>
+    <p class="note">${esc(b.source)}</p>
   </div>
 </section>`;
 }
 
-function scene(t, key, picture, flip = false) {
+// One band: an action heading and its words beside a picture of SShield at
+// work, sides alternating (owner, 2026-12-16: features as bands).
+function band(t, key, picture, { flip = false, after = "" } = {}) {
   const s = t[key];
-  return `<section class="section" id="${key}" aria-labelledby="${key}-title">
-  <div class="wrap split${flip ? " split-flip" : ""} scene scene-inline">
-    <div class="scene-words" data-reveal>
-      ${eyebrow(s.eyebrow)}
+  return `<section class="section band${flip ? " band-flip" : ""}" id="${key}" aria-labelledby="${key}-title">
+  <div class="wrap band-grid">
+    <div class="band-words">
       <h2 id="${key}-title">${esc(s.title)}</h2>
       <p class="lead">${esc(s.text)}</p>
-      ${s.note ? `<p class="note">${esc(s.note)}</p>` : ""}
+      ${s.note ? `<p class="note">${esc(s.note)}</p>` : ""}${after}
     </div>
-    <div class="shot">
+    <div class="band-shot">
       <div class="pic-frame">
         ${picture}
       </div>
@@ -389,85 +355,53 @@ function scene(t, key, picture, flip = false) {
 </section>`;
 }
 
-// Licence names as sources.json writes them, up to the first note in brackets.
-const licenceName = text => text.split(" (")[0];
-
-function lists(t, lang, stats) {
-  const l = t.lists;
-  const c = l.columns;
-  const rows = sourceLists().filter(list => (stats ? list.id in stats.rules : list.id != "crawler-dangerous"));
-  const rulesHead = stats ? `<th scope="col" class="num">${esc(c.rules)}</th>` : "";
-  const body = rows
-    .map(list => {
-      const level = list.category == "annoyances" ? l.levels.strict : l.levels.standard;
-      const licence = `<bdi dir="ltr" lang="en">${esc(licenceName(list.licence))}</bdi>`;
-      return `<tr>
-          <th scope="row"><bdi dir="ltr" lang="en" class="l-name">${esc(list.title)}</bdi><span class="l-sub">${licence}</span></th>
-          <td>${esc(l.kinds[list.category])}</td>
-          <td class="l-level">${esc(level)}</td>
-          ${stats ? `<td class="num">${num(lang, stats.rules[list.id])}</td>` : ""}
-          <td class="l-lic">${licence}</td>
-        </tr>`;
-    })
-    .join("\n        ");
-  return `<section class="section" id="lists" aria-labelledby="lists-title">
-  <div class="wrap">
-    ${sectionHead(l, "lists")}
-    <div class="table-wrap" data-reveal>
-      <table class="lists">
-        <caption class="vh">${esc(l.caption)}</caption>
-        <thead><tr><th scope="col">${esc(c.list)}</th><th scope="col">${esc(c.kind)}</th><th scope="col" class="l-level">${esc(c.level)}</th>${rulesHead}<th scope="col" class="l-lic">${esc(c.licence)}</th></tr></thead>
-        <tbody>
-        ${body}
-        </tbody>
-      </table>
-    </div>
-    ${more(LINKS.sources, l.link)}
+function privacy(t) {
+  const p = t.privacy;
+  return `<section class="section" id="privacy" aria-labelledby="privacy-title">
+  <div class="wrap narrow">
+    <h2 id="privacy-title">${esc(p.title)}</h2>
+    <p class="lead">${esc(p.text)}</p>
+    <p class="note">${esc(p.note)}</p>
   </div>
 </section>`;
 }
 
-function body(t) {
+// For products: the licence, the badge and the contract, and the waitlist for
+// the paid terms as a plain link, never in the first screen (owner, 2026-12-16).
+function use(t) {
   const u = t.use;
-  const p = t.privacy;
   const badgeHtml = `<a href="${absolute("/")}"><img src="${absolute(u.file)}" alt="${u.alt}" width="${u.width}" height="${u.height}"></a>`;
-  return `<section class="section statement" id="privacy" aria-labelledby="privacy-title">
-  <div class="wrap split split-top">
-    <div data-reveal>
-      ${eyebrow(p.eyebrow)}
-      <h2 id="privacy-title">${esc(p.title)}</h2>
-    </div>
-    <div data-reveal>
-      <p class="lead">${esc(p.text)}</p>
-      <p class="note">${esc(p.note)}</p>
-      <p class="note">${esc(p.waitlist)}</p>
-    </div>
-  </div>
-</section>
-
-<section class="section" id="use" aria-labelledby="use-title">
-  <div class="wrap split split-top">
-    <div>
-      ${sectionHead(u, "use")}
+  return `<section class="section" id="use" aria-labelledby="use-title">
+  <div class="wrap band-grid">
+    <div class="band-words">
+      <h2 id="use-title">${esc(u.title)}</h2>
+      <p class="lead">${esc(u.lead)}</p>
       <p class="note">${esc(u.contract)}</p>
-      <ul class="links" data-reveal>
+      <ul class="links">
         <li>${more(LINKS.trademark, u.badgeRules)}</li>
         <li>${more(LINKS.licence, u.code)}</li>
         <li>${more(LINKS.commercial, u.commercial)}</li>
         <li>${more(t.waitlist.path, u.waitlist)}</li>
       </ul>
     </div>
-    <div class="badge-demo" data-reveal>
+    <div class="badge-demo">
       <img src="${u.file}" alt="${esc(u.alt)}" width="${u.width}" height="${u.height}">
-      <pre dir="ltr" lang="en" tabindex="0"><code>${esc(badgeHtml)}</code></pre>
+      <details class="snippet">
+        <summary>${esc(u.snippet)}</summary>
+        <pre dir="ltr" lang="en" tabindex="0"><code>${esc(badgeHtml)}</code></pre>
+      </details>
     </div>
   </div>
 </section>`;
 }
 
-// otherPath: this page in the other language, for the last row's switch.
-function footer(t, other, otherPath = other.path) {
+// A short footer (owner, 2026-12-16: under 0.6 of a phone screen): the
+// wordmark and its maker, SShield's links, help, the other Saqr Tech products
+// (the one place they appear), then the copyright and the language menu.
+// otherPath: this page in the other language.
+function footer(t, other, otherPath = other.path, here = t.path) {
   const f = t.footer;
+  const list = items => `<ul class="foot-links">${items.map(([href, label]) => `<li><a href="${esc(href)}">${esc(label)}</a></li>`).join("")}</ul>`;
   return `<footer class="foot">
   <div class="wrap foot-grid">
     <div class="foot-about">
@@ -478,41 +412,37 @@ function footer(t, other, otherPath = other.path) {
     </div>
     <nav aria-labelledby="project-title">
       <p class="foot-title" id="project-title">${esc(f.project)}</p>
-      <ul class="foot-links">
-        <li><a href="${t.hero.primaryHref}">${esc(t.nav.get)}</a></li>
-        <li><a href="${LINKS.repo}">${esc(f.code)}</a></li>
-        <li><a href="${t.waitlist.path}">${esc(t.waitlist.eyebrow)}</a></li>
-        <li><a href="${LINKS.security}">${esc(f.security)}</a></li>
-        <li><a href="${LINKS.trademark}">${esc(f.trademark)}</a></li>
-        <li><a href="${LINKS.commercial}">${esc(f.commercial)}</a></li>
-        <li><a href="${t.path}#privacy">${esc(f.privacy)}</a></li>
-        <li><a href="${LINKS.email}">${esc(f.contact)}</a></li>
-      </ul>
+      ${list([
+        [t.hero.primaryHref, t.nav.get],
+        [LINKS.repo, f.code],
+        [`${t.path}#privacy`, f.privacy],
+        [LINKS.security, f.security],
+        [LINKS.trademark, f.trademark],
+        [LINKS.email, f.contact],
+      ])}
     </nav>
     <nav aria-labelledby="help-title">
       <p class="foot-title" id="help-title">${esc(f.help.title)}</p>
-      <ul class="foot-links">
-        <li><a href="${esc(f.help.centre.href)}">${esc(f.help.centre.label)}</a></li>
-        <li><a href="${esc(f.help.community.href)}">${esc(f.help.community.label)}</a></li>
-        <li><a href="${esc(f.help.feedback.href)}">${esc(f.help.feedback.label)}</a></li>
-      </ul>
+      ${list([
+        [f.help.centre.href, f.help.centre.label],
+        [f.help.community.href, f.help.community.label],
+        [f.help.feedback.href, f.help.feedback.label],
+      ])}
     </nav>
     <nav aria-labelledby="family-title">
       <p class="foot-title" id="family-title">${esc(f.family)}</p>
-      <ul class="foot-links">
-        <li><a href="${f.company.href}">${esc(f.company.label)}</a></li>
-        <li><a href="${esc(f.wasl.href)}">${esc(f.wasl.label)}</a></li>
-        <li><a href="${f.nour.href}">${esc(f.nour.label)}</a></li>
-        <li><a href="${f.sadim.href}">${esc(f.sadim.label)}</a></li>
-        <li><a href="${f.icons.href}">${esc(f.icons.label)}</a></li>
-      </ul>
+      ${list([
+        [f.company.href, f.company.label],
+        [f.sadim.href, f.sadim.label],
+        [f.wasl.href, f.wasl.label],
+        [f.nour.href, f.nour.label],
+        [f.icons.href, f.icons.label],
+      ])}
     </nav>
   </div>
-  <div class="wrap foot-end">
-    <div class="foot-bar">
-      <p>${esc(f.copyright)}</p>
-      <a class="foot-lang" href="${otherPath}" hreflang="${other.lang}" lang="${other.lang}">${icon("languages")}<span>${esc(t.switchLabel)}</span></a>
-    </div>
+  <div class="wrap foot-bar">
+    <p>${esc(f.copyright)}</p>
+    ${langMenu(t, { [t.lang]: here, [other.lang]: otherPath }, "foot-lang")}
   </div>
 </footer>`;
 }
@@ -525,20 +455,21 @@ export function page(lang, stats = null) {
 ${head(t, other)}
 <body>
 ${header(t, other)}
-${notice(t)}
 <main id="main" tabindex="-1">
-${hero(t, lang, stats)}
-${figures(t, lang, stats)}
-${scene(t, "danger", dangerPicture(t))}
-${scene(t, "settings", prefsPicture(t, lang, stats), true)}
-${lists(t, lang, stats)}
-${body(t)}
+${hero(t)}
+${steps(t)}
+${band(t, "danger", dangerPicture(t), { flip: true })}
+${band(t, "settings", prefsPicture(t, lang, stats), { after: `\n      ${more(LINKS.sources, t.settings.link)}` })}
+${privacy(t)}
+${use(t)}
 </main>
 ${footer(t, other)}
 </body>
 </html>
 `;
 }
+
+const eyebrow = text => `<p class="eyebrow">${esc(text)}</p>`;
 
 // The waitlist for the paid terms: the features as checkboxes, the email, and
 // what is sent (site/waitlist-form.mjs, which the Worker also writes when a
@@ -578,11 +509,11 @@ export function waitlistPage(lang) {
 <html lang="${t.lang}" dir="${t.dir}">
 ${head(t, other, where)}
 <body>
-${header(t, other, { home: t.path, otherPath: other.waitlist.path })}
+${header(t, other, { home: t.path, otherPath: other.waitlist.path, here: t.waitlist.path })}
 <main id="main" tabindex="-1">
 ${waitlist(t)}
 </main>
-${footer(t, other, other.waitlist.path)}
+${footer(t, other, other.waitlist.path, t.waitlist.path)}
 </body>
 </html>
 `;
@@ -609,7 +540,7 @@ export function statePage(lang, state) {
 <html lang="${t.lang}" dir="${t.dir}">
 ${head(t, other, where)}
 <body>
-${header(t, other, { home: t.path, otherPath: statePath(other, state) })}
+${header(t, other, { home: t.path, otherPath: statePath(other, state), here: statePath(t, state) })}
 <main id="main" tabindex="-1">
 <section class="section wl-state" aria-labelledby="state-title">
   <div class="wrap">
@@ -626,7 +557,7 @@ ${header(t, other, { home: t.path, otherPath: statePath(other, state) })}
   </div>
 </section>
 </main>
-${footer(t, other, statePath(other, state))}
+${footer(t, other, statePath(other, state), statePath(t, state))}
 </body>
 </html>
 `;

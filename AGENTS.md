@@ -43,6 +43,13 @@ secured: `docs/SECURITY-BASELINE.md`.
   SShield panel, the warning page, Settings) is instructions and results, never selling SShield: no tab, prompt or
   count the person did not ask for. Marketing pages keep the product one click away, and nothing on them waits for
   an animation. Judge a change by steps and seconds from landing to done (`docs/research/2026-12-16-task-first.md`).
+- **Site** (owner, 2026-12-16). One fixed outcome headline that never lists products or rotates; Sadim's download is
+  the first button. Nothing in the first screen that cannot be had today (no waitlist bar, no panel), and no versions,
+  checksums, limits or counts above the fold; a count of zero is hidden. Headings are actions a person does or gets,
+  each reassurance is said once, and the product is shown doing the thing. Other Saqr Tech products appear in the
+  footer only. Buttons are fills, not outlines; the focus ring is for keyboards only. A globe and language-name menu
+  sits at the header's end and in the footer; the phone has a menu button. Nothing moves on scroll. The phone page
+  aims at about four screens and the footer at under 0.6 of a phone screen.
 - **Licence header.** Every code file starts with the MPL-2.0 header. No packages at the root.
 - **Addresses.** Code reads hosts, the contact and the operator from `server.json` through `lib/hosts.mjs`;
   `test/hosts.test.mjs` fails on a literal in any `.mjs` outside `test/`. Other hosts go in `baseline.json`.
