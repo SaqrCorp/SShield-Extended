@@ -133,8 +133,8 @@ export const content = {
       // The hero's capture (site/public/shots/): its alt text, and its source,
       // written under the steps below the fold (no version above it).
       label:
-        "Sadim in its light theme on a news article at news.example. SShield's mark at the end of the address bar shows 3, and the site panel under it is open: SShield is on for this site, with 1 ad and 2 trackers blocked, and the three hosts it blocked.",
-      source: "Captured from Sadim beta 153.9.0.1b1 on Linux, 15 December 2026.",
+        "Sadim on a news article at news.example. SShield's mark at the end of the address bar shows 3, and the site panel under it is open, led by SShield: blocked on this page 3, 1 ad and 2 trackers, the three hosts it blocked, and SShield on for this site.",
+      source: "Captured from Sadim beta 153.9.0.1b2 on Linux, 16 December 2026.",
     },
     danger: {
       title: "Get a warning before a phishing page opens",
@@ -353,8 +353,8 @@ export const content = {
         },
       ],
       label:
-        "متصفح سديم بسمته الفاتحة على مقال إخباري في news.example. تُظهر علامة SShield في آخر شريط العنوان العدد ٣، ولوحة الموقع مفتوحة تحتها وأولها SShield: المحظور في هذه الصفحة ٣، إعلانٌ واحد ومتتبعان، والنطاقات الثلاثة التي حظرها، ومفتاح SShield في هذا الموقع مفعّل.",
-      source: "لقطة من بناء تجريبي لسديم 153.9.0.1a0 على لينكس، بتاريخ ١٥ ديسمبر ٢٠٢٦.",
+        "متصفح سديم على مقال إخباري في news.example. تُظهر علامة SShield في آخر شريط العنوان العدد ٣، ولوحة الموقع مفتوحة تحتها وأولها SShield: المحظور في هذه الصفحة ٣، إعلانٌ واحد ومتتبعان، والنطاقات الثلاثة التي حظرها، ومفتاح SShield في هذا الموقع مفعّل.",
+      source: "لقطة من سديم التجريبي 153.9.0.1b2 على لينكس، بتاريخ ١٦ ديسمبر ٢٠٢٦.",
     },
     danger: {
       title: "احصل على تحذير قبل أن تُفتح صفحة التصيّد",
