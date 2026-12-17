@@ -20,7 +20,6 @@ import { CARD, CARDS, ICON_FILES, cardLines } from "../site/cards.mjs";
 import { GITHUB_ORG, ICONS_SITE, INDEXNOW_KEY, NOUR, SECURITY_CONTACT, SETTINGS, WASL } from "../lib/hosts.mjs";
 import { indexNowBody, sitemapEntries } from "../site/indexnow.mjs";
 import { LANGUAGE_NAMES, SITE, content } from "../site/content.mjs";
-import { num } from "../site/html.mjs";
 import { ICONS } from "../site/icons.mjs";
 
 function shape(value) {
@@ -67,7 +66,7 @@ test("English and Arabic have the same keys and lists", () => {
 
 test("every icon in site/icons.mjs is drawn on a page", () => {
   // site/html.mjs throws on a name that is not there, so this finds the unused.
-  const html = Object.values(pages).join("") + Object.values(products).join("") + read("waitlist/index.html");
+  const html = Object.values(pages).join("") + Object.values(products).join("") + read("waitlist/index.html") + read("waitlist/thanks/index.html") + read("waitlist/check/index.html");
   for (const [name, body] of Object.entries(ICONS)) assert.ok(html.includes(body), name);
 });
 
@@ -229,7 +228,8 @@ test("the words keep the house rules", () => {
   );
   assert.doesNotMatch(copy, /bilingual|both languages|two languages|\bEnglish\b|بلغتين|باللغتين|ثنائي اللغة|الإنجليزية/i, "no language support as a selling point");
   assert.doesNotMatch(copy, /\bindependent\b|مستقل/i, "no 'independent'");
-  assert.doesNotMatch(copy, /\bEgypt|\bCairo\b|مصر|القاهرة/i, "no nationality lead");
+  // مصرف (a bank) is not مصر.
+  assert.doesNotMatch(copy, /\bEgypt|\bCairo\b|مصر(?!ف)|القاهرة/i, "no nationality lead");
   assert.match(content.en.meta.description, /open source/i);
   assert.match(content.ar.meta.description, /مفتوح المصدر/);
 });

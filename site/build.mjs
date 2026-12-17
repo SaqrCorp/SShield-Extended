@@ -411,7 +411,7 @@ function use(t) {
   return `<section class="section use" aria-labelledby="use-title">
   <div class="wrap band-grid">
     <div class="band-words">
-      <h1 id="use-title">${esc(u.title)}</h1>
+      <h1 id="use-title" class="use-title">${esc(u.title)}</h1>
       <p class="lead">${esc(u.lead)}</p>
       <p class="note">${esc(u.contract)}</p>
       <ul class="links">
