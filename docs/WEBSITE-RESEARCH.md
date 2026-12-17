@@ -25,23 +25,24 @@ Graph and Twitter tags, heading outline, footer), and what each pattern means fo
 ## What fits SShield
 
 1. **Name first.** The h1 is "SShield"; the line under it says what SShield blocks, in about ten words. Where it runs
-   is the gold button and the line under it (Sadim, Windows and Linux). The claim moved out of the h1 and onto the link
+   is the gold button (Sadim); since 2026-12-17 there is no line under it, and Sadim's download page names Windows
+   and Linux. The claim moved out of the h1 and onto the link
    preview card.
 2. **One way to get it.** SShield comes built into Sadim, whose download page offers Windows and Linux builds, so
    the gold button opens that page in the reader's language. The source code is the one secondary button. The
    header carries the same "Get SShield" link on wide screens, and the footer on every page.
-   Since 2026-12-16 (task first, `AGENTS.md`) the buttons come straight after the line, the words under them say
-   what the gold one opens, the privacy line follows, and the column with the buttons does not fade in
+   Since 2026-12-16 (task first, `AGENTS.md`) the buttons come straight after the line, with no words under
+   them since 2026-12-17, the privacy line follows, and the column with the buttons does not fade in
    (`docs/research/2026-12-16-task-first.md`).
 3. **No spec numbers.** Since 2026-12-17 the page states no versions, dates, counts or limits (owner): it no
    longer reads the live manifest, and no timing from `docs/SHIELD.md` section 9 is shown.
 4. **The product as the picture.** Each section shows one real capture of Sadim, cropped to the part it talks
    about so the words stay readable on a phone (owner, 2026-12-17), in the page's language and in each theme
    (`SHOTS` in `site/build.mjs`). The hero shows the site panel under SShield's mark, from one page state, so every
-   count agrees: the mark shows 3, the panel says 3 blocked on this page, 1 ad and 2 trackers, and no count is zero
-   (owner, 2026-12-16). The page is a made-up article at `news.example` served on the capturing machine that loads
-   one ad and two trackers from their real hosts, since first-party ad paths are not on the lists; the rest of the
-   toolbar strip is painted over in the toolbar's colour so no cut-off address shows. The phishing section shows
+   count agrees: the mark shows 4, the panel says 4 blocked on this page, 2 ads and 2 trackers, and no count is zero
+   (owner, 2026-12-16). Since 2026-12-17 it is a real site, timeanddate.com's home page, not a made-up one, and the
+   capture stops above Firefox's Tracking protection row, which is not SShield's (owner); the rest of the toolbar
+   strip is painted over in the toolbar's colour so no cut-off address shows. The phishing section shows
    Sadim's real warning for a host on the phishing list, mapped to the capturing machine, cropped below the address
    bar; the Standard or Strict section shows SShield's group in Settings. No caption names the build. A Sadim
    release that changes one of these needs that picture again. The page for products (the licence, the badge, the

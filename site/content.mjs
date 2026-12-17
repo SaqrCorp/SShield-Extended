@@ -90,10 +90,6 @@ export const content = {
       // SShield comes built into Sadim; its download page names each platform.
       primary: "Get SShield in Sadim",
       primaryHref: `${SADIM}en/download/`,
-      // Under the button: what it opens and where Sadim runs, so a reader on a
-      // phone or a Mac knows before the download page (task first, AGENTS.md).
-      // Sadim's download page offers the beta for Windows and Linux.
-      platforms: "Opens Sadim's download page: the beta for Windows and Linux.",
     },
     // The link preview cards (site/cards.mjs, drawn by site/scripts/og.mjs):
     // their own words, so a change to the page does not leave the PNGs stale.
@@ -107,7 +103,7 @@ export const content = {
       steps: [
         {
           title: "The page loads without its ads.",
-          text: "SShield checks each request against the lists before it is sent, so the ad and two trackers are never fetched.",
+          text: "SShield checks each request against the lists before it is sent, so the ads and trackers it blocks are never fetched.",
         },
         {
           title: "The count sits in the address bar.",
@@ -120,7 +116,7 @@ export const content = {
       ],
       // The hero's picture (site/build.mjs SHOTS.panel): its alt text.
       label:
-        "Sadim's site panel for a news article at news.example, open under SShield's mark, which shows 3. The panel is led by SShield: blocked on this page 3, 1 ad and 2 trackers, the three hosts it blocked, and SShield on for this site.",
+        "Sadim's site panel on timeanddate.com, open under SShield's mark, which shows 4. The panel is led by SShield: blocked on this page 4, 2 ads and 2 trackers, the four hosts it blocked, and SShield on for this site.",
     },
     danger: {
       title: "Get a warning before a phishing page opens",
@@ -284,11 +280,10 @@ export const content = {
     nav: { label: "أقسام الصفحة", menu: "القائمة", browser: "في الصفحة", danger: "التصيّد", privacy: "الخصوصية", use: "للمنتجات", get: "احصل على SShield" },
     language: "اللغة",
     hero: {
-      title: "تُفتح الصفحات بلا إعلانات، ولا تُفتح صفحات التصيّد أبدًا.",
+      title: "تُحمَّل الصفحات بلا إعلانات، وتبقى صفحات التصيّد مغلقة.",
       line: "يحظر SShield الإعلانات والمتتبعات في متصفح سديم، ويضع تحذيرًا مكان صفحة التصيّد.",
       primary: "احصل على SShield في سديم",
       primaryHref: `${SADIM}ar/download/`,
-      platforms: "يفتح صفحة تنزيل سديم: النسخة التجريبية لويندوز ولينكس.",
     },
     card: {
       foot: "مفتوح المصدر",
@@ -299,8 +294,8 @@ export const content = {
       title: "اعرف ما أوقفه SShield في الصفحة",
       steps: [
         {
-          title: "تُفتح الصفحة بلا إعلاناتها.",
-          text: "يطابق SShield كل طلبٍ بالقوائم قبل أن يُرسَل، فلا يُجلَب الإعلان ولا المتتبعان.",
+          title: "تُحمَّل الصفحة بلا إعلاناتها.",
+          text: "يطابق SShield كل طلبٍ بالقوائم قبل أن يُرسَل، فلا يُجلَب ما يحظره من إعلانات ومتتبعات.",
         },
         {
           title: "العدد في شريط العنوان.",
@@ -312,7 +307,7 @@ export const content = {
         },
       ],
       label:
-        "لوحة الموقع في متصفح سديم لمقال إخباري في news.example، مفتوحة تحت علامة SShield التي تُظهر العدد ٣، وأولها SShield: المحظور في هذه الصفحة ٣، إعلانٌ واحد ومتتبعان، والنطاقات الثلاثة التي حظرها، ومفتاح SShield في هذا الموقع مفعّل.",
+        "لوحة الموقع في متصفح سديم على timeanddate.com، مفتوحة تحت علامة SShield التي تُظهر العدد ٤، وأولها SShield: المحظور في هذه الصفحة ٤، إعلانان ومتتبعان، والنطاقات الأربعة التي حظرها، ومفتاح SShield في هذا الموقع مفعّل.",
     },
     danger: {
       title: "احصل على تحذير قبل أن تُفتح صفحة التصيّد",

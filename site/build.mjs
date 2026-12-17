@@ -13,8 +13,10 @@
 // never workers.dev: indexedOrigin), and site/public/ copied as it is. The link preview
 // cards and icons in site/public/ are drawn by site/scripts/og.mjs. Node 24, no packages; the pages run one
 // same-origin script, /page.js, which only closes an open menu, and work
-// whole without it. Nothing on the pages moves (owner, 2026-12-16). The
-// pictures are cropped captures of SShield in Sadim (SHOTS, below).
+// whole without it. The home page is one ink surface, and one thing on it
+// moves: the hero's picture grows to its full size as the page scrolls, in CSS
+// only (styles.css, the end; owner, 2026-12-17). The pictures are cropped
+// captures of SShield in Sadim (SHOTS, below).
 // Run: node site/build.mjs [outDir]
 //
 // .github/workflows/shield-site-deploy.yml runs it, then
@@ -285,10 +287,12 @@ function header(t, other, { home = "", otherPath = other.path, here = t.path } =
 // The pictures: captures of Sadim beta 153.9.0.1b2 on Linux at twice the
 // drawn size, cropped to the one part a section talks about so its words stay
 // readable on a phone (owner, 2026-12-17), in the page's language and in each
-// theme (the dark one under prefers-color-scheme). panel: the site panel on
-// news.example, served locally after SShield blocked the page's ad and
-// trackers, under the mark it opens from (the rest of the toolbar strip is
-// painted over in the toolbar's colour, so no cut-off address shows); warning: Sadim's dangerous-site page for
+// theme (the dark one under prefers-color-scheme). panel: the site panel on a
+// real site, timeanddate.com's home page as served on 2026-12-17, after
+// SShield blocked its 2 ads and 2 trackers, under the mark it opens from (the
+// rest of the toolbar strip is painted over in the toolbar's colour, so no
+// cut-off address shows), cut off above Firefox's Tracking protection row,
+// which is not SShield's (owner, 2026-12-17); warning: Sadim's dangerous-site page for
 // a host on the phishing list, without the address bar; settings: SShield's
 // section in Settings. The warning looks the same in both themes, so it has
 // one file a size. Each was taken on a 2x display (Xvfb, Sadim's
@@ -297,7 +301,7 @@ function header(t, other, { home = "", otherPath = other.path, here = t.path } =
 // cropped out. width and height are the drawn size per language; the files are that and
 // twice that. A new capture keeps these sizes or changes them here.
 export const SHOTS = {
-  panel: { en: [402, 412], ar: [402, 412] },
+  panel: { en: [402, 314], ar: [402, 320] },
   warning: { en: [390, 265], ar: [390, 265], themes: ["light"] },
   settings: { en: [455, 312], ar: [455, 382] },
 };
@@ -328,11 +332,13 @@ function shot(name, lang, alt, { priority = false } = {}) {
 
 // The hero (owner, 2026-12-16): the one outcome headline, standing alone with
 // no small label over it (the header's logo names SShield), one line on what
-// SShield is, then at once the gold button with what it opens and
-// where Sadim runs under it (task first, AGENTS.md: nothing to read between
-// the line and the button), and SShield's panel at work beside them, on
-// SShield's ink (owner, 2026-12-17). No version, date or count here, and
-// nothing moves.
+// SShield is, then at once the gold button, with no line under it (task first,
+// AGENTS.md: nothing to read between the line and the button; its arrow says
+// it leaves the page for Sadim's download page), and SShield's panel at work beside them, on
+// SShield's ink (owner, 2026-12-17). No version, date or count here. The panel
+// is the page's one moving thing: it grows from a little smaller to its full
+// size over the first part of a scroll, and shows at full size where that
+// cannot run (styles.css, the end).
 function hero(t) {
   const h = t.hero;
   return `<section class="hero ink" aria-labelledby="hero-title">
@@ -341,7 +347,6 @@ function hero(t) {
       <h1 id="hero-title">${esc(h.title)}</h1>
       <p class="hero-line">${esc(h.line)}</p>
       <a class="btn btn-gold" href="${h.primaryHref}"><span>${esc(h.primary)}</span>${icon("arrow-up-right", "flip")}</a>
-      <p class="hero-for">${esc(h.platforms)}</p>
     </div>
     <div class="hero-shot">
       ${shot("panel", t.lang, t.browser.label, { priority: true })}
@@ -364,11 +369,12 @@ function steps(t) {
 </section>`;
 }
 
-// One band: an action heading and its words beside a picture of SShield at
-// work, sides alternating (owner, 2026-12-16: features as bands).
-function band(t, key, picture, { flip = false, after = "" } = {}) {
+// One part of the page: an action heading and its words beside a picture of
+// SShield at work, on the same ink as the rest, with a hairline above and no
+// box round the picture (owner, 2026-12-17: one surface).
+function band(t, key, picture, { after = "" } = {}) {
   const s = t[key];
-  return `<section class="section band${flip ? " band-flip" : ""}" id="${key}" aria-labelledby="${key}-title">
+  return `<section class="section band" id="${key}" aria-labelledby="${key}-title">
   <div class="wrap band-grid">
     <div class="band-words">
       <h2 id="${key}-title">${esc(s.title)}</h2>
@@ -517,10 +523,10 @@ export function page(lang) {
 ${head(t, other)}
 <body>
 ${header(t, other)}
-<main id="main" tabindex="-1">
+<main id="main" tabindex="-1" class="ink">
 ${hero(t)}
 ${steps(t)}
-${band(t, "danger", shot("warning", lang, t.danger.label), { flip: true })}
+${band(t, "danger", shot("warning", lang, t.danger.label))}
 ${band(t, "settings", shot("settings", lang, t.settings.label), { after: `\n      ${more(LINKS.sources, t.settings.link)}` })}
 ${privacy(t)}
 ${useLine(t)}

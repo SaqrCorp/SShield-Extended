@@ -1,10 +1,12 @@
 /* The SShield page. Saqr Tech's palette: ink, white, slate, and SShield's gold
- * for the mark, the frame round the first picture and the one gold button. The
- * header and the first screen are SShield's ink in both schemes (owner,
- * 2026-12-17). Logical properties only, so the Arabic page mirrors without a
- * second sheet. The product is shown in cropped captures of Sadim, and nothing
- * else is decoration. Controls are filled, never outlined; the focus ring is
- * for the keyboard (owner, 2026-12-16). Nothing moves. */
+ * for the mark, the steps' rule and the one gold button. The header and the
+ * whole home page are one surface of SShield's ink in both schemes, parts
+ * parted by space and hairlines, no boxes; only the footer takes the page's
+ * own colour (owner, 2026-12-17). Logical properties only, so the Arabic page
+ * mirrors without a second sheet. The product is shown in cropped captures of
+ * Sadim, and nothing else is decoration. Controls are filled, never outlined;
+ * the focus ring is for the keyboard (owner, 2026-12-16). One thing moves: the
+ * hero's picture, on scroll (the end of this file). */
 
 @font-face {
   font-family: "Inter";
@@ -54,7 +56,8 @@
    * so colour is never the only sign, WCAG 1.4.1). */
   --danger: #b42318;
   --shadow: 0 1px 2px rgb(20 23 29 / 0.05), 0 18px 40px -16px rgb(20 23 29 / 0.22);
-  /* The ground round a picture: the gold of the mark, far lighter. */
+  /* The ground round the badge on the products page: the gold of the mark,
+   * far lighter. */
   --tint: #fbf5e7;
   /* The fill of a quiet control (a header tool, a menu, the badge's code), and
    * its hover: text on it clears 4.5:1 in both schemes. */
@@ -89,10 +92,10 @@
   }
 }
 
-/* SShield's ink, for the header and the first screen in both schemes: the
+/* SShield's ink, for the header and the home page in both schemes: the
  * dark tokens on it, so its text clears 4.5:1 (#f3f3ef 16.9:1, #aab1bc 8.6:1,
  * gold 8.3:1 on #14171d). Under a dark scheme it sits a step darker than the
- * page, so the first screen still reads as its own. */
+ * page, so the footer still reads as its own. */
 .ink {
   color-scheme: dark;
   --bg: var(--ink);
@@ -400,8 +403,9 @@ main:focus {
   }
 }
 
-/* On a phone the language menu keeps its globe and gives its name to screen
- * readers (the summary's label); the footer's menu shows the name. */
+/* On a phone the header keeps the logo, the way to get SShield and the menu
+ * button; the language menu waits in the footer, where it shows its name
+ * (owner, 2026-12-17: the header was crowded). */
 @media (max-width: 30rem) {
   .bar {
     gap: 0.5rem;
@@ -412,7 +416,7 @@ main:focus {
   .tools {
     gap: 0.35rem;
   }
-  .top .lang-menu summary span {
+  .tools > .lang-menu {
     display: none;
   }
   .tool-get {
@@ -532,8 +536,7 @@ main:focus {
 
 /* Hero (owner, 2026-12-16 and 2026-12-17): on SShield's ink, the one
  * headline, the line, the gold button and what it opens, and SShield's panel
- * at work beside them in a soft gold frame; under each other on a narrow
- * screen. */
+ * at work beside them, with no frame; under each other on a narrow screen. */
 
 .hero {
   padding-block: clamp(2rem, 5vw, 4rem) clamp(2.5rem, 6vw, 4.5rem);
@@ -578,13 +581,6 @@ main:focus {
   font-size: 1.0625rem;
 }
 
-/* What the button opens and where Sadim runs, right under it. */
-.hero-for {
-  margin-block-start: 0.75rem;
-  color: var(--text-muted);
-  font-size: 0.875rem;
-}
-
 /* A cropped capture of Sadim, in the reader's theme (a <picture> with a dark
  * source), at its own size or narrower: never scaled up. */
 .shot,
@@ -596,13 +592,9 @@ main:focus {
   border-radius: 0.75rem;
 }
 
-/* The first picture sits in SShield's gold, a soft fill on the ink. */
 .hero-shot {
   justify-self: end;
   min-inline-size: 0;
-  padding: clamp(0.5rem, 2vw, 1.25rem);
-  border-radius: 1.25rem;
-  background: rgb(218 168 66 / 0.16);
 }
 
 .hero-shot .shot img {
@@ -680,10 +672,6 @@ main:focus {
   .band-grid {
     gap: 1.25rem;
   }
-  .band-shot {
-    padding: 0.5rem;
-    border-radius: 0.85rem;
-  }
   .use-line {
     padding-block: 1.25rem;
   }
@@ -710,8 +698,8 @@ main:focus {
   }
 }
 
-/* A band: an action heading and its words beside a picture of SShield at
- * work, on SShield's tint; sides alternate. */
+/* A part of the page: an action heading and its words beside a picture of
+ * SShield at work, straight on the surface, words first on every row. */
 
 .band-grid {
   display: grid;
@@ -720,21 +708,10 @@ main:focus {
   align-items: center;
 }
 
-.band-flip .band-grid {
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-}
-
-.band-flip .band-words {
-  order: 2;
-}
-
 .band-shot {
   display: grid;
   place-items: center;
   min-inline-size: 0;
-  padding: clamp(0.75rem, 3vw, 2rem);
-  border-radius: 1.25rem;
-  background: var(--tint);
 }
 
 /* For products: one line on the main page, leading to its own page. */
@@ -762,12 +739,8 @@ main:focus {
 }
 
 @media (max-width: 56rem) {
-  .band-grid,
-  .band-flip .band-grid {
+  .band-grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .band-flip .band-words {
-    order: 0;
   }
 }
 
@@ -1189,4 +1162,26 @@ main:focus {
 /* A name that must not break at its hyphen, such as the licence's. */
 .nobr {
   white-space: nowrap;
+}
+
+/* The one moment on scroll (owner, 2026-12-17): the hero's panel grows from
+ * 86% to its full size over the first 60% of a screen of scrolling, from its
+ * top edge, tied to the scroll and not to time. Only transform changes, so
+ * nothing around it moves. Where scroll timelines do not run, or the reader
+ * asked for less motion, the panel is at its full size from the start. */
+@keyframes hero-open {
+  from {
+    transform: scale(0.86);
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-shot .shot {
+      transform-origin: 50% 0;
+      animation: hero-open linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 60vh;
+    }
+  }
 }
