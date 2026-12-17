@@ -727,7 +727,7 @@ test("only measured numbers, each with its source and its date, below the first 
     assert.ok(start > html.indexOf('<section class="hero ink"'), lang);
     const lists = html.slice(start, html.indexOf("</section>", start));
     // Each number as machine and reader read it, then what it counts, then its source.
-    const figures = [...lists.matchAll(/<li class="figure">[\s\S]*?<\/li>/g)].map(m => m[0]);
+    const figures = [...lists.matchAll(/<li class="figure"[^>]*>[\s\S]*?<\/li>/g)].map(m => m[0]);
     assert.equal(figures.length, NUMBERS.length, lang);
     NUMBERS.forEach((n, i) => {
       assert.ok(figures[i].includes(`<data value="${n.value}">${formatNumber(n.value, lang)}</data>`), `${lang} ${n.id}`);
