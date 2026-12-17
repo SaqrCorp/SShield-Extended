@@ -13,20 +13,30 @@
 // never workers.dev: indexedOrigin), and site/public/ copied as it is. The link preview
 // cards and icons in site/public/ are drawn by site/scripts/og.mjs. Node 24, no packages; the pages run one
 // same-origin script, /page.js, which only closes an open menu, and work
-// whole without it. The home page is one ink surface, and one thing on it
-// moves: the hero's picture grows to its full size as the page scrolls, in CSS
-// only (styles.css, the end; owner, 2026-12-17). The pictures are cropped
-// captures of SShield in Sadim (SHOTS, below).
+// whole without it. The home page is one ink surface, parted by space and
+// hairlines (owner, 2026-12-17): the hero, where the capture stands on a
+// drawn window with pins on its three parts and the notes beside it, the
+// measured numbers in a grid of hairlines (site/numbers.mjs),
+// the warning and Settings, each a row, the privacy line in large type, and
+// every way to get SShield as a full-width row. Each section, page head,
+// answer page and the 404 has one original drawing (site/art.mjs), the
+// sections' at section scale. The inner pages open on the
+// same ink, with their heading, then sit on the page's own colour. In CSS
+// only, the hero's picture grows to its full size as the page scrolls and a
+// menu opens from its button in 150 ms (styles.css, the end). The pictures
+// are cropped captures of SShield in Sadim (SHOTS, below).
 // Run: node site/build.mjs [outDir]
 //
 // .github/workflows/shield-site-deploy.yml runs it, then
 // `wrangler deploy --config site/wrangler.toml`.
 
 import { execFileSync } from "node:child_process";
-import { cp, mkdir, rm, writeFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
+import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { art } from "./art.mjs";
 import { CARD, ICON_FILES, INK, card } from "./cards.mjs";
 import {
   COMPANY,
@@ -41,6 +51,7 @@ import {
 } from "../lib/hosts.mjs";
 import { EMAIL, LANGUAGE_NAMES, LINKS, content } from "./content.mjs";
 import { back, esc, icon, more } from "./html.mjs";
+import { MEASURED, NUMBERS, formatDay, formatNumber } from "./numbers.mjs";
 import { waitlistForm } from "./waitlist-form.mjs";
 import { FEATURES, TOKEN_SLOT } from "./worker/waitlist.mjs";
 
@@ -220,14 +231,48 @@ ${(t.lang == "ar" ? ["/fonts/plex-arabic-400.woff2", "/fonts/plex-arabic-600.wof
 </head>`;
 }
 
-// The wordmark as published: ink on light grounds, white on dark ones.
+// The wordmark (brand/sshield-logo.svg), drawn in the page: its word takes
+// the text colour, so one drawing is white on the ink header and ink or white
+// in the footer by the scheme, and the page asks for no logo file.
+const LOGO = readFileSync(join(here, "..", "brand", "sshield-logo.svg"), "utf8")
+  .trim()
+  .replace(/\s*\n\s*/g, "")
+  .replace('aria-label="SShield logo"', 'aria-label="SShield" width="145" height="44"')
+  .replace('fill="#FFFFFF"', 'fill="currentColor"')
+  .replace(/ d="([^"]+)"/g, (_, d) => ` d="${relative(d)}"`);
+
+// The wordmark's outlines are straight lines between whole points, written
+// absolute. The page writes each point from the one before (m and l), which
+// draws the same shape in fewer bytes.
+function relative(d) {
+  let out = "";
+  let at = [0, 0];
+  let start = at;
+  for (const [, cmd, pts] of d.matchAll(/([MLZ])([^MLZ]*)/g)) {
+    if (cmd == "Z") {
+      out += "z";
+      at = start;
+      continue;
+    }
+    for (const pt of pts.trim().split(/\s+/).filter(Boolean)) {
+      const [x, y] = pt.split(",").map(Number);
+      const step = `${x - at[0]} ${y - at[1]}`.replace(/ -/g, "-");
+      out += cmd == "M" ? `m${step}` : `${/^-/.test(step) ? "" : " "}${step}`;
+      at = [x, y];
+      if (cmd == "M") start = at;
+    }
+    if (cmd == "M") out += "l";
+  }
+  return out.replace(/l /g, "l").replace(/^m/, "M");
+}
+
 function logo(cls = "brand-logo") {
-  return `<picture><source srcset="/brand/sshield-logo.svg" media="(prefers-color-scheme: dark)"><img class="${cls}" src="/brand/sshield-logo-light.svg" alt="SShield" width="145" height="44"></picture>`;
+  return LOGO.replace("<svg ", `<svg class="${cls}" `);
 }
 
 // The wordmark in white, for SShield's ink: the header and the first screen
 // are ink in both schemes (owner, 2026-12-17).
-const inkLogo = () => `<img class="brand-logo" src="/brand/sshield-logo.svg" alt="SShield" width="145" height="44">`;
+const inkLogo = () => logo();
 
 // The language menu (owner, 2026-12-16): a globe and the page's language by
 // name, opening on both languages, each written in its own; the page's own is
@@ -256,7 +301,7 @@ function langMenu(t, paths, cls = "") {
 function header(t, other, { home = "", otherPath = other.path, here = t.path } = {}) {
   const n = t.nav;
   const links = [
-    [`${home}#browser`, n.browser],
+    [`${home}#lists`, n.lists],
     [`${home}#danger`, n.danger],
     [`${home}#privacy`, n.privacy],
     [t.use.path, n.use],
@@ -299,9 +344,15 @@ function header(t, other, { home = "", otherPath = other.path, here = t.path } =
 // devPixelsPerPx 2) with the live signed bundle and cropped with Pillow to
 // WebP; the warning's host is a listed one, mapped to this machine, and is
 // cropped out. width and height are the drawn size per language; the files are that and
-// twice that. A new capture keeps these sizes or changes them here.
+// twice that. The panel is drawn larger than half its capture, so its fine
+// file is the capture itself (hidpi), and its 1x is cut down from it (Pillow,
+// Lanczos) and encoded with ffmpeg's libwebp (picture preset, quality 50). The
+// light Settings files are lossless WebP whose near-identical colours (no two
+// channels more than 5 apart) were merged by Pillow's quantizer, to keep the
+// home pages inside their budget with the section drawings. A new
+// capture keeps these sizes or changes them here.
 export const SHOTS = {
-  panel: { en: [402, 314], ar: [402, 320] },
+  panel: { en: [480, 375], ar: [480, 382], hidpi: 804 },
   warning: { en: [390, 265], ar: [390, 265], themes: ["light"] },
   settings: { en: [455, 312], ar: [455, 382] },
 };
@@ -313,15 +364,18 @@ export const shotFile = (name, lang, theme, width) => `/shots/${SHOT_FILE[name]}
 
 const themes = name => SHOTS[name].themes ?? ["light", "dark"];
 
+/** The width of a picture's fine file, for screens of twice the density. */
+const fine = name => SHOTS[name].hidpi ?? SHOTS[name].en[0] * 2;
+
 /** Every file a picture has: each of its themes at 1x and 2x. */
 export const shotFiles = (name, lang) => {
   const [w] = SHOTS[name][lang];
-  return themes(name).flatMap(theme => [shotFile(name, lang, theme, w), shotFile(name, lang, theme, w * 2)]);
+  return themes(name).flatMap(theme => [shotFile(name, lang, theme, w), shotFile(name, lang, theme, fine(name))]);
 };
 
 function shot(name, lang, alt, { priority = false } = {}) {
   const [w, h] = SHOTS[name][lang];
-  const set = theme => `${shotFile(name, lang, theme, w)} 1x, ${shotFile(name, lang, theme, w * 2)} 2x`;
+  const set = theme => `${shotFile(name, lang, theme, w)} 1x, ${shotFile(name, lang, theme, fine(name))} 2x`;
   const dark = themes(name).includes("dark")
     ? `\n          <source media="(prefers-color-scheme: dark)" srcset="${set("dark")}" width="${w}" height="${h}">`
     : "";
@@ -334,11 +388,14 @@ function shot(name, lang, alt, { priority = false } = {}) {
 // no small label over it (the header's logo names SShield), one line on what
 // SShield is, then at once the gold button, with no line under it (task first,
 // AGENTS.md: nothing to read between the line and the button; its arrow says
-// it leaves the page for Sadim's download page), and SShield's panel at work beside them, on
-// SShield's ink (owner, 2026-12-17). No version, date or count here. The panel
-// is the page's one moving thing: it grows from a little smaller to its full
-// size over the first part of a scroll, and shows at full size where that
-// cannot run (styles.css, the end).
+// it leaves the page for Sadim's download page). Beside them, on SShield's ink
+// (owner, 2026-12-17), SShield at work: the real panel, large, on a drawn
+// page whose ad slots are empty, with the ad and the tracker it stopped drawn
+// in front; three pins on the capture and three notes under it say what each
+// part is (the page, the count on the mark, the panel). The pins and notes
+// count in CSS, so the first screen holds no digits. No version, date or
+// count here. The stage is the page's one scroll-tied motion (styles.css,
+// the end).
 function hero(t) {
   const h = t.hero;
   return `<section class="hero ink" aria-labelledby="hero-title">
@@ -349,91 +406,179 @@ function hero(t) {
       <a class="btn btn-gold" href="${h.primaryHref}"><span>${esc(h.primary)}</span>${icon("arrow-up-right", "flip")}</a>
     </div>
     <div class="hero-shot">
-      ${shot("panel", t.lang, t.browser.label, { priority: true })}
+      <div class="stage">
+        ${art("window", "stage-back")}
+        <div class="stage-shot">
+          ${shot("panel", t.lang, t.browser.label, { priority: true })}
+          <span class="pin pin-1" aria-hidden="true"></span><span class="pin pin-2" aria-hidden="true"></span><span class="pin pin-3" aria-hidden="true"></span>
+        </div>
+        ${art("chip-ad", "chip chip-ad")}
+        ${art("chip-track", "chip chip-track")}
+      </div>
+      <ol class="notes">
+        ${t.browser.steps.map(step => `<li>${esc(step)}</li>`).join("\n        ")}
+      </ol>
     </div>
   </div>
 </section>`;
 }
 
-// What the hero's picture shows, as three steps a person takes.
-function steps(t) {
-  const b = t.browser;
-  const items = b.steps.map(s => `<li class="step"><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></li>`).join("\n      ");
-  return `<section class="section" id="browser" aria-labelledby="browser-title">
+// Arabic copy writes Arabic-Indic digits (owner, 2026-12-15).
+const numeral = (n, lang) => formatNumber(n, lang).padStart(2, formatNumber(0, lang));
+
+// A section's opening: its heading and words, and beside them, at section
+// scale, the drawing that tells the section's idea by itself (owner,
+// 2026-12-17).
+const sectionHead = (id, title, lead, drawing, cls = "") => `<div class="section-head has-art">
+      <h2 id="${id}">${esc(title)}</h2>
+      ${lead ? `<p class="lead">${esc(lead)}</p>` : ""}
+      ${art(drawing, `sec-art${cls}`)}
+    </div>`;
+
+// The measured numbers (site/numbers.mjs), one a cell in a grid of
+// hairlines: the number in large type, what it counts, and where and when it
+// was counted, as a link. A number of zero is left out there.
+function figures(t) {
+  const l = t.lists;
+  const day = iso => formatDay(iso, t.lang);
+  const from = new Date(MEASURED.week.from);
+  const to = new Date(MEASURED.week.to);
+  const sameMonth = from.getUTCMonth() == to.getUTCMonth() && from.getUTCFullYear() == to.getUTCFullYear();
+  const start = sameMonth ? formatNumber(from.getUTCDate(), t.lang) : day(MEASURED.week.from);
+  const source = n => (n.id == "week" ? fill(l.sources.week, { from: start, to: day(n.at) }) : fill(l.sources.manifest, { date: day(n.at) }));
+  const cells = NUMBERS.map(
+    n => `<li class="figure">
+        <p class="figure-n"><data value="${n.value}">${formatNumber(n.value, t.lang)}</data></p>
+        <p class="figure-text">${esc(l.items[n.id])}</p>
+        <a class="figure-source" href="${esc(n.source)}">${esc(source(n))}</a>
+      </li>`
+  ).join("\n      ");
+  return `<section class="section" id="lists" aria-labelledby="lists-title">
   <div class="wrap">
-    <h2 id="browser-title">${esc(b.title)}</h2>
-    <ol class="steps">
-      ${items}
-    </ol>
+    ${sectionHead("lists-title", l.title, l.lead, "lists", " turn")}
+    <ul class="figures">
+      ${cells}
+    </ul>
+    ${more(LINKS.sources, l.link)}
   </div>
 </section>`;
 }
 
-// One part of the page: an action heading and its words beside a picture of
-// SShield at work, on the same ink as the rest, with a hairline above and no
-// box round the picture (owner, 2026-12-17: one surface).
-function band(t, key, picture, { after = "" } = {}) {
-  const s = t[key];
-  return `<section class="section band" id="${key}" aria-labelledby="${key}-title">
-  <div class="wrap band-grid">
-    <div class="band-words">
-      <h2 id="${key}-title">${esc(s.title)}</h2>
-      <p class="lead">${esc(s.text)}</p>
-      ${s.note ? `<p class="note">${esc(s.note)}</p>` : ""}${after}
-    </div>
-    <div class="band-shot">
+// The warning, then Settings, each a row: its action heading and words, its
+// drawing and a capture of SShield at work, straight on the surface with a
+// hairline between them (owner, 2026-12-17: one surface, no boxes). The hook
+// with its fake sign-in page stands beside the real warning, one scene; the
+// two pages Standard and Strict leave sit under Settings' words, beside its
+// capture. Both read in a direction, so they turn in Arabic.
+function pair(t) {
+  const part = (key, drawing, picture) => `<article class="part part-${key}" id="${key}" aria-labelledby="${key}-title">
+      <h2 id="${key}-title">${esc(t[key].title)}</h2>
+      <p class="lead">${esc(t[key].text)}</p>
+      ${art(drawing, "part-art turn")}
+      <div class="part-shot">
         ${picture}
-    </div>
+      </div>
+    </article>`;
+  return `<div class="section">
+  <div class="wrap pair">
+    ${part("danger", "hook", shot("warning", t.lang, t.danger.label))}
+    ${part("settings", "levels", shot("settings", t.lang, t.settings.label))}
   </div>
-</section>`;
+</div>`;
 }
 
+// The privacy line in large type across the page, and its words under it.
 function privacy(t) {
   const p = t.privacy;
-  return `<section class="section" id="privacy" aria-labelledby="privacy-title">
-  <div class="wrap narrow">
-    <h2 id="privacy-title">${esc(p.title)}</h2>
-    <p class="lead">${esc(p.text)}</p>
-    <p class="note">${esc(p.note)}</p>
-  </div>
-</section>`;
-}
-
-// For products: one line on the main page (owner, 2026-12-17), leading to
-// their own page.
-function useLine(t) {
-  return `<section class="section use-line" id="use" aria-label="${esc(t.use.crumb)}">
+  return `<section class="section privacy" id="privacy" aria-labelledby="privacy-title">
   <div class="wrap">
-    ${more(t.use.path, t.use.line)}
+    <div class="privacy-head">
+      <h2 id="privacy-title">${esc(p.title)}</h2>
+      ${art("device", "privacy-art")}
+    </div>
+    <div class="privacy-words">
+      <p class="lead">${esc(p.text)}</p>
+      <p class="note">${esc(p.note)}</p>
+    </div>
   </div>
 </section>`;
 }
 
-// The page for products: the licence, the badge and the contract, and the
-// waitlist for the paid terms as a plain link.
+// Text with the licence's name kept whole and left to right, so it neither
+// breaks at its hyphen nor turns around in Arabic.
+const withLicence = text => esc(text).replace("MPL-2.0", '<span class="nobr" dir="ltr">MPL-2.0</span>');
+
+// Every way to get SShield, as full-width rows of large type, each equal:
+// its name, one line at the row's end and an arrow. Sadim's download leaves
+// the page, so its arrow points out; the products page is on this site.
+function getRows(t) {
+  const g = t.get;
+  const where = {
+    sadim: [t.hero.primaryHref, "arrow-up-right"],
+    products: [t.use.path, "arrow-right"],
+    code: [LINKS.repo, "arrow-up-right"],
+  };
+  const rows = g.rows
+    .map(r => {
+      const [href, arrow] = where[r.id];
+      return `<li><a class="row" href="${href}">${art(`way-${r.id}`, "row-art")}<span class="row-name">${esc(r.name)}</span><span class="row-text">${withLicence(r.text)}</span>${icon(arrow, "flip row-arrow")}</a></li>`;
+    })
+    .join("\n      ");
+  return `<section class="section get" id="get" aria-labelledby="get-title">
+  <div class="wrap">
+    <h2 id="get-title">${esc(g.title)}</h2>
+    <ul class="rows">
+      ${rows}
+    </ul>
+  </div>
+</section>`;
+}
+
+// An inner page's opening, on SShield's ink with the header: its one H1 and
+// its lead, nothing above the heading.
+function pageHead(id, title, lead, drawing) {
+  return `<section class="page-head ink" aria-labelledby="${id}">
+  <div class="wrap page-head-grid">
+    <div>
+      <h1 id="${id}" class="${id}">${esc(title)}</h1>
+      ${lead ? `<p class="lead">${esc(lead)}</p>` : ""}
+    </div>
+    ${art(drawing, "head-art")}
+  </div>
+</section>`;
+}
+
+// The page for products: three ways to use SShield's lists, numbered as the
+// home page's steps are: the code, the badge with its HTML, and the contract
+// with the waitlist for the paid terms as a plain link.
 function use(t) {
   const u = t.use;
   const badgeHtml = `<a href="${absolute("/")}"><img src="${absolute(u.file)}" alt="${u.alt}" width="${u.width}" height="${u.height}"></a>`;
-  return `<section class="section use" aria-labelledby="use-title">
-  <div class="wrap band-grid">
-    <div class="band-words">
-      <h1 id="use-title" class="use-title">${esc(u.title)}</h1>
-      <p class="lead">${esc(u.lead)}</p>
-      <p class="note">${esc(u.contract)}</p>
-      <ul class="links">
-        <li>${more(LINKS.trademark, u.badgeRules)}</li>
-        <li>${more(LINKS.licence, u.code)}</li>
-        <li>${more(LINKS.commercial, u.commercial)}</li>
-        <li>${more(t.waitlist.path, u.waitlist)}</li>
-      </ul>
-    </div>
-    <div class="badge-demo">
-      <img src="${u.file}" alt="${esc(u.alt)}" width="${u.width}" height="${u.height}">
-      <details class="snippet">
-        <summary>${esc(u.snippet)}</summary>
-        <pre dir="ltr" lang="en" tabindex="0"><code>${esc(badgeHtml)}</code></pre>
-      </details>
-    </div>
+  const step = (i, key, body) => `<li class="step">
+        <span class="step-n" aria-hidden="true">${numeral(i, t.lang)}</span>
+        <h2>${esc(u.steps[key].title)}</h2>
+        <p>${withLicence(u.steps[key].text)}</p>
+        ${body}
+      </li>`;
+  return `${pageHead("use-title", u.title, u.lead, "stage")}
+<section class="section use">
+  <div class="wrap">
+    <ol class="steps">
+      ${step(1, "code", `<ul class="links"><li>${more(LINKS.licence, u.code)}</li></ul>`)}
+      ${step(
+        2,
+        "badge",
+        `<div class="badge-demo">
+          <img src="${u.file}" alt="${esc(u.alt)}" width="${u.width}" height="${u.height}">
+          <details class="snippet">
+            <summary>${esc(u.snippet)}</summary>
+            <pre dir="ltr" lang="en" tabindex="0"><code>${esc(badgeHtml)}</code></pre>
+          </details>
+        </div>
+        <ul class="links"><li>${more(LINKS.trademark, u.badgeRules)}</li></ul>`
+      )}
+      ${step(3, "contract", `<ul class="links"><li>${more(LINKS.commercial, u.commercial)}</li><li>${more(t.waitlist.path, u.waitlist)}</li></ul>`)}
+    </ol>
   </div>
 </section>`;
 }
@@ -463,8 +608,10 @@ ${footer(t, other, other.use.path, t.use.path)}
 }
 
 // A short footer (owner, 2026-12-16: under 0.6 of a phone screen): the
-// wordmark and its maker, SShield's links, help, the other Saqr Tech products
-// (the one place they appear), then the copyright and the language menu.
+// wordmark, SShield's links, help, the other Saqr Tech products (the one place
+// they appear), then the copyright and the language menu. No sentence about
+// who makes SShield: the company's name is in the title and the copyright
+// (owner, 2026-12-17).
 // otherPath: this page in the other language.
 function footer(t, other, otherPath = other.path, here = t.path) {
   const f = t.footer;
@@ -473,10 +620,6 @@ function footer(t, other, otherPath = other.path, here = t.path) {
   <div class="wrap foot-grid">
     <div class="foot-about">
       <a class="brand" href="${t.path}">${logo()}</a>
-      <p>${esc(f.made)
-        .split("{company}")
-        .join(`<a href="${f.company.href}">${esc(f.company.label)}</a>`)
-        .replace("MPL-2.0", '<span class="nobr" dir="ltr">MPL-2.0</span>')}</p>
     </div>
     <nav aria-labelledby="project-title">
       <p class="foot-title" id="project-title">${esc(f.project)}</p>
@@ -525,11 +668,10 @@ ${head(t, other)}
 ${header(t, other)}
 <main id="main" tabindex="-1" class="ink">
 ${hero(t)}
-${steps(t)}
-${band(t, "danger", shot("warning", lang, t.danger.label))}
-${band(t, "settings", shot("settings", lang, t.settings.label), { after: `\n      ${more(LINKS.sources, t.settings.link)}` })}
+${figures(t)}
+${pair(t)}
 ${privacy(t)}
-${useLine(t)}
+${getRows(t)}
 </main>
 ${footer(t, other)}
 </body>
@@ -546,12 +688,9 @@ function waitlist(t) {
   if (w.features.map(x => x.id).join() != FEATURES.join()) {
     throw new Error("site: the waitlist's features in content.mjs must be waitlist/features.json's, in order");
   }
-  return `<section class="section wl" aria-labelledby="waitlist-title">
+  return `${pageHead("waitlist-title", w.title, w.lead, "waitlist")}
+<section class="section wl" aria-labelledby="join-title">
   <div class="wrap">
-    <div class="section-head">
-      <h1 id="waitlist-title">${esc(w.title)}</h1>
-      <p class="lead">${esc(w.lead)}</p>
-    </div>
     ${waitlistForm(t)}
   </div>
 </section>`;
@@ -607,12 +746,12 @@ ${head(t, other, where)}
 <body>
 ${header(t, other, { home: t.path, otherPath: statePath(other, state), here: statePath(t, state) })}
 <main id="main" tabindex="-1">
-<section class="section wl-state" aria-labelledby="state-title">
+<section class="page-head ink wl-state" aria-labelledby="state-title">
   <div class="wrap">
-    <div class="nf">
-      ${["check", "busy", "leaving", "gone"].includes(state) ? icon("triangle-exclamation-point", "wl-state-icon is-warn") : icon("shield-check", "wl-state-icon")}
+    <div class="state">
+      ${art(STATE_ART[state], "state-art")}
       <h1 id="state-title">${esc(s[state].title)}</h1>
-      <p>${text}</p>
+      <p class="lead">${text}</p>
       ${
         state == "leaving"
           ? `<form class="wl-leave" method="post" action="/waitlist/leave?t=${TOKEN_SLOT}"><button class="btn btn-gold" type="submit"><span>${esc(s.leaving.button)}</span></button></form>\n      `
@@ -627,6 +766,10 @@ ${footer(t, other, statePath(other, state), statePath(t, state))}
 </html>
 `;
 }
+
+// Each answer's drawing (site/art.mjs): the email sent, every feature ticked,
+// the field to fix, a moment's wait, the email going, the link broken.
+const STATE_ART = { thanks: "mail", confirmed: "done", check: "fix", busy: "wait", leaving: "leave", left: "leave", gone: "gone" };
 
 export const WAITLIST_STATES = ["thanks", "check", "busy", "confirmed", "leaving", "left", "gone"];
 
@@ -650,6 +793,7 @@ ${icons(content.en)}
 <body>
 <main class="wrap nf-wrap">
   <a class="brand" href="/">${logo()}</a>
+  ${art("lost", "nf-art")}
   ${block(content.ar)}
   ${block(content.en)}
 </main>
@@ -817,6 +961,10 @@ export async function build(out = join(here, "dist"), { source = sourceDay() } =
   await rm(out, { recursive: true, force: true });
   await mkdir(join(out, "ar"), { recursive: true });
   await cp(join(here, "public"), out, { recursive: true });
+  // The stylesheet is sent without its notes and its line breaks: they are
+  // for whoever edits it, and they weigh about a third of it.
+  const styles = join(out, "styles.css");
+  await writeFile(styles, (await readFile(styles, "utf8")).replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s*\n\s*/g, " ").trim() + "\n");
   // The logos come from the repository's brand/ folder, the one copy of them.
   await mkdir(join(out, "brand"), { recursive: true });
   for (const file of ["sshield-icon.svg", "sshield-logo.svg", "sshield-logo-light.svg"]) {

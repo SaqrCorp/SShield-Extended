@@ -1,12 +1,15 @@
 /* The SShield page. Saqr Tech's palette: ink, white, slate, and SShield's gold
- * for the mark, the steps' rule and the one gold button. The header and the
- * whole home page are one surface of SShield's ink in both schemes, parts
- * parted by space and hairlines, no boxes; only the footer takes the page's
- * own colour (owner, 2026-12-17). Logical properties only, so the Arabic page
- * mirrors without a second sheet. The product is shown in cropped captures of
- * Sadim, and nothing else is decoration. Controls are filled, never outlined;
- * the focus ring is for the keyboard (owner, 2026-12-16). One thing moves: the
- * hero's picture, on scroll (the end of this file). */
+ * for the mark, the numerals, this week's number and the one gold button. The
+ * header and the whole home page are one surface of SShield's ink in both
+ * schemes, parts parted by space and hairlines, no boxes; only the footer
+ * takes the page's own colour (owner, 2026-12-17). An inner page opens on the
+ * same ink and goes on in the page's colour, its controls in soft fills.
+ * Logical properties only, so the Arabic page mirrors without a second sheet.
+ * The product is shown in cropped captures of Sadim, and nothing else is
+ * decoration. Controls are filled, never outlined; the focus ring is for the
+ * keyboard (owner, 2026-12-16). Two things move, each from where it came
+ * from: the hero's picture on scroll, and a menu from its button (the end of
+ * this file). */
 
 @font-face {
   font-family: "Inter";
@@ -63,6 +66,11 @@
    * its hover: text on it clears 4.5:1 in both schemes. */
   --fill: #efefea;
   --fill-hover: #e5e5df;
+  /* A ticked feature on the waitlist: the badge's tint, a step stronger. */
+  --fill-on: #f6ead0;
+  /* The large faded numerals beside the steps: SShield's gold, faded. They
+   * are aria-hidden decoration; the list already counts. */
+  --numeral: rgb(218 168 66 / 0.5);
 
   --font: "Inter", "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: ui-monospace, "SFMono-Regular", "Cascadia Code", Menlo, Consolas, monospace;
@@ -89,6 +97,7 @@
     --tint: #1c1a14;
     --fill: #232831;
     --fill-hover: #2c323c;
+    --fill-on: #2e2818;
   }
 }
 
@@ -106,6 +115,8 @@
   --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 18px 40px -16px rgb(0 0 0 / 0.6);
   --fill: #232831;
   --fill-hover: #2c323c;
+  /* 6.6:1 on the ink. */
+  --danger: #f97066;
   background: var(--bg);
   color: var(--text);
 }
@@ -172,7 +183,7 @@ h3 {
  * named here, and test/site.test.mjs fails on one that is not. Its
  * specificity is above each of theirs, so the order in the file does not
  * matter. */
-:lang(ar) :is(h1, h2, h3, .section-head h2, .section h2, .hero h1, .hero-line, .step h3, .wl h1, .use h1) {
+:lang(ar) :is(h1, h2, h3, .section-head h2, .section h2, .hero h1, .hero-line, .step :is(h2, h3), .figure-n, .privacy h2, .row-name, .page-head h1) {
   letter-spacing: 0;
 }
 
@@ -209,15 +220,6 @@ main:focus {
   padding-inline: var(--gutter);
 }
 
-.vh {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 .icon {
   inline-size: 1.15em;
   block-size: 1.15em;
@@ -228,6 +230,62 @@ main:focus {
  * 404 page, inside an rtl <html>, keeps its arrows. */
 .icon.flip:dir(rtl) {
   transform: scaleX(-1);
+}
+
+/* The drawings (site/art.mjs): Saqr Icons' line, 1.75 at any size, square
+ * caps, over a soft fill; the mark in gold, what SShield stops in the
+ * warning colour. A drawing that points a way mirrors in Arabic. */
+.art {
+  display: block;
+  flex: none;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+  color: var(--text-muted);
+}
+
+.art * {
+  vector-effect: non-scaling-stroke;
+}
+
+.art .f {
+  fill: var(--art-fill, var(--fill));
+}
+
+.art .g {
+  stroke: var(--gold);
+}
+
+.art circle.g {
+  fill: var(--gold);
+}
+
+.art .d {
+  stroke: var(--danger);
+}
+
+.art .x {
+  stroke-dasharray: 4 5;
+}
+
+.art-leave:dir(rtl),
+.turn:dir(rtl) {
+  transform: scaleX(-1);
+}
+
+/* A section drawing (owner, 2026-12-17): its 1.75 line scales with it, and in
+ * a drawing that turns the mark turns back, so its S still reads. */
+.scene * {
+  vector-effect: none;
+}
+
+.turn:dir(rtl) .mk {
+  transform: scaleX(-1);
+  transform-box: fill-box;
+  transform-origin: center;
 }
 
 .skip {
@@ -515,6 +573,32 @@ main:focus {
   margin-block-end: clamp(2rem, 4vw, 3rem);
 }
 
+/* A section head with its drawing at section scale in the column beside it;
+ * on a phone, smaller, beside the heading. */
+.has-art {
+  display: grid;
+  grid-template: "h a" auto "l a" 1fr / minmax(0, 40rem) auto;
+  justify-content: space-between;
+  align-items: start;
+  column-gap: 2rem;
+  max-inline-size: none;
+}
+
+.has-art h2 {
+  grid-area: h;
+}
+
+.has-art .lead {
+  grid-area: l;
+}
+
+.sec-art {
+  grid-area: a;
+  align-self: center;
+  inline-size: clamp(9rem, 36vw, 30rem);
+  block-size: auto;
+}
+
 /* One size for every section's heading: something the reader does or gets. */
 .section h2 {
   font-size: clamp(1.75rem, 3.4vw, 2.5rem);
@@ -530,13 +614,11 @@ main:focus {
   margin-block-start: 1rem;
 }
 
-.narrow {
-  max-inline-size: 52rem;
-}
-
 /* Hero (owner, 2026-12-16 and 2026-12-17): on SShield's ink, the one
- * headline, the line, the gold button and what it opens, and SShield's panel
- * at work beside them, with no frame; under each other on a narrow screen. */
+ * headline, the line and the gold button, and beside them SShield at work:
+ * the real panel filling its column on a drawn page, the ad and tracker it
+ * stopped drawn in front, three pins on its parts and three notes under it.
+ * Under each other on a narrow screen. */
 
 .hero {
   padding-block: clamp(2rem, 5vw, 4rem) clamp(2.5rem, 6vw, 4.5rem);
@@ -544,20 +626,20 @@ main:focus {
 
 .hero-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   gap: clamp(2rem, 5vw, 4rem);
   align-items: center;
 }
 
 .hero h1 {
-  font-size: clamp(2.25rem, 4.6vw, 3.5rem);
+  font-size: clamp(2.25rem, 4.2vw, 3.25rem);
   font-weight: 680;
   letter-spacing: -0.035em;
   line-height: 1.08;
 }
 
 :lang(ar) .hero h1 {
-  font-size: clamp(2rem, 4vw, 3rem);
+  font-size: clamp(2rem, 3.6vw, 2.75rem);
   line-height: 1.6;
 }
 
@@ -593,12 +675,138 @@ main:focus {
 }
 
 .hero-shot {
-  justify-self: end;
   min-inline-size: 0;
 }
 
-.hero-shot .shot img {
+/* The stage: the drawn page behind, tilted, its top and its side of empty
+ * ad slots showing past the capture; the capture; the two drawn chips in
+ * front, over its edges. The drawn page mirrors with the page. */
+.stage {
+  position: relative;
+  padding-block-start: 7.5%;
+  padding-inline-start: 11%;
+}
+
+.stage-back {
+  --art-fill: #1a1e25;
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: 92%;
+  block-size: auto;
+  transform: rotate(-3deg);
+}
+
+.stage-back:dir(rtl) {
+  transform: rotate(3deg) scaleX(-1);
+}
+
+.stage-shot {
+  position: relative;
+  counter-reset: pin;
+}
+
+.stage-shot .shot img {
+  inline-size: 100%;
+  block-size: auto;
   box-shadow: var(--shadow);
+}
+
+.chip {
+  position: absolute;
+  inline-size: clamp(3rem, 5vw, 4.5rem);
+  block-size: auto;
+  color: var(--text);
+  filter: drop-shadow(0 12px 18px rgb(0 0 0 / 0.45));
+}
+
+.chip-ad {
+  inset-inline-start: 1%;
+  inset-block-start: 64%;
+  transform: rotate(-8deg);
+}
+
+.chip-track {
+  inset-inline-end: -3%;
+  inset-block-start: 36%;
+  transform: rotate(7deg);
+}
+
+/* A pin on the part of the capture a note names, and the note's own
+ * numeral, both counted in CSS (in Arabic-Indic digits in Arabic). */
+.pin,
+.notes li::before {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 1.6rem;
+  block-size: 1.6rem;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.pin::before,
+.notes li::before {
+  counter-increment: pin;
+}
+
+.notes li::before {
+  content: counter(pin);
+}
+
+.pin {
+  position: absolute;
+  margin-block-start: -0.8rem;
+  margin-inline-start: -0.8rem;
+  box-shadow: 0 0 0 0.3rem rgb(218 168 66 / 0.35);
+}
+
+.pin::before {
+  content: counter(pin);
+}
+
+:lang(ar) .pin::before,
+:lang(ar) .notes li::before {
+  content: counter(pin, arabic-indic);
+}
+
+.pin-1 {
+  inset-inline-start: 41.5%;
+  inset-block-start: 16.4%;
+}
+
+.pin-2 {
+  inset-inline-start: 86%;
+  inset-block-start: 4.6%;
+}
+
+.pin-3 {
+  inset-inline-start: 50%;
+  inset-block-start: 52.5%;
+}
+
+.notes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem 1.25rem;
+  margin: 1.5rem 0 0;
+  padding: 0 0 0 0;
+  padding-inline-start: 11%;
+  list-style: none;
+  counter-reset: pin;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.notes li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
 }
 
 @media (max-width: 56rem) {
@@ -606,7 +814,50 @@ main:focus {
     grid-template-columns: minmax(0, 1fr);
   }
   .hero-shot {
-    justify-self: start;
+    max-inline-size: 36rem;
+  }
+}
+
+/* On a phone the capture takes the width, the drawn page peeks over its top,
+ * the chips sit on its corners, and the notes are one short list. */
+@media (max-width: 40rem) {
+  .stage {
+    padding: 1.25rem 0 0;
+  }
+  .stage-back {
+    inline-size: 100%;
+    transform: rotate(-2deg);
+  }
+  .stage-back:dir(rtl) {
+    transform: rotate(2deg) scaleX(-1);
+  }
+  .chip {
+    inline-size: 2.75rem;
+  }
+  .chip-ad {
+    inset-inline-start: -0.35rem;
+    inset-block-start: -0.25rem;
+  }
+  .chip-track {
+    inset-inline-end: -0.35rem;
+    inset-block-start: auto;
+    inset-block-end: -0.9rem;
+  }
+  .notes {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.4rem;
+    margin-block-start: 1.25rem;
+    padding: 0;
+  }
+  .pin,
+  .notes li::before {
+    inline-size: 1.4rem;
+    block-size: 1.4rem;
+    font-size: 0.75rem;
+  }
+  .pin {
+    margin-block-start: -0.7rem;
+    margin-inline-start: -0.7rem;
   }
 }
 
@@ -617,12 +868,13 @@ main:focus {
   }
 }
 
-/* The three steps the first picture shows, side by side under a gold rule. */
+/* The three steps the first picture shows, side by side, parted by
+ * hairlines, each beside its numeral in large faded gold. The products page
+ * numbers its three ways the same way. */
 
 .steps {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(1rem, 3vw, 2.5rem);
   margin: 2rem 0 0;
   padding: 0;
   list-style: none;
@@ -630,13 +882,33 @@ main:focus {
 
 .step {
   display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-content: start;
-  gap: 0.5rem;
-  padding-block-start: 1.25rem;
-  border-block-start: 2px solid var(--gold);
+  column-gap: 1rem;
+  row-gap: 0.5rem;
+  padding-inline: clamp(1rem, 2.5vw, 2rem);
+  border-inline-start: 1px solid var(--line);
 }
 
-.step h3 {
+.step:first-child {
+  padding-inline-start: 0;
+  border-inline-start: 0;
+}
+
+.step > :not(.step-n) {
+  grid-column: 2;
+}
+
+.step-n {
+  grid-row: 1 / span 9;
+  color: var(--numeral);
+  font-size: clamp(2.75rem, 5vw, 4rem);
+  font-weight: 600;
+  line-height: 0.9;
+  font-variant-numeric: tabular-nums;
+}
+
+.step :is(h2, h3) {
   font-size: 1.125rem;
   letter-spacing: -0.01em;
 }
@@ -648,13 +920,274 @@ main:focus {
 @media (max-width: 44rem) {
   .steps {
     grid-template-columns: minmax(0, 1fr);
-    gap: 1rem;
+    row-gap: 1.25rem;
     margin-block-start: 1.25rem;
   }
-  .step {
-    gap: 0.25rem;
-    padding-block-start: 0.85rem;
+  .step,
+  .step:first-child {
+    row-gap: 0.25rem;
+    padding: 1.25rem 0 0;
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--line);
   }
+  .step-n {
+    font-size: 2.5rem;
+  }
+}
+
+/* The measured numbers: one a cell in a grid of hairlines, the number in
+ * large type, what it counts, and where it was counted. This week's leads,
+ * in gold. */
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0 0 1rem;
+  padding: 0;
+  border-block: 1px solid var(--line);
+  background: var(--line);
+  list-style: none;
+}
+
+.figure {
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  gap: 0.5rem;
+  padding: 1.5rem clamp(1rem, 2vw, 1.5rem) 1.25rem;
+  background: var(--bg);
+}
+
+.figure:first-child {
+  padding-inline-start: 0;
+}
+
+.figure-n {
+  font-size: clamp(2.25rem, 4.2vw, 3.25rem);
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.figure:first-child .figure-n {
+  color: var(--accent-text);
+}
+
+.figure-text {
+  color: var(--text-muted);
+}
+
+.figure-source {
+  align-self: end;
+  margin-block-start: 0.5rem;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  text-underline-offset: 0.2em;
+}
+
+.figure-source:hover {
+  color: var(--text);
+}
+
+@media (max-width: 56rem) {
+  .figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .figure:nth-child(odd) {
+    padding-inline-start: 0;
+  }
+}
+
+/* The warning, then Settings, each a row with a hairline between: the
+ * heading and words, then the hook beside the warning, one scene, or the two
+ * pages under Settings' words beside its capture. On a phone the drawing sits
+ * smaller beside the words and the capture takes the width. */
+
+.part {
+  display: grid;
+  grid-template: "h a c" auto "l a c" 1fr / minmax(0, 1fr) auto auto;
+  column-gap: 1rem;
+  min-inline-size: 0;
+}
+
+.part + .part {
+  margin-block-start: clamp(2.5rem, 6vw, 4.5rem);
+  padding-block-start: clamp(2.5rem, 6vw, 4.5rem);
+  border-block-start: 1px solid var(--line);
+}
+
+.part h2 {
+  grid-area: h;
+}
+
+.part .lead {
+  grid-area: l;
+  margin-block-start: 1rem;
+}
+
+.part-art {
+  grid-area: a;
+  align-self: end;
+  inline-size: clamp(5.5rem, 15vw, 12.75rem);
+  block-size: auto;
+  margin-inline-start: 2rem;
+}
+
+.part-shot {
+  grid-area: c;
+  align-self: end;
+  min-inline-size: 0;
+}
+
+.part-settings {
+  grid-template: "h c" auto "l c" auto "a c" 1fr / minmax(0, 1fr) auto;
+  column-gap: 3rem;
+}
+
+.part-settings .part-art {
+  align-self: start;
+  inline-size: clamp(7.5rem, 30vw, 25.5rem);
+  margin: clamp(1.5rem, 3vw, 2.5rem) 0 0;
+}
+
+@media (max-width: 56rem) {
+  .part,
+  .part-settings {
+    grid-template: "h h" auto "l a" auto "c c" auto / minmax(0, 1fr) auto;
+    column-gap: 1rem;
+  }
+  .part-art,
+  .part-settings .part-art {
+    align-self: center;
+    margin: 1rem 0 0;
+  }
+  .part-shot {
+    margin-block-start: 1.5rem;
+  }
+}
+
+/* The privacy line in large type across the page, its words under it in two
+ * columns. */
+
+.privacy h2 {
+  max-inline-size: 16ch;
+  font-size: clamp(2.25rem, 6vw, 4.75rem);
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+}
+
+:lang(ar) .privacy h2 {
+  font-size: clamp(2rem, 5vw, 3.75rem);
+  line-height: 1.6;
+}
+
+.privacy-words {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem clamp(2rem, 5vw, 4rem);
+  max-inline-size: 64rem;
+  margin-block-start: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.privacy-words .note {
+  margin: 0;
+}
+
+@media (max-width: 44rem) {
+  .privacy-words {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Every way to get SShield: full-width rows of large type parted by
+ * hairlines, each its name, one line at the row's end and an arrow. */
+
+.rows {
+  margin: 1.5rem 0 0;
+  padding: 0;
+  border-block-start: 1px solid var(--line);
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 24rem) auto;
+  align-items: center;
+  gap: 0.35rem 2rem;
+  padding-block: clamp(1rem, 2.5vw, 1.6rem);
+  border-block-end: 1px solid var(--line);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.row-name {
+  font-size: clamp(1.75rem, 4.6vw, 3.5rem);
+  font-weight: 620;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+:lang(ar) .row-name {
+  font-size: clamp(1.625rem, 4vw, 3rem);
+  line-height: 1.7;
+}
+
+.row-text {
+  color: var(--text-muted);
+}
+
+.icon.row-arrow {
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  color: var(--accent-text);
+}
+
+.row:hover .row-name {
+  color: var(--accent-text);
+}
+
+.row-art {
+  inline-size: 3rem;
+  block-size: auto;
+}
+
+.row:hover .row-art {
+  color: var(--text);
+}
+
+@media (max-width: 44rem) {
+  .row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 1rem;
+  }
+  .row-art {
+    grid-row: 1 / span 2;
+    inline-size: 2.25rem;
+  }
+  .row-text {
+    grid-row: 2;
+    grid-column: 2;
+  }
+  .icon.row-arrow {
+    grid-row: 1;
+    grid-column: 3;
+    inline-size: 1.35rem;
+    block-size: 1.35rem;
+  }
+}
+
+/* The privacy line with its drawing at section scale in the space beside it. */
+.privacy-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.privacy-art {
+  inline-size: clamp(9rem, 34vw, 27.75rem);
+  block-size: auto;
 }
 
 /* On a phone the page stays about four screens long (owner, 2026-12-16):
@@ -669,14 +1202,8 @@ main:focus {
   .hero-line {
     margin-block: 0.85rem 1.25rem;
   }
-  .band-grid {
-    gap: 1.25rem;
-  }
-  .use-line {
-    padding-block: 1.25rem;
-  }
   .lead {
-    font-size: 1.0625rem;
+    font-size: 1rem;
   }
   .note {
     margin-block-start: 0.6rem;
@@ -687,64 +1214,162 @@ main:focus {
     column-gap: 1.25rem;
   }
   .badge-demo {
-    grid-auto-flow: column;
-    align-items: center;
-    justify-content: start;
-    gap: 1rem;
     padding: 0.85rem;
   }
-  .snippet[open] {
+  .section {
+    padding-block: 1.5rem;
+  }
+  .section h2,
+  :lang(ar) .section h2 {
+    font-size: 1.375rem;
+  }
+  .section-head {
+    margin-block-end: 1.25rem;
+  }
+  /* A step's numeral sits beside its heading, so its words take the width. */
+  .step {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.75rem;
+  }
+  .step-n {
+    grid-row: 1;
+    align-self: center;
+    font-size: 1.75rem;
+  }
+  .step > :not(.step-n, :is(h2, h3)) {
     grid-column: 1 / -1;
+  }
+  /* Two numbers a row: each number, then what it counts and where. */
+  .figure {
+    gap: 0.25rem;
+    padding: 0.9rem 0.75rem;
+  }
+  .figure-n {
+    font-size: 1.5rem;
+  }
+  .figure-text {
+    font-size: 0.875rem;
+  }
+  .figure-source {
+    margin-block-start: 0;
+    font-size: 0.75rem;
+  }
+  .part + .part {
+    margin-block-start: 1.25rem;
+    padding-block-start: 1.25rem;
+  }
+  .part-shot {
+    margin-block-start: 1rem;
+  }
+  .part-art {
+    margin-block-start: 0.75rem;
+  }
+  .part-settings {
+    grid-template-areas: "h a" "l l" "c c";
+  }
+  .part-art {
+    inline-size: 5rem;
+  }
+  .part-settings .part-art {
+    inline-size: 6.5rem;
+    margin: 0;
+  }
+  .privacy h2 {
+    font-size: 2rem;
+  }
+  :lang(ar) .privacy h2 {
+    font-size: 1.625rem;
+  }
+  :lang(ar) .hero h1 {
+    font-size: 1.75rem;
+  }
+  .hero {
+    padding-block-end: 1.5rem;
+  }
+  .row {
+    padding-block: 0.6rem;
+  }
+  .row-text {
+    font-size: 0.9375rem;
+  }
+  .notes {
+    font-size: 0.875rem;
+  }
+  .hero-line,
+  .section .lead {
+    font-size: 0.9375rem;
+  }
+  .privacy-words .note {
+    font-size: 0.875rem;
+  }
+  .row-name,
+  :lang(ar) .row-name {
+    font-size: 1.375rem;
+  }
+  .has-art {
+    grid-template: "h a" auto "l l" auto / minmax(0, 1fr) auto;
+    column-gap: 1rem;
+  }
+  .sec-art {
+    inline-size: 9rem;
+  }
+  .privacy-art {
+    inline-size: 7.5rem;
   }
 }
 
-/* A part of the page: an action heading and its words beside a picture of
- * SShield at work, straight on the surface, words first on every row. */
+/* An inner page's opening: on SShield's ink with the header, its one H1 and
+ * its lead; the page goes on in its own colour. */
 
-.band-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
-  gap: clamp(2rem, 5vw, 4rem);
-  align-items: center;
+.page-head {
+  padding-block: clamp(2.25rem, 6vw, 4.5rem) clamp(2.5rem, 6vw, 4.25rem);
 }
 
-.band-shot {
-  display: grid;
-  place-items: center;
-  min-inline-size: 0;
+.page-head h1 {
+  max-inline-size: 22ch;
+  font-size: clamp(2.125rem, 4.6vw, 3.5rem);
+  font-weight: 680;
+  letter-spacing: -0.035em;
+  line-height: 1.08;
 }
 
-/* For products: one line on the main page, leading to its own page. */
-.use-line {
-  padding-block: 1.75rem;
+:lang(ar) .page-head h1 {
+  font-size: clamp(1.875rem, 4vw, 3rem);
+  line-height: 1.6;
 }
 
-.use-line .arrow-link {
-  margin: 0;
-  font-size: 1.0625rem;
-}
-
-/* The page for products opens with its h1, as the waitlist does. */
-.use h1 {
-  font-size: clamp(2rem, 4.2vw, 3rem);
-  letter-spacing: -0.03em;
-}
-
-:lang(ar) .use h1 {
-  font-size: clamp(1.75rem, 3.6vw, 2.5rem);
-}
-
-.use h1 + .lead {
+.page-head .lead {
+  max-inline-size: 40rem;
   margin-block-start: 1rem;
 }
 
-@media (max-width: 56rem) {
-  .band-grid {
-    grid-template-columns: minmax(0, 1fr);
+.page-head + .section {
+  border-block-start: 0;
+}
+
+/* The page head's drawing, at its end. */
+.page-head-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1.5rem 3rem;
+}
+
+.head-art {
+  inline-size: clamp(5rem, 17vw, 14rem);
+  block-size: auto;
+}
+
+@media (max-width: 40rem) {
+  .page-head-grid {
+    align-items: start;
+  }
+  .head-art {
+    inline-size: 4.5rem;
   }
 }
 
-/* Links under a band's words, and the badge with its code. */
+/* Links under a step's words, and the badge with its code. */
 
 .links {
   display: grid;
@@ -759,9 +1384,10 @@ main:focus {
 
 .badge-demo {
   display: grid;
-  gap: 1.25rem;
+  gap: 1rem;
   justify-items: start;
-  padding: clamp(1.25rem, 3vw, 2rem);
+  margin-block-start: 1rem;
+  padding: clamp(1rem, 2.5vw, 1.5rem);
   border-radius: 1rem;
   background: var(--tint);
 }
@@ -818,18 +1444,6 @@ main:focus {
 
 .foot-about .brand-logo {
   block-size: 2rem;
-}
-
-.foot-about p {
-  margin-block-start: 0.5rem;
-  max-inline-size: 22rem;
-  color: var(--text-muted);
-  font-size: 0.875rem;
-}
-
-.foot-about p a {
-  color: var(--text);
-  text-underline-offset: 0.2em;
 }
 
 .foot-title {
@@ -890,7 +1504,8 @@ main:focus {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.85rem;
   }
-  .foot-about p {
+  /* The header's wordmark is a screen away; the footer starts with its links. */
+  .foot-about {
     display: none;
   }
   .foot-links {
@@ -913,6 +1528,11 @@ main:focus {
 
 /* 404 */
 
+.nf-art {
+  inline-size: 10rem;
+  block-size: auto;
+}
+
 .nf-wrap {
   display: grid;
   gap: 2.5rem;
@@ -924,8 +1544,9 @@ main:focus {
   display: grid;
   gap: 0.75rem;
   justify-items: start;
-  padding-block-start: 2rem;
-  border-block-start: 1px solid var(--line);
+  padding: clamp(1.5rem, 4vw, 2.25rem);
+  border-radius: 1rem;
+  background: var(--bg-soft);
 }
 
 .nf h1 {
@@ -936,18 +1557,10 @@ main:focus {
   color: var(--text-muted);
 }
 
-/* The waitlist (/waitlist/): the features as hairline rows, each a checkbox
- * with its status in words, and beside them the tier, the email, the company
- * and what Saqr Tech promises. No cards. */
-
-.wl h1 {
-  font-size: clamp(2.125rem, 4.6vw, 3.5rem);
-  letter-spacing: -0.03em;
-}
-
-:lang(ar) .wl h1 {
-  font-size: clamp(1.875rem, 4vw, 3rem);
-}
+/* The waitlist (/waitlist/): the features as soft-filled tiles, two to a
+ * row, each a checkbox with its name and what it is; a ticked one takes the
+ * badge's tint. Beside them, on a soft fill, the email, the button and what
+ * is sent and kept. No borders but the field's own. */
 
 .wl-form {
   display: grid;
@@ -982,25 +1595,45 @@ main:focus {
 }
 
 .wl-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
   margin: 0;
   padding: 0;
   list-style: none;
-  border-block-start: 1px solid var(--line);
+}
+
+.wl-list > li {
+  display: grid;
 }
 
 .wl-item {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 0.35rem 1rem;
+  gap: 0.35rem 0.85rem;
   align-items: start;
-  padding-block: 1.15rem;
-  border-block-end: 1px solid var(--line);
+  padding: 1rem 1.1rem;
+  border-radius: 0.85rem;
+  background: var(--fill);
   cursor: pointer;
 }
 
-.wl-item:hover .wl-name {
-  text-decoration: underline;
-  text-underline-offset: 0.25em;
+.wl-item:hover {
+  background: var(--fill-hover);
+}
+
+.wl-item:has(:checked) {
+  background: var(--fill-on);
+}
+
+@media (max-width: 40rem) {
+  .wl-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+  .wl-item {
+    padding: 0.85rem 1rem;
+  }
 }
 
 .wl-text {
@@ -1041,6 +1674,7 @@ main:focus {
 
 /* The features in error: the rule over the list takes the error's colour. */
 .wl-features[aria-describedby] .wl-list {
+  padding-block-start: 0.75rem;
   border-block-start: 2px solid var(--danger);
 }
 
@@ -1052,6 +1686,9 @@ main:focus {
   display: grid;
   gap: 1.25rem;
   align-content: start;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border-radius: 1rem;
+  background: var(--bg-soft);
 }
 
 .wl-join {
@@ -1110,19 +1747,30 @@ main:focus {
   display: grid;
   gap: 0.5rem;
   margin: 0;
-  padding: 1.25rem 0 0;
-  border-block-start: 1px solid var(--line);
+  padding: 0;
   list-style: none;
   font-size: 0.9375rem;
 }
 
+/* Each promise behind a small gold dot. */
 .wl-promise li {
-  padding-inline-start: 1rem;
-  border-inline-start: 2px solid var(--gold);
+  position: relative;
+  padding-inline-start: 1.1rem;
+}
+
+.wl-promise li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 0.6em;
+  inline-size: 0.4rem;
+  block-size: 0.4rem;
+  border-radius: 50%;
+  background: var(--gold);
 }
 
 .wl-promise a,
-.wl-state a:not(.arrow-link) {
+.state a:not(.arrow-link) {
   color: var(--accent-text);
 }
 
@@ -1142,21 +1790,27 @@ main:focus {
   margin-block-start: 0;
 }
 
-.wl-state .nf {
-  max-inline-size: 40rem;
-  border-block-start: 0;
-  padding-block-start: 0;
+/* A waitlist answer: its icon, H1, words and the way back, all on the ink
+ * of the page's opening. */
+.state {
+  display: grid;
+  gap: 0.85rem;
+  justify-items: start;
+  max-inline-size: 42rem;
 }
 
-.wl-state-icon {
-  inline-size: 2rem;
-  block-size: 2rem;
-  color: var(--accent-text);
+.state .lead {
+  margin: 0;
 }
 
-/* The answers that say something went wrong (check, busy, leaving, gone). */
-.wl-state-icon.is-warn {
-  color: var(--danger);
+.state .arrow-link {
+  margin: 0;
+}
+
+.state-art {
+  inline-size: 8rem;
+  block-size: auto;
+  margin-block-end: 0.5rem;
 }
 
 /* A name that must not break at its hyphen, such as the licence's. */
@@ -1164,20 +1818,45 @@ main:focus {
   white-space: nowrap;
 }
 
-/* The one moment on scroll (owner, 2026-12-17): the hero's panel grows from
- * 86% to its full size over the first 60% of a screen of scrolling, from its
- * top edge, tied to the scroll and not to time. Only transform changes, so
- * nothing around it moves. Where scroll timelines do not run, or the reader
- * asked for less motion, the panel is at its full size from the start. */
+/* Motion (owner, 2026-12-17): two things move, each from where it came from,
+ * with transform and opacity only, so nothing around them moves, and only
+ * for readers who have not asked for less motion.
+ *
+ * The hero's panel grows from 94% to its full size over the first 60% of a
+ * screen of scrolling, from its top edge, tied to the scroll and not to time.
+ * Where scroll timelines do not run, it is at its full size from the start. */
 @keyframes hero-open {
   from {
-    transform: scale(0.86);
+    transform: scale(0.94);
+  }
+}
+
+/* A menu opens from its button in 150 ms: down from the header's, up from
+ * the footer's. It closes at once: a closed <details> hides its list. */
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--menu-from));
+  }
+}
+
+.menu-list {
+  --menu-from: -0.4rem;
+}
+
+.foot-lang .menu-list {
+  --menu-from: 0.4rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .menu[open] > .menu-list {
+    animation: menu-in 150ms ease-out;
   }
 }
 
 @supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
-    .hero-shot .shot {
+    .hero-shot .stage {
       transform-origin: 50% 0;
       animation: hero-open linear both;
       animation-timeline: scroll(root);
