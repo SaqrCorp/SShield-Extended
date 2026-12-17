@@ -50,8 +50,11 @@ secured: `docs/SECURITY-BASELINE.md`.
   footer only. No small label above a heading (owner, 2026-12-16): no eyebrow, kicker or overline, no gold line with
   a small word over an H1 or a section heading; the heading opens its block. Buttons are fills, not outlines; the
   focus ring is for keyboards only. A globe and language-name menu sits at the header's end and in the footer; the
-  phone has a menu button. Nothing moves on scroll. The phone page aims at about four screens and the footer at under
-  0.6 of a phone screen.
+  phone has a menu button, and there the language menu is in the footer only. The home page is one ink surface: space
+  and hairlines part it, no boxes or bands; only the footer changes colour. One thing moves (owner, 2026-12-17): the
+  hero's panel grows to its full size on scroll, CSS `animation-timeline` with transform only, at full size where
+  scroll timelines do not run or less motion is asked; nothing else moves and nothing needs script to show. The phone
+  page aims at about four screens and the footer at under 0.6 of a phone screen.
 - **Licence header.** Every code file starts with the MPL-2.0 header. No packages at the root.
 - **Addresses.** Code reads hosts, the contact and the operator from `server.json` through `lib/hosts.mjs`;
   `test/hosts.test.mjs` fails on a literal in any `.mjs` outside `test/`. Other hosts go in `baseline.json`.

@@ -4,10 +4,11 @@
 
 // The SShield page (site/): both languages say the same things, the pages load
 // nothing from another origin and run only /page.js, the hero is one outcome
-// headline with the way to get SShield and a real capture of Sadim, nothing
-// moves, controls are filled, other products are in the footer only, the
-// words follow the house rules and the Arabic glossary and digits, focus rings
-// are 2 px, and each page stays inside its budget (owner, 2026-12-16).
+// headline with the way to get SShield and a real capture of Sadim, one thing
+// moves on scroll, controls are filled, other products are in the footer
+// only, the words follow the house rules and the Arabic glossary and digits,
+// focus rings are 2 px, and each page stays inside its budget (owner,
+// 2026-12-16 and 2026-12-17).
 
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
@@ -438,9 +439,22 @@ test("each home page loads under 180,000 bytes, every font counted", () => {
   }
 });
 
-test("nothing moves: no keyframes, animations or transitions (owner, 2026-12-16)", () => {
+test("one thing moves: the hero's panel grows on scroll, in CSS, with transform only, never without scroll timelines or under reduced motion (owner, 2026-12-17)", () => {
   const css = readFileSync(join(out, "styles.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-  assert.doesNotMatch(css, /@keyframes|animation|transition|animation-timeline/);
+  assert.doesNotMatch(css, /transition/);
+  assert.deepEqual([...css.matchAll(/@keyframes\s+([\w-]+)/g)].map(m => m[1]), ["hero-open"]);
+  // Its frames change transform or opacity only, so nothing around it moves.
+  const start = css.indexOf("@keyframes hero-open");
+  const frames = css.slice(start, css.indexOf("@supports", start));
+  assert.ok(frames.includes("transform"));
+  for (const [, prop] of frames.matchAll(/([a-z-]+)\s*:/g)) assert.ok(["transform", "opacity"].includes(prop), prop);
+  // One rule runs it, tied to the page's scroll, only where scroll timelines
+  // run and the reader has not asked for less motion.
+  const moving = cssRules().filter(r => Object.keys(r.decls).some(d => d.startsWith("animation")));
+  assert.deepEqual(moving.map(r => r.head), [".hero-shot .shot"]);
+  assert.deepEqual(moving[0].at, ["@supports (animation-timeline: scroll())", "@media (prefers-reduced-motion: no-preference)"]);
+  assert.equal(moving[0].decls["animation-timeline"], "scroll(root)");
+  assert.match(moving[0].decls.animation, /^hero-open linear both$/);
   // Smooth scrolling to a section only for readers who have not asked for less motion.
   const smooth = cssRules().filter(r => r.decls["scroll-behavior"] == "smooth");
   for (const rule of smooth) assert.deepEqual(rule.at, ["@media (prefers-reduced-motion: no-preference)"], rule.head);

@@ -13,8 +13,10 @@
 // never workers.dev: indexedOrigin), and site/public/ copied as it is. The link preview
 // cards and icons in site/public/ are drawn by site/scripts/og.mjs. Node 24, no packages; the pages run one
 // same-origin script, /page.js, which only closes an open menu, and work
-// whole without it. Nothing on the pages moves (owner, 2026-12-16). The
-// pictures are cropped captures of SShield in Sadim (SHOTS, below).
+// whole without it. The home page is one ink surface, and one thing on it
+// moves: the hero's picture grows to its full size as the page scrolls, in CSS
+// only (styles.css, the end; owner, 2026-12-17). The pictures are cropped
+// captures of SShield in Sadim (SHOTS, below).
 // Run: node site/build.mjs [outDir]
 //
 // .github/workflows/shield-site-deploy.yml runs it, then
@@ -331,8 +333,10 @@ function shot(name, lang, alt, { priority = false } = {}) {
 // SShield is, then at once the gold button with what it opens and
 // where Sadim runs under it (task first, AGENTS.md: nothing to read between
 // the line and the button), and SShield's panel at work beside them, on
-// SShield's ink (owner, 2026-12-17). No version, date or count here, and
-// nothing moves.
+// SShield's ink (owner, 2026-12-17). No version, date or count here. The panel
+// is the page's one moving thing: it grows from a little smaller to its full
+// size over the first part of a scroll, and shows at full size where that
+// cannot run (styles.css, the end).
 function hero(t) {
   const h = t.hero;
   return `<section class="hero ink" aria-labelledby="hero-title">
@@ -364,11 +368,12 @@ function steps(t) {
 </section>`;
 }
 
-// One band: an action heading and its words beside a picture of SShield at
-// work, sides alternating (owner, 2026-12-16: features as bands).
-function band(t, key, picture, { flip = false, after = "" } = {}) {
+// One part of the page: an action heading and its words beside a picture of
+// SShield at work, on the same ink as the rest, with a hairline above and no
+// box round the picture (owner, 2026-12-17: one surface).
+function band(t, key, picture, { after = "" } = {}) {
   const s = t[key];
-  return `<section class="section band${flip ? " band-flip" : ""}" id="${key}" aria-labelledby="${key}-title">
+  return `<section class="section band" id="${key}" aria-labelledby="${key}-title">
   <div class="wrap band-grid">
     <div class="band-words">
       <h2 id="${key}-title">${esc(s.title)}</h2>
@@ -517,10 +522,10 @@ export function page(lang) {
 ${head(t, other)}
 <body>
 ${header(t, other)}
-<main id="main" tabindex="-1">
+<main id="main" tabindex="-1" class="ink">
 ${hero(t)}
 ${steps(t)}
-${band(t, "danger", shot("warning", lang, t.danger.label), { flip: true })}
+${band(t, "danger", shot("warning", lang, t.danger.label))}
 ${band(t, "settings", shot("settings", lang, t.settings.label), { after: `\n      ${more(LINKS.sources, t.settings.link)}` })}
 ${privacy(t)}
 ${useLine(t)}

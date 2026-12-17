@@ -5,7 +5,7 @@
 // The page's one script. Every page is whole without it: the menus are
 // <details> and open without script. This file only closes them the way a
 // menu bar does: opening one closes the others, and a click outside, a link
-// inside or Escape closes the open one. Nothing moves and nothing is sent.
+// inside or Escape closes the open one. It moves nothing and sends nothing.
 
 const menus = () => document.querySelectorAll("details[data-menu][open]");
 

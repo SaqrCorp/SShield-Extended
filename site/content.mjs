@@ -93,7 +93,7 @@ export const content = {
       // Under the button: what it opens and where Sadim runs, so a reader on a
       // phone or a Mac knows before the download page (task first, AGENTS.md).
       // Sadim's download page offers the beta for Windows and Linux.
-      platforms: "Opens Sadim's download page: the beta for Windows and Linux.",
+      platforms: "Opens Sadim's download page, for Windows and Linux.",
     },
     // The link preview cards (site/cards.mjs, drawn by site/scripts/og.mjs):
     // their own words, so a change to the page does not leave the PNGs stale.
@@ -284,11 +284,11 @@ export const content = {
     nav: { label: "أقسام الصفحة", menu: "القائمة", browser: "في الصفحة", danger: "التصيّد", privacy: "الخصوصية", use: "للمنتجات", get: "احصل على SShield" },
     language: "اللغة",
     hero: {
-      title: "تُفتح الصفحات بلا إعلانات، ولا تُفتح صفحات التصيّد أبدًا.",
+      title: "تُحمَّل الصفحات بلا إعلانات، وتبقى صفحات التصيّد مغلقة.",
       line: "يحظر SShield الإعلانات والمتتبعات في متصفح سديم، ويضع تحذيرًا مكان صفحة التصيّد.",
       primary: "احصل على SShield في سديم",
       primaryHref: `${SADIM}ar/download/`,
-      platforms: "يفتح صفحة تنزيل سديم: النسخة التجريبية لويندوز ولينكس.",
+      platforms: "يفتح صفحة تنزيل سديم، لويندوز ولينكس.",
     },
     card: {
       foot: "مفتوح المصدر",
@@ -299,7 +299,7 @@ export const content = {
       title: "اعرف ما أوقفه SShield في الصفحة",
       steps: [
         {
-          title: "تُفتح الصفحة بلا إعلاناتها.",
+          title: "تُحمَّل الصفحة بلا إعلاناتها.",
           text: "يطابق SShield كل طلبٍ بالقوائم قبل أن يُرسَل، فلا يُجلَب الإعلان ولا المتتبعان.",
         },
         {
