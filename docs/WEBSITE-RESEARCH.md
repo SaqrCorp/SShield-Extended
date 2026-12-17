@@ -33,23 +33,20 @@ Graph and Twitter tags, heading outline, footer), and what each pattern means fo
    Since 2026-12-16 (task first, `AGENTS.md`) the buttons come straight after the line, the words under them say
    what the gold one opens, the privacy line follows, and the column with the buttons does not fade in
    (`docs/research/2026-12-16-task-first.md`).
-3. **Numbers with a source.** The figures already come from the live signed manifest (`site/stats.mjs`), verified
-   with the pinned key at build time; the note under them now gives only the manifest's date. No timing from
-   `docs/SHIELD.md` section 9 is shown: that section asks for a repeat on a CI build before any number is quoted.
-4. **The product as the picture.** The hero is a capture of Sadim itself (owner, 15 December 2026) on Linux, in
-   English for `/` and Arabic for `/ar/`, each in the light and the dark theme; the page shows the one that matches
-   the reader's `prefers-color-scheme`. All four come from Sadim beta 153.9.0.1b2 (16 December 2026), whose panel
-   leads with SShield, from one page state, so every count agrees: the mark shows 3, the panel says 3 blocked on this
-   page, 1 ad and 2 trackers, and no count is zero (owner, 2026-12-16: the earlier English capture showed the
-   browser's "0 Trackers blocked" beside SShield's 2 and read as broken). They are on a made-up article at
-   `news.example` served on the capturing machine. The article loads one ad and two trackers from their real hosts
-   (pagead2.googlesyndication.com, securepubads.g.doubleclick.net, www.google-analytics.com), since first-party ad
-   paths are not on the lists. Each capture is taken at twice the window's size and stored as a 1200 x 681 WebP
-   under `site/public/shots/` (`-dark` for the dark theme), within the page's 180,000-byte budget, with its build
-   and date under the steps and an alt that says what it shows. A new Sadim release that changes the panel needs
-   all four again. The other two pictures, the warning and Settings, stay
-   drawn (`site/pictures.mjs`) from the browser's own words and shapes. The home page keeps its link to the
-   waitlist (owner, 15 December 2026).
+3. **No spec numbers.** Since 2026-12-17 the page states no versions, dates, counts or limits (owner): it no
+   longer reads the live manifest, and no timing from `docs/SHIELD.md` section 9 is shown.
+4. **The product as the picture.** Each section shows one real capture of Sadim, cropped to the part it talks
+   about so the words stay readable on a phone (owner, 2026-12-17), in the page's language and in each theme
+   (`SHOTS` in `site/build.mjs`). The hero shows the site panel under SShield's mark, from one page state, so every
+   count agrees: the mark shows 3, the panel says 3 blocked on this page, 1 ad and 2 trackers, and no count is zero
+   (owner, 2026-12-16). The page is a made-up article at `news.example` served on the capturing machine that loads
+   one ad and two trackers from their real hosts, since first-party ad paths are not on the lists; the rest of the
+   toolbar strip is painted over in the toolbar's colour so no cut-off address shows. The phishing section shows
+   Sadim's real warning for a host on the phishing list, mapped to the capturing machine, cropped below the address
+   bar; the Standard or Strict section shows SShield's group in Settings. No caption names the build. A Sadim
+   release that changes one of these needs that picture again. The page for products (the licence, the badge, the
+   contract and the waitlist) is its own page at `/products/`, linked from one line on the home page (owner,
+   2026-12-17).
 5. **Grouped footer that links the family.** Columns for SShield and for Saqr Tech: the company site, Wasl, Nour,
    Sadim and Saqr Icons, all read from `server.json` through `lib/hosts.mjs`. Saqr Tech has no social accounts, so
    the footer links none (owner, 2026-12-15).

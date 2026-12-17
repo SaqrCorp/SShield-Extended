@@ -3,7 +3,8 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 // Builds the SShield page (server.json's site, or canonical.site once set) into
-// site/dist/: index.html in English, ar/index.html in Arabic, the waitlist
+// site/dist/: index.html in English, ar/index.html in Arabic, the page for
+// products at products/ and ar/products/, the waitlist
 // for the planned paid terms at waitlist/ and ar/waitlist/ with its answers
 // (thanks, check, busy, confirmed, leaving, left, gone; site/worker/waitlist.mjs
 // sends the reader to them or serves them), 404.html with both, a web app
@@ -13,9 +14,8 @@
 // cards and icons in site/public/ are drawn by site/scripts/og.mjs. Node 24, no packages; the pages run one
 // same-origin script, /page.js, which only closes an open menu, and work
 // whole without it. Nothing on the pages moves (owner, 2026-12-16). The
-// pictures of SShield in a browser are site/pictures.mjs; the Settings
-// picture's date and count come from the live signed manifest
-// (site/stats.mjs) when it verifies. Run: node site/build.mjs [outDir]
+// pictures are cropped captures of SShield in Sadim (SHOTS, below).
+// Run: node site/build.mjs [outDir]
 //
 // .github/workflows/shield-site-deploy.yml runs it, then
 // `wrangler deploy --config site/wrangler.toml`.
@@ -37,10 +37,8 @@ import {
   SETTINGS,
   canonicalOrigin,
 } from "../lib/hosts.mjs";
-import { EMAIL, LANGUAGE_NAMES, LINKS, LIVE_MANIFEST, content } from "./content.mjs";
+import { EMAIL, LANGUAGE_NAMES, LINKS, content } from "./content.mjs";
 import { back, esc, icon, more } from "./html.mjs";
-import { dangerPicture, prefsPicture } from "./pictures.mjs";
-import { fetchStats } from "./stats.mjs";
 import { waitlistForm } from "./waitlist-form.mjs";
 import { FEATURES, TOKEN_SLOT } from "./worker/waitlist.mjs";
 
@@ -143,7 +141,7 @@ function software(t) {
 }
 
 // An inner page: the page, and the way back to the main page.
-function innerPage(t, path, title) {
+function innerPage(t, path, title, crumb) {
   const url = absolute(path);
   return [
     {
@@ -160,7 +158,7 @@ function innerPage(t, path, title) {
       "@id": `${url}#breadcrumb`,
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "SShield", item: absolute(t.path) },
-        { "@type": "ListItem", position: 2, name: t.waitlist.crumb, item: url },
+        { "@type": "ListItem", position: 2, name: crumb, item: url },
       ],
     },
   ];
@@ -225,10 +223,9 @@ function logo(cls = "brand-logo") {
   return `<picture><source srcset="/brand/sshield-logo.svg" media="(prefers-color-scheme: dark)"><img class="${cls}" src="/brand/sshield-logo-light.svg" alt="SShield" width="145" height="44"></picture>`;
 }
 
-// The header's lockup: the wordmark and its maker, "by Saqr Tech", as
-// Saqr Tech's other products name it. One link home, read as "SShield by Saqr
-// Tech".
-const lockup = t => `${logo()}<span class="endorse">${esc(t.footer.endorsement)}</span>`;
+// The wordmark in white, for SShield's ink: the header and the first screen
+// are ink in both schemes (owner, 2026-12-17).
+const inkLogo = () => `<img class="brand-logo" src="/brand/sshield-logo.svg" alt="SShield" width="145" height="44">`;
 
 // The language menu (owner, 2026-12-16): a globe and the page's language by
 // name, opening on both languages, each written in its own; the page's own is
@@ -250,22 +247,24 @@ function langMenu(t, paths, cls = "") {
 }
 
 // home: the main page's path when this page is another one, so the nav's
-// links lead back to its sections. On a phone the sections go behind the menu
-// button, and the way to get SShield stays beside it.
+// links lead back to its sections; the last leads to the page for products.
+// On a phone the sections go behind the menu button, and the way to get
+// SShield stays beside it. The header is ink, with the white wordmark and no
+// line beside it (owner, 2026-12-17).
 function header(t, other, { home = "", otherPath = other.path, here = t.path } = {}) {
   const n = t.nav;
   const links = [
-    ["browser", n.browser],
-    ["danger", n.danger],
-    ["privacy", n.privacy],
-    ["use", n.use],
+    [`${home}#browser`, n.browser],
+    [`${home}#danger`, n.danger],
+    [`${home}#privacy`, n.privacy],
+    [t.use.path, n.use],
   ]
-    .map(([id, label]) => `<a href="${home}#${id}">${esc(label)}</a>`)
+    .map(([href, label]) => `<a href="${href}"${href == here ? ' aria-current="page"' : ""}>${esc(label)}</a>`)
     .join("\n      ");
   return `<a class="skip" href="#main">${esc(t.skip)}</a>
-<header class="top">
+<header class="top ink">
   <div class="wrap bar">
-    <a class="brand" href="${t.path}">${lockup(t)}</a>
+    <a class="brand" href="${t.path}">${inkLogo()}</a>
     <nav class="nav" aria-label="${esc(n.label)}">
       ${links}
     </nav>
@@ -283,38 +282,60 @@ function header(t, other, { home = "", otherPath = other.path, here = t.path } =
 </header>`;
 }
 
-// The hero's picture: a capture of Sadim in the page's language, in the
-// reader's theme (light, or dark under prefers-color-scheme), on a made-up
-// article at news.example served locally, with SShield's button and its panel
-// open after it blocked the page's ad and trackers (docs/WEBSITE-RESEARCH.md,
-// "The product as the picture"). All four are one page state, so every count
-// agrees and none is zero. WebP at about twice the drawn size; a new capture keeps
-// these sizes or changes them here. The build it came from is named under the
-// steps, below the fold (browser.source).
-export const CAPTURE = {
-  width: 1200,
-  height: 681,
-  file: (lang, theme = "light") => `/shots/sadim-sshield-${lang}${theme == "dark" ? "-dark" : ""}.webp`,
+// The pictures: captures of Sadim beta 153.9.0.1b2 on Linux at twice the
+// drawn size, cropped to the one part a section talks about so its words stay
+// readable on a phone (owner, 2026-12-17), in the page's language and in each
+// theme (the dark one under prefers-color-scheme). panel: the site panel on
+// news.example, served locally after SShield blocked the page's ad and
+// trackers, under the mark it opens from (the rest of the toolbar strip is
+// painted over in the toolbar's colour, so no cut-off address shows); warning: Sadim's dangerous-site page for
+// a host on the phishing list, without the address bar; settings: SShield's
+// section in Settings. The warning looks the same in both themes, so it has
+// one file a size. Each was taken on a 2x display (Xvfb, Sadim's
+// devPixelsPerPx 2) with the live signed bundle and cropped with Pillow to
+// WebP; the warning's host is a listed one, mapped to this machine, and is
+// cropped out. width and height are the drawn size per language; the files are that and
+// twice that. A new capture keeps these sizes or changes them here.
+export const SHOTS = {
+  panel: { en: [402, 412], ar: [402, 412] },
+  warning: { en: [390, 265], ar: [390, 265], themes: ["light"] },
+  settings: { en: [455, 312], ar: [455, 382] },
 };
 
-function capture(t) {
-  return `<figure class="capture">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="${CAPTURE.file(t.lang, "dark")}" width="${CAPTURE.width}" height="${CAPTURE.height}">
-          <img src="${CAPTURE.file(t.lang)}" alt="${esc(t.browser.label)}" width="${CAPTURE.width}" height="${CAPTURE.height}" fetchpriority="high">
-        </picture>
-      </figure>`;
+const SHOT_FILE = { panel: "shield", warning: "warn", settings: "prefs" };
+
+/** A picture's file: its name, language, theme and pixel width. */
+export const shotFile = (name, lang, theme, width) => `/shots/${SHOT_FILE[name]}-${lang}-${theme}-${width}.webp`;
+
+const themes = name => SHOTS[name].themes ?? ["light", "dark"];
+
+/** Every file a picture has: each of its themes at 1x and 2x. */
+export const shotFiles = (name, lang) => {
+  const [w] = SHOTS[name][lang];
+  return themes(name).flatMap(theme => [shotFile(name, lang, theme, w), shotFile(name, lang, theme, w * 2)]);
+};
+
+function shot(name, lang, alt, { priority = false } = {}) {
+  const [w, h] = SHOTS[name][lang];
+  const set = theme => `${shotFile(name, lang, theme, w)} 1x, ${shotFile(name, lang, theme, w * 2)} 2x`;
+  const dark = themes(name).includes("dark")
+    ? `\n          <source media="(prefers-color-scheme: dark)" srcset="${set("dark")}" width="${w}" height="${h}">`
+    : "";
+  return `<picture class="shot shot-${name}">${dark}
+          <img src="${shotFile(name, lang, "light", w)}" srcset="${set("light")}" alt="${esc(alt)}" width="${w}" height="${h}"${priority ? ' fetchpriority="high"' : ' loading="lazy"'}>
+        </picture>`;
 }
 
 // The hero (owner, 2026-12-16): the one outcome headline, standing alone with
 // no small label over it (the header's logo names SShield), one line on what
 // SShield is, then at once the gold button with what it opens and
 // where Sadim runs under it (task first, AGENTS.md: nothing to read between
-// the line and the button), and the capture of SShield at work beside them, on
-// SShield's gold tint. No version, date or count here, and nothing moves.
+// the line and the button), and SShield's panel at work beside them, on
+// SShield's ink (owner, 2026-12-17). No version, date or count here, and
+// nothing moves.
 function hero(t) {
   const h = t.hero;
-  return `<section class="hero" aria-labelledby="hero-title">
+  return `<section class="hero ink" aria-labelledby="hero-title">
   <div class="wrap hero-grid">
     <div class="hero-text">
       <h1 id="hero-title">${esc(h.title)}</h1>
@@ -323,13 +344,13 @@ function hero(t) {
       <p class="hero-for">${esc(h.platforms)}</p>
     </div>
     <div class="hero-shot">
-      ${capture(t)}
+      ${shot("panel", t.lang, t.browser.label, { priority: true })}
     </div>
   </div>
 </section>`;
 }
 
-// What the capture shows, as three steps a person takes, and where it came from.
+// What the hero's picture shows, as three steps a person takes.
 function steps(t) {
   const b = t.browser;
   const items = b.steps.map(s => `<li class="step"><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></li>`).join("\n      ");
@@ -339,7 +360,6 @@ function steps(t) {
     <ol class="steps">
       ${items}
     </ol>
-    <p class="note">${esc(b.source)}</p>
   </div>
 </section>`;
 }
@@ -356,9 +376,7 @@ function band(t, key, picture, { flip = false, after = "" } = {}) {
       ${s.note ? `<p class="note">${esc(s.note)}</p>` : ""}${after}
     </div>
     <div class="band-shot">
-      <div class="pic-frame">
         ${picture}
-      </div>
     </div>
   </div>
 </section>`;
@@ -375,15 +393,25 @@ function privacy(t) {
 </section>`;
 }
 
-// For products: the licence, the badge and the contract, and the waitlist for
-// the paid terms as a plain link, never in the first screen (owner, 2026-12-16).
+// For products: one line on the main page (owner, 2026-12-17), leading to
+// their own page.
+function useLine(t) {
+  return `<section class="section use-line" id="use" aria-label="${esc(t.use.crumb)}">
+  <div class="wrap">
+    ${more(t.use.path, t.use.line)}
+  </div>
+</section>`;
+}
+
+// The page for products: the licence, the badge and the contract, and the
+// waitlist for the paid terms as a plain link.
 function use(t) {
   const u = t.use;
   const badgeHtml = `<a href="${absolute("/")}"><img src="${absolute(u.file)}" alt="${u.alt}" width="${u.width}" height="${u.height}"></a>`;
-  return `<section class="section" id="use" aria-labelledby="use-title">
+  return `<section class="section use" aria-labelledby="use-title">
   <div class="wrap band-grid">
     <div class="band-words">
-      <h2 id="use-title">${esc(u.title)}</h2>
+      <h1 id="use-title">${esc(u.title)}</h1>
       <p class="lead">${esc(u.lead)}</p>
       <p class="note">${esc(u.contract)}</p>
       <ul class="links">
@@ -404,6 +432,30 @@ function use(t) {
 </section>`;
 }
 
+export function productsPage(lang) {
+  const t = content[lang];
+  const other = content[lang == "en" ? "ar" : "en"];
+  const where = {
+    meta: t.use.meta,
+    path: t.use.path,
+    otherPath: other.use.path,
+    enPath: content.en.use.path,
+    graph: [organization(), website(t), ...innerPage(t, t.use.path, t.use.meta.title, t.use.crumb)],
+  };
+  return `<!doctype html>
+<html lang="${t.lang}" dir="${t.dir}">
+${head(t, other, where)}
+<body>
+${header(t, other, { home: t.path, otherPath: other.use.path, here: t.use.path })}
+<main id="main" tabindex="-1">
+${use(t)}
+</main>
+${footer(t, other, other.use.path, t.use.path)}
+</body>
+</html>
+`;
+}
+
 // A short footer (owner, 2026-12-16: under 0.6 of a phone screen): the
 // wordmark and its maker, SShield's links, help, the other Saqr Tech products
 // (the one place they appear), then the copyright and the language menu.
@@ -417,7 +469,8 @@ function footer(t, other, otherPath = other.path, here = t.path) {
       <a class="brand" href="${t.path}">${logo()}</a>
       <p>${esc(f.made)
         .split("{company}")
-        .join(`<a href="${f.company.href}">${esc(f.company.label)}</a>`)}</p>
+        .join(`<a href="${f.company.href}">${esc(f.company.label)}</a>`)
+        .replace("MPL-2.0", '<span class="nobr" dir="ltr">MPL-2.0</span>')}</p>
     </div>
     <nav aria-labelledby="project-title">
       <p class="foot-title" id="project-title">${esc(f.project)}</p>
@@ -456,7 +509,7 @@ function footer(t, other, otherPath = other.path, here = t.path) {
 </footer>`;
 }
 
-export function page(lang, stats = null) {
+export function page(lang) {
   const t = content[lang];
   const other = content[lang == "en" ? "ar" : "en"];
   return `<!doctype html>
@@ -467,10 +520,10 @@ ${header(t, other)}
 <main id="main" tabindex="-1">
 ${hero(t)}
 ${steps(t)}
-${band(t, "danger", dangerPicture(t), { flip: true })}
-${band(t, "settings", prefsPicture(t, lang, stats), { after: `\n      ${more(LINKS.sources, t.settings.link)}` })}
+${band(t, "danger", shot("warning", lang, t.danger.label), { flip: true })}
+${band(t, "settings", shot("settings", lang, t.settings.label), { after: `\n      ${more(LINKS.sources, t.settings.link)}` })}
 ${privacy(t)}
-${use(t)}
+${useLine(t)}
 </main>
 ${footer(t, other)}
 </body>
@@ -509,7 +562,7 @@ export function waitlistPage(lang) {
     otherPath: other.waitlist.path,
     enPath: content.en.waitlist.path,
     kind: "waitlist",
-    graph: [organization(), website(t), ...innerPage(t, t.waitlist.path, t.waitlist.meta.title)],
+    graph: [organization(), website(t), ...innerPage(t, t.waitlist.path, t.waitlist.meta.title, t.waitlist.crumb)],
   };
   return `<!doctype html>
 <html lang="${t.lang}" dir="${t.dir}">
@@ -630,6 +683,7 @@ export function manifest(lang) {
 // the page's lastmod (lastmods()).
 const INDEXED = [
   { kind: "home", paths: [content.en.path, content.ar.path] },
+  { kind: "products", paths: [content.en.use.path, content.ar.use.path] },
   { kind: "waitlist", paths: [content.en.waitlist.path, content.ar.waitlist.path] },
 ];
 
@@ -677,14 +731,13 @@ export function sourceDay(paths = PAGE_SOURCES, git = execFileSync) {
 }
 
 /**
- * Each page's lastmod: the day its sources last changed, and for the main
- * pages, which state the live bundle's numbers and date, the later of that and
- * the day the bundle was issued. The same sources and bundle give the same
- * days on every build, so the daily rebuild moves a date only when the page did.
+ * Each page's lastmod: the day its sources last changed. The same sources give
+ * the same day on every build, so the daily rebuild moves a date only when the
+ * page did.
  */
-export function lastmods(stats = null, source = sourceDay()) {
-  const later = (...days) => days.filter(day => DAY.test(day ?? "")).sort().at(-1) ?? "";
-  return { home: later(source, stats?.issued), waitlist: later(source) };
+export function lastmods(source = sourceDay()) {
+  const day = DAY.test(source ?? "") ? source : "";
+  return { home: day, products: day, waitlist: day };
 }
 
 export function sitemap(days = {}) {
@@ -752,10 +805,8 @@ function checkIndexed(file, text) {
   return text;
 }
 
-// stats: the figures from site/stats.mjs, or null to leave them out (the
-// tests build without the network). source: the page sources' last day
-// (sourceDay), read from git when left out.
-export async function build(out = join(here, "dist"), { stats = null, source = sourceDay() } = {}) {
+// source: the page sources' last day (sourceDay), read from git when left out.
+export async function build(out = join(here, "dist"), { source = sourceDay() } = {}) {
   const put = (file, text) => writeFile(join(out, file), checkIndexed(file, text));
   await rm(out, { recursive: true, force: true });
   await mkdir(join(out, "ar"), { recursive: true });
@@ -765,8 +816,13 @@ export async function build(out = join(here, "dist"), { stats = null, source = s
   for (const file of ["sshield-icon.svg", "sshield-logo.svg", "sshield-logo-light.svg"]) {
     await cp(join(here, "..", "brand", file), join(out, "brand", file));
   }
-  await put("index.html", page("en", stats));
-  await put(join("ar", "index.html"), page("ar", stats));
+  await put("index.html", page("en"));
+  await put(join("ar", "index.html"), page("ar"));
+  for (const lang of ["en", "ar"]) {
+    const dir = content[lang].use.path;
+    await mkdir(join(out, dir), { recursive: true });
+    await put(join(dir, "index.html"), productsPage(lang));
+  }
   for (const lang of ["en", "ar"]) {
     const dir = content[lang].waitlist.path;
     await mkdir(join(out, dir), { recursive: true });
@@ -778,7 +834,7 @@ export async function build(out = join(here, "dist"), { stats = null, source = s
   }
   await put("404.html", notFound());
   for (const lang of ["en", "ar"]) await writeFile(join(out, manifestPath(content[lang])), manifest(lang));
-  await put("sitemap.xml", sitemap(lastmods(stats, source)));
+  await put("sitemap.xml", sitemap(lastmods(source)));
   await put("robots.txt", robots());
   await writeFile(join(out, INDEXNOW_KEY_FILE), INDEXNOW_KEY);
   await mkdir(join(out, ".well-known"), { recursive: true });
@@ -787,7 +843,6 @@ export async function build(out = join(here, "dist"), { stats = null, source = s
 }
 
 if (process.argv[1] && resolve(process.argv[1]) == fileURLToPath(import.meta.url)) {
-  const stats = await fetchStats(LIVE_MANIFEST);
-  const out = await build(process.argv[2] ? resolve(process.argv[2]) : undefined, { stats });
-  console.log(`site/build.mjs: wrote ${out}${stats ? `, bundle of ${stats.issued}` : ", without numbers"}`);
+  const out = await build(process.argv[2] ? resolve(process.argv[2]) : undefined);
+  console.log(`site/build.mjs: wrote ${out}`);
 }

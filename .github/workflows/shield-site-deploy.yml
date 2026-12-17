@@ -11,8 +11,8 @@ name: Deploy the SShield page
 # secret: Wasl signs its API requests. A push that changes
 # waitlist/features.json (a feature set open) deploys too, so Wasl's next run
 # mails it. Without CLOUDFLARE_API_TOKEN in the shield environment it builds
-# and stops with a notice. The page states the live bundle's numbers
-# (site/stats.mjs), so it is rebuilt once a day. After a deploy on main it
+# and stops with a notice. It also runs once a day; the page states no live
+# numbers, so that run redeploys the same page. After a deploy on main it
 # tells IndexNow which pages changed (the last step; it never fails the job).
 on:
   schedule:

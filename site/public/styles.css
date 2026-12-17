@@ -1,9 +1,10 @@
 /* The SShield page. Saqr Tech's palette: ink, white, slate, and SShield's gold
- * for the mark, the hero's tint and the one gold button. Logical properties
- * only, so the Arabic page mirrors without a second sheet. The product is shown
- * in a capture and its own pictures (site/pictures.mjs), and nothing else is
- * decoration. Controls are filled, never outlined; the focus ring is for the
- * keyboard (owner, 2026-12-16). Nothing moves. */
+ * for the mark, the frame round the first picture and the one gold button. The
+ * header and the first screen are SShield's ink in both schemes (owner,
+ * 2026-12-17). Logical properties only, so the Arabic page mirrors without a
+ * second sheet. The product is shown in cropped captures of Sadim, and nothing
+ * else is decoration. Controls are filled, never outlined; the focus ring is
+ * for the keyboard (owner, 2026-12-16). Nothing moves. */
 
 @font-face {
   font-family: "Inter";
@@ -53,7 +54,7 @@
    * so colour is never the only sign, WCAG 1.4.1). */
   --danger: #b42318;
   --shadow: 0 1px 2px rgb(20 23 29 / 0.05), 0 18px 40px -16px rgb(20 23 29 / 0.22);
-  /* SShield's ground for the first screen: the gold of the mark, far lighter. */
+  /* The ground round a picture: the gold of the mark, far lighter. */
   --tint: #fbf5e7;
   /* The fill of a quiet control (a header tool, a menu, the badge's code), and
    * its hover: text on it clears 4.5:1 in both schemes. */
@@ -85,6 +86,30 @@
     --tint: #1c1a14;
     --fill: #232831;
     --fill-hover: #2c323c;
+  }
+}
+
+/* SShield's ink, for the header and the first screen in both schemes: the
+ * dark tokens on it, so its text clears 4.5:1 (#f3f3ef 16.9:1, #aab1bc 8.6:1,
+ * gold 8.3:1 on #14171d). Under a dark scheme it sits a step darker than the
+ * page, so the first screen still reads as its own. */
+.ink {
+  color-scheme: dark;
+  --bg: var(--ink);
+  --text: #f3f3ef;
+  --text-muted: #aab1bc;
+  --line: #272c35;
+  --accent-text: var(--gold);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 18px 40px -16px rgb(0 0 0 / 0.6);
+  --fill: #232831;
+  --fill-hover: #2c323c;
+  background: var(--bg);
+  color: var(--text);
+}
+
+@media (prefers-color-scheme: dark) {
+  .ink {
+    --bg: #0d0f13;
   }
 }
 
@@ -144,7 +169,7 @@ h3 {
  * named here, and test/site.test.mjs fails on one that is not. Its
  * specificity is above each of theirs, so the order in the file does not
  * matter. */
-:lang(ar) :is(h1, h2, h3, .section-head h2, .section h2, .hero h1, .hero-line, .step h3, .wl h1) {
+:lang(ar) :is(h1, h2, h3, .section-head h2, .section h2, .hero h1, .hero-line, .step h3, .wl h1, .use h1) {
   letter-spacing: 0;
 }
 
@@ -218,17 +243,14 @@ main:focus {
   inset-block-start: 0.75rem;
 }
 
-/* Header: the wordmark as published, five anchors and the way to get
- * SShield, the other language. */
+/* Header: on SShield's ink, the white wordmark, the sections, the page for
+ * products and the way to get SShield, the other language. No line under it:
+ * the first screen goes on in the same ink. */
 
 .top {
   position: sticky;
   inset-block-start: 0;
   z-index: 10;
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  -webkit-backdrop-filter: saturate(1.4) blur(14px);
-  backdrop-filter: saturate(1.4) blur(14px);
-  border-block-end: 1px solid var(--line);
 }
 
 .bar {
@@ -251,30 +273,6 @@ main:focus {
   block-size: 2.5rem;
 }
 
-/* "by Saqr Tech" beside the wordmark, as every Saqr Tech product names its
- * maker; behind a hairline, quieter than the nav. On a phone the footer
- * says it instead. */
-.endorse {
-  margin-inline-start: 0.85rem;
-  padding-inline-start: 0.85rem;
-  border-inline-start: 1px solid var(--line-strong);
-  color: var(--text-muted);
-  font-size: 0.875rem;
-  font-weight: 500;
-  line-height: 1.25rem;
-  white-space: nowrap;
-}
-
-.brand:hover .endorse {
-  color: var(--text);
-}
-
-@media (max-width: 40rem) {
-  .endorse {
-    display: none;
-  }
-}
-
 .nav {
   display: flex;
   gap: 0.25rem;
@@ -293,7 +291,8 @@ main:focus {
   text-decoration: none;
 }
 
-.nav a:hover {
+.nav a:hover,
+.nav a[aria-current] {
   color: var(--text);
   background: var(--fill);
 }
@@ -531,18 +530,18 @@ main:focus {
   max-inline-size: 52rem;
 }
 
-/* Hero (owner, 2026-12-16): on SShield's gold tint, the name, the one
- * headline, the line, the gold button and what it opens, and the capture of
- * SShield at work beside them; under each other on a narrow screen. */
+/* Hero (owner, 2026-12-16 and 2026-12-17): on SShield's ink, the one
+ * headline, the line, the gold button and what it opens, and SShield's panel
+ * at work beside them in a soft gold frame; under each other on a narrow
+ * screen. */
 
 .hero {
-  padding-block: clamp(2.5rem, 6vw, 4.5rem);
-  background: var(--tint);
+  padding-block: clamp(2rem, 5vw, 4rem) clamp(2.5rem, 6vw, 4.5rem);
 }
 
 .hero-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: clamp(2rem, 5vw, 4rem);
   align-items: center;
 }
@@ -586,27 +585,36 @@ main:focus {
   font-size: 0.875rem;
 }
 
-/* The capture of Sadim: what ships, in the reader's theme (a <picture> with a
- * dark source). */
-.capture {
-  margin: 0;
-}
-
-.capture picture {
+/* A cropped capture of Sadim, in the reader's theme (a <picture> with a dark
+ * source), at its own size or narrower: never scaled up. */
+.shot,
+.shot img {
   display: block;
 }
 
-.capture img {
-  display: block;
-  block-size: auto;
-  inline-size: 100%;
+.shot img {
   border-radius: 0.75rem;
+}
+
+/* The first picture sits in SShield's gold, a soft fill on the ink. */
+.hero-shot {
+  justify-self: end;
+  min-inline-size: 0;
+  padding: clamp(0.5rem, 2vw, 1.25rem);
+  border-radius: 1.25rem;
+  background: rgb(218 168 66 / 0.16);
+}
+
+.hero-shot .shot img {
   box-shadow: var(--shadow);
 }
 
 @media (max-width: 56rem) {
   .hero-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .hero-shot {
+    justify-self: start;
   }
 }
 
@@ -617,7 +625,7 @@ main:focus {
   }
 }
 
-/* The three steps the capture shows, side by side under a gold rule. */
+/* The three steps the first picture shows, side by side under a gold rule. */
 
 .steps {
   display: grid;
@@ -643,11 +651,6 @@ main:focus {
 
 .step p {
   color: var(--text-muted);
-}
-
-.steps + .note {
-  margin-block-start: 1.75rem;
-  font-size: 0.875rem;
 }
 
 @media (max-width: 44rem) {
@@ -680,6 +683,9 @@ main:focus {
   .band-shot {
     padding: 0.5rem;
     border-radius: 0.85rem;
+  }
+  .use-line {
+    padding-block: 1.25rem;
   }
   .lead {
     font-size: 1.0625rem;
@@ -723,14 +729,36 @@ main:focus {
 }
 
 .band-shot {
+  display: grid;
+  place-items: center;
   min-inline-size: 0;
   padding: clamp(0.75rem, 3vw, 2rem);
   border-radius: 1.25rem;
   background: var(--tint);
 }
 
-.band-shot .win {
-  box-shadow: var(--shadow);
+/* For products: one line on the main page, leading to its own page. */
+.use-line {
+  padding-block: 1.75rem;
+}
+
+.use-line .arrow-link {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+
+/* The page for products opens with its h1, as the waitlist does. */
+.use h1 {
+  font-size: clamp(2rem, 4.2vw, 3rem);
+  letter-spacing: -0.03em;
+}
+
+:lang(ar) .use h1 {
+  font-size: clamp(1.75rem, 3.6vw, 2.5rem);
+}
+
+.use h1 + .lead {
+  margin-block-start: 1rem;
 }
 
 @media (max-width: 56rem) {
@@ -907,443 +935,6 @@ main:focus {
   .foot-bar {
     margin-block-start: 1rem;
     padding-block-start: 0.5rem;
-  }
-}
-
-/* SShield in a browser (site/pictures.mjs) */
-
-/* A picture scales with its frame: every size inside is in em. */
-.pic-frame {
-  container-type: inline-size;
-  min-inline-size: 0;
-}
-
-/* The browser's own colours (SaqrCorp/SadimBrowser
- * theme/toolkit/themes/shared/sadim/tokens.css), so the pictures look like the
- * browser and not like this page. Text in them clears 4.5:1 on its surface. */
-.pic {
-  --b-accent: #6c4f98;
-  --b-on-accent: #ffffff;
-  --b-page: #ffffff;
-  --b-deck: #f4f3f8;
-  --b-field: #e9e8f0;
-  --b-text: #14151b;
-  --b-muted: #535b68;
-  --b-line: #e2e2e8;
-  --b-lines: #e7e6ee;
-  --b-disc: #14151b;
-  --b-canvas: #f4f3f8;
-  --b-card: #ffffff;
-  font-size: clamp(13.75px, 2.4cqi, 16px);
-  line-height: 1.45;
-  color: var(--b-text);
-}
-
-@media (prefers-color-scheme: dark) {
-  .pic {
-    --b-accent: #a795c1;
-    --b-on-accent: #14151b;
-    --b-page: #18191c;
-    --b-deck: #1e1e2a;
-    --b-field: #2a2b30;
-    --b-text: #ececee;
-    --b-muted: #a8adb6;
-    --b-line: #2e2f35;
-    --b-lines: #2b2c33;
-    --b-disc: transparent;
-    --b-canvas: #131319;
-    --b-card: #1e1e2a;
-  }
-}
-
-/* The page sets 1.8 on every Arabic element; the browser's own Arabic is a
- * little tighter. */
-:lang(ar) .pic,
-:lang(ar) .pic * {
-  line-height: 1.6;
-}
-
-.pic p,
-.pic ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.pic .icon {
-  inline-size: 1.15em;
-  block-size: 1.15em;
-  color: var(--b-muted);
-}
-
-.win {
-  overflow: hidden;
-  border: 1px solid var(--b-line);
-  border-radius: 0.85em;
-  background: var(--b-deck);
-}
-
-.win-tabs {
-  display: flex;
-  align-items: center;
-  gap: 0.5em;
-  padding: 0.5em 0.6em 0;
-}
-
-.tab {
-  display: flex;
-  align-items: center;
-  gap: 0.5em;
-  inline-size: min(14em, 60%);
-  padding: 0.45em 0.6em;
-  border-radius: 0.6em 0.6em 0 0;
-  background: var(--b-page);
-  font-size: 0.875em;
-}
-
-.tab-title {
-  flex: 1;
-  min-inline-size: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.tab-fav {
-  inline-size: 1em;
-  block-size: 1em;
-  border-radius: 0.25em;
-  background: var(--b-accent);
-  flex: none;
-}
-
-.pic .tab-x {
-  inline-size: 1em;
-  block-size: 1em;
-}
-
-.win-bar {
-  display: flex;
-  align-items: center;
-  gap: 0.75em;
-  padding: 0.5em 0.75em;
-  background: var(--b-page);
-  border-block-end: 1px solid var(--b-line);
-}
-
-.url {
-  flex: 1;
-  min-inline-size: 0;
-  display: flex;
-  align-items: center;
-  gap: 0.5em;
-  block-size: 2.3em;
-  padding-inline: 0.6em 0.35em;
-  border-radius: 0.75em;
-  background: var(--b-field);
-}
-
-.url-site {
-  display: grid;
-  place-items: center;
-}
-
-.url-host {
-  flex: 1;
-  min-inline-size: 0;
-  overflow: hidden;
-  white-space: nowrap;
-}
-
-.url .url-host {
-  font-size: 0.9375em;
-}
-
-.mark {
-  display: inline-grid;
-  place-items: center;
-  inline-size: 1.45em;
-  block-size: 1.45em;
-  border-radius: 999px;
-  background: var(--b-disc);
-  flex: none;
-}
-
-.mark img {
-  display: block;
-  inline-size: 1em;
-  block-size: 1em;
-}
-
-.win-body {
-  position: relative;
-  background: var(--b-page);
-}
-
-.pref-desc {
-  color: var(--b-muted);
-  font-size: 0.875em;
-}
-
-/* The dangerous-site page: Firefox's deceptive-site page in SShield's words,
- * in its red (#a4000f, white text 8.12:1; docs/SHIELD.md section 12.3). */
-.pic-danger .win-body {
-  overflow: hidden;
-}
-
-.url-type {
-  position: relative;
-  flex: 1;
-  min-inline-size: 0;
-  display: flex;
-}
-
-/* What hides the address until it is typed; the address is left to right in
- * both languages, so it uncovers from the left. */
-.url-cover {
-  position: absolute;
-  inset: 0;
-  background: var(--b-field);
-  transform: scaleX(0);
-  transform-origin: 100% 50%;
-}
-
-.load {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline: 0;
-  z-index: 1;
-  block-size: 0.2em;
-  background: var(--b-accent);
-  opacity: 0;
-  transform-origin: 0 50%;
-}
-
-[dir="rtl"] .load {
-  transform-origin: 100% 50%;
-}
-
-.warn {
-  display: grid;
-  gap: 0.85em;
-  align-content: start;
-  min-block-size: 22em;
-  padding: 2em clamp(1.25em, 6cqi, 3em);
-  background: #a4000f;
-  color: #ffffff;
-}
-
-.pic .warn-icon {
-  inline-size: 2.5em;
-  block-size: 2.5em;
-  color: #ffffff;
-}
-
-.warn-title {
-  font-size: 1.5em;
-  font-weight: 600;
-  line-height: 1.25;
-}
-
-.warn-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 0.6em;
-}
-
-.warn-btn {
-  padding: 0.5em 1em;
-  border: 1px solid #ffffff;
-  border-radius: 0.5em;
-  font-weight: 600;
-}
-
-.warn-back {
-  background: #ffffff;
-  color: #a4000f;
-}
-
-.warn-more {
-  display: grid;
-  gap: 0.6em;
-  padding-block-start: 0.85em;
-  border-block-start: 1px solid rgb(255 255 255 / 0.45);
-  font-size: 0.9375em;
-}
-
-.warn-link {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-
-/* Settings (pull request 41's shapes): a canvas, cards a step lighter, the
- * chosen section a solid pill. */
-.prefs {
-  display: grid;
-  grid-template-columns: minmax(0, 12em) minmax(0, 1fr);
-  gap: 1em;
-  padding: 1.25em 1em 1.5em;
-  background: var(--b-canvas);
-}
-
-.rail {
-  position: relative;
-}
-
-.rail li {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 0.6em;
-  block-size: 2.4em;
-  padding-inline: 0.85em;
-  border-radius: 999px;
-  font-size: 0.9375em;
-  white-space: nowrap;
-}
-
-.rail li.rail-gap {
-  block-size: 0.9em;
-}
-
-/* Over the third item: two rows and the gap between the groups. */
-.rail-pill {
-  position: absolute;
-  inset-block-start: calc(2.4em * 2 + 0.9em);
-  inset-inline: 0;
-  display: flex;
-  align-items: center;
-  gap: 0.6em;
-  block-size: 2.4em;
-  padding-inline: 0.85em;
-  border-radius: 999px;
-  background: var(--b-accent);
-  color: var(--b-on-accent);
-  font-size: 0.9375em;
-  white-space: nowrap;
-}
-
-.pic .rail-pill .icon {
-  color: var(--b-on-accent);
-}
-
-.pane {
-  display: grid;
-  gap: 0.9em;
-  align-content: start;
-  min-inline-size: 0;
-}
-
-.pane-title {
-  display: flex;
-  align-items: center;
-  gap: 0.5em;
-  font-size: 1.3em;
-  font-weight: 600;
-}
-
-.card {
-  display: grid;
-  gap: 0.75em;
-  padding: 1em 1.1em;
-  border-radius: 1.1em;
-  background: var(--b-card);
-}
-
-.pref {
-  display: flex;
-  align-items: center;
-  gap: 0.65em;
-}
-
-.pref-text {
-  display: grid;
-}
-
-.pref-label {
-  font-weight: 600;
-  font-size: 0.875em;
-}
-
-.box,
-.radio {
-  position: relative;
-  flex: none;
-  inline-size: 1.1em;
-  block-size: 1.1em;
-  border: 1.5px solid var(--b-muted);
-  border-radius: 0.3em;
-  align-self: start;
-  margin-block-start: 0.2em;
-}
-
-.radio {
-  border-radius: 999px;
-}
-
-.box.is-on,
-.radio.is-on {
-  border-color: var(--b-accent);
-  background: var(--b-accent);
-}
-
-.box.is-on::after {
-  content: "";
-  position: absolute;
-  inset: 0.15em 0.3em 0.3em;
-  border: solid var(--b-on-accent);
-  border-width: 0 0.15em 0.15em 0;
-  transform: rotate(45deg);
-}
-
-.radio.is-on::after {
-  content: "";
-  position: absolute;
-  inset: 0.25em;
-  border-radius: 999px;
-  background: var(--b-on-accent);
-}
-
-.pref-status {
-  justify-content: space-between;
-}
-
-.status {
-  display: grid;
-}
-
-.status > * {
-  grid-area: 1 / 1;
-  display: grid;
-}
-
-.status-was {
-  opacity: 0;
-}
-
-.pref-btn {
-  flex: none;
-  padding: 0.4em 0.85em;
-  border-radius: 0.5em;
-  background: var(--b-field);
-  font-weight: 500;
-}
-
-/* A narrow picture: the page's chrome stays, Settings drops its rail and the
- * side ad narrows, so every word stays at 12 px or more. */
-@container (max-width: 34rem) {
-  .bar-extra {
-    display: none;
-  }
-  .prefs {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .rail {
-    display: none;
-  }
-  .pref-wide .pref-desc {
-    display: none;
   }
 }
 
@@ -1593,4 +1184,9 @@ main:focus {
 /* The answers that say something went wrong (check, busy, leaving, gone). */
 .wl-state-icon.is-warn {
   color: var(--danger);
+}
+
+/* A name that must not break at its hyphen, such as the licence's. */
+.nobr {
+  white-space: nowrap;
 }

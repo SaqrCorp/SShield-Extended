@@ -14,7 +14,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
-import { statePage, waitlistPage, WAITLIST_STATES, page } from "../site/build.mjs";
+import { page, productsPage, statePage, WAITLIST_STATES, waitlistPage } from "../site/build.mjs";
 import { content } from "../site/content.mjs";
 import { SETTINGS, SITE } from "../lib/hosts.mjs";
 import worker from "../site/worker/index.mjs";
@@ -626,13 +626,16 @@ test("both languages show every feature, with no planning status, and a form tha
       assert.ok(s.includes(t.waitlist.states[state].title.replaceAll('"', "&quot;")), `${lang} ${state}`);
       assert.ok(s.includes(`href="${t.waitlist.path}"`));
     }
-    // The home page links it once, from the "use" section's links, never from
-    // the first screen or a bar under the header (owner, 2026-12-16).
+    // The products page links it once, from its links; the home page links
+    // the products page from one line, never the waitlist from the first
+    // screen or a bar under the header (owner, 2026-12-16 and 2026-12-17).
     const home = page(lang);
-    assert.equal(home.split(`href="${t.waitlist.path}"`).length - 1, 1, lang);
-    assert.ok(home.indexOf(`href="${t.waitlist.path}"`) > home.indexOf('id="use"'), lang);
-    assert.ok(home.includes(t.use.waitlist), lang);
+    assert.ok(!home.includes(`href="${t.waitlist.path}"`), lang);
+    assert.ok(home.indexOf(`href="${t.use.path}"`, home.indexOf('id="use"')) > 0, lang);
     assert.doesNotMatch(home, /notice-link|class="notice/, lang);
+    const products = productsPage(lang);
+    assert.equal(products.split(`href="${t.waitlist.path}"`).length - 1, 1, lang);
+    assert.ok(products.includes(t.use.waitlist), lang);
   }
   assert.equal(content.en.waitlist.path, "/waitlist/");
   assert.equal(content.ar.waitlist.path, "/ar/waitlist/");
