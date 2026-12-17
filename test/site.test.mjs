@@ -15,15 +15,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { brotliCompressSync, constants } from "node:zlib";
-import { CAPTURE, INDEXNOW_KEY_FILE, build, indexedAddresses, indexedOrigin, indexedUrls, isWorkersDev, lastmods, page, sitemap, sourceDay } from "../site/build.mjs";
+import { INDEXNOW_KEY_FILE, SHOTS, build, indexedAddresses, indexedOrigin, indexedUrls, isWorkersDev, lastmods, shotFile, shotFiles, sitemap, sourceDay } from "../site/build.mjs";
 import { CARD, CARDS, ICON_FILES, cardLines } from "../site/cards.mjs";
 import { GITHUB_ORG, ICONS_SITE, INDEXNOW_KEY, NOUR, SECURITY_CONTACT, SETTINGS, WASL } from "../lib/hosts.mjs";
 import { indexNowBody, sitemapEntries } from "../site/indexnow.mjs";
 import { LANGUAGE_NAMES, SITE, content } from "../site/content.mjs";
-import { num } from "../site/html.mjs";
 import { ICONS } from "../site/icons.mjs";
-import { prefsLabel, standardLists } from "../site/pictures.mjs";
-import { fetchStats, statsFrom } from "../site/stats.mjs";
 
 function shape(value) {
   if (Array.isArray(value)) return value.map(shape);
@@ -40,6 +37,11 @@ const pages = {
   en: readFileSync(join(out, "index.html"), "utf8"),
   ar: readFileSync(join(out, "ar", "index.html"), "utf8"),
   notFound: readFileSync(join(out, "404.html"), "utf8"),
+};
+// The page for products that carry SShield's lists, in each language.
+const products = {
+  en: readFileSync(join(out, "products", "index.html"), "utf8"),
+  ar: readFileSync(join(out, "ar", "products", "index.html"), "utf8"),
 };
 const read = path => readFileSync(join(out, path), "utf8");
 const abs = path => new URL(path, SITE).href;
@@ -64,7 +66,7 @@ test("English and Arabic have the same keys and lists", () => {
 
 test("every icon in site/icons.mjs is drawn on a page", () => {
   // site/html.mjs throws on a name that is not there, so this finds the unused.
-  const html = pages.en + pages.ar;
+  const html = Object.values(pages).join("") + Object.values(products).join("") + read("waitlist/index.html") + read("waitlist/thanks/index.html") + read("waitlist/check/index.html");
   for (const [name, body] of Object.entries(ICONS)) assert.ok(html.includes(body), name);
 });
 
@@ -120,7 +122,7 @@ test("the language menu: a globe and the language's name in the header's end and
     const html = pages[lang];
     const menus = [...html.matchAll(/<details class="menu lang-menu[^"]*" data-menu>([\s\S]*?)<\/details>/g)].map(m => m[1]);
     assert.equal(menus.length, 2, lang);
-    const header = html.slice(html.indexOf('<header class="top">'), html.indexOf("</header>"));
+    const header = html.slice(html.indexOf('<header class="top ink">'), html.indexOf("</header>"));
     const footer = html.slice(html.indexOf("<footer"));
     assert.ok(header.includes(menus[0]) && footer.includes(menus[1]), lang);
     for (const menu of menus) {
@@ -175,7 +177,7 @@ test("the footer links SShield's help, forum and ideas on Saqr Tech Community", 
 test("no page links or names a social account: Saqr Tech has none (owner, 2026-12-15)", () => {
   const settings = JSON.parse(readFileSync(new URL("../server.json", import.meta.url), "utf8"));
   assert.ok(!("x" in settings), "server.json has no x key");
-  for (const path of ["index.html", "ar/index.html", "404.html", "waitlist/index.html", "ar/waitlist/index.html"]) {
+  for (const path of ["index.html", "ar/index.html", "404.html", "waitlist/index.html", "ar/waitlist/index.html", "products/index.html", "ar/products/index.html"]) {
     const html = read(path);
     assert.doesNotMatch(html, /href="https?:\/\/(www\.)?(x|twitter)\.com/i, path);
     assert.doesNotMatch(html, /(?<![\w.+-])@SaqrCorp\b|(x|twitter)\.com\/SaqrCorp/i, path);
@@ -190,12 +192,8 @@ test("no page links or names a social account: Saqr Tech has none (owner, 2026-1
 });
 
 test("the words keep the house rules", () => {
-  const text = JSON.stringify(content) + Object.values(pages).join("");
+  const text = JSON.stringify(content) + Object.values(pages).join("") + Object.values(products).join("");
   assert.doesNotMatch(text, /[\u2013\u2014]/, "no en or em dashes");
-  // Sadim's beta is public (its download page, read 2026-12-14): the page names
-  // it where it links it and under its capture, and the drawn pictures still
-  // say "the browser".
-  for (const lang of ["en", "ar"]) assert.doesNotMatch(JSON.stringify(content[lang].ui), /\bSadim\b|سديم/, lang);
   assert.doesNotMatch(text, /\b(revolutionary|world-class|next-generation|game-changing|cutting-edge|unparalleled)\b/i);
   // Voice rules for the page: no regional pitch, no claim of a first, no lifeless corporate words, no exclamation marks.
   // The language switch says العربية; that names a language, not a market.
@@ -217,7 +215,7 @@ test("the words keep the house rules", () => {
   );
   assert.doesNotMatch(copy, /[?\u061f](\s|"|$)/, "no rhetorical questions");
   for (const lang of ["en", "ar"]) {
-    for (const title of [content[lang].meta.title, content[lang].waitlist.meta.title]) {
+    for (const title of [content[lang].meta.title, content[lang].waitlist.meta.title, content[lang].use.meta.title]) {
       assert.doesNotMatch(title, /:/, `${lang}: no colon-led title`);
     }
   }
@@ -230,34 +228,10 @@ test("the words keep the house rules", () => {
   );
   assert.doesNotMatch(copy, /bilingual|both languages|two languages|\bEnglish\b|بلغتين|باللغتين|ثنائي اللغة|الإنجليزية/i, "no language support as a selling point");
   assert.doesNotMatch(copy, /\bindependent\b|مستقل/i, "no 'independent'");
-  assert.doesNotMatch(copy, /\bEgypt|\bCairo\b|مصر|القاهرة/i, "no nationality lead");
+  // مصرف (a bank) is not مصر.
+  assert.doesNotMatch(copy, /\bEgypt|\bCairo\b|مصر(?!ف)|القاهرة/i, "no nationality lead");
   assert.match(content.en.meta.description, /open source/i);
   assert.match(content.ar.meta.description, /مفتوح المصدر/);
-});
-
-test("the pictures say what they show, with the lists' own numbers", () => {
-  const lists = standardLists();
-  assert.ok(lists > 0);
-  for (const lang of ["en", "ar"]) {
-    const t = content[lang];
-    const html = pages[lang];
-    // Two drawn pictures, each one image with a label, and the hero's capture.
-    assert.equal((html.match(/class="pic pic-[a-z]+" role="img" aria-label="/g) ?? []).length, 2, lang);
-    assert.ok(html.includes(` ${num(lang, lists)} `), lang);
-    assert.ok(html.includes(t.ui.prefs.inUse.replace("{n}", num(lang, lists))), lang);
-    assert.doesNotMatch(html, /\{date\}|\{n\}/, lang);
-  }
-});
-
-test("the Settings picture counts the live bundle's lists when the build has them", () => {
-  const stats = { issued: "2026-12-15", lists: 13, blockRules: 1, dangerous: 1, rules: {}, standard: 11 };
-  for (const lang of ["en", "ar"]) {
-    const t = content[lang];
-    const html = page(lang, stats);
-    assert.ok(html.includes(t.ui.prefs.inUse.replace("{n}", num(lang, 11))), lang);
-    assert.ok(html.includes(prefsLabel(t, lang, stats)), lang);
-    assert.ok(prefsLabel(t, lang, stats).includes(num(lang, 11)), lang);
-  }
 });
 
 // A WebP's width and height, from its VP8, VP8L or VP8X chunk.
@@ -275,38 +249,68 @@ function webpSize(file) {
   return { width: data.readUIntLE(24, 3) + 1, height: data.readUIntLE(27, 3) + 1 };
 }
 
-test("the hero is a capture of Sadim, described in its alt and named under it (owner, 15 December 2026)", () => {
+test("each section has one real capture of Sadim, cropped to what it talks about, in both themes and at 1x and 2x (owner, 2026-12-17)", () => {
+  const alts = { panel: "browser", warning: "danger", settings: "settings" };
   for (const lang of ["en", "ar"]) {
     const t = content[lang];
-    // One capture per theme, the same size; the dark one under prefers-color-scheme.
-    for (const theme of ["light", "dark"]) {
-      const file = join(out, CAPTURE.file(lang, theme));
-      assert.ok(existsSync(file), file);
-      assert.deepEqual(webpSize(file), { width: CAPTURE.width, height: CAPTURE.height }, `${lang} ${theme}`);
+    const html = pages[lang];
+    for (const [name, sizes] of Object.entries(SHOTS)) {
+      const [w, h] = sizes[lang];
+      // Every file exists at the drawn size and twice it, in the page's language.
+      const files = shotFiles(name, lang);
+      assert.ok(files.length == 2 || files.length == 4, `${lang} ${name}`);
+      for (const file of files) {
+        const width = Number(file.match(/-(\d+)\.webp$/)[1]);
+        assert.ok(width == w || width == w * 2, file);
+        assert.deepEqual(webpSize(join(out, file)), { width, height: Math.round((h * width) / w) }, file);
+      }
+      // One picture on the page, its alt saying what it shows.
+      const pictures = [...html.matchAll(new RegExp(`<picture class="shot shot-${name}">([\\s\\S]*?)</picture>`, "g"))];
+      assert.equal(pictures.length, 1, `${lang} ${name}`);
+      const img = pictures[0][1].match(/<img ([^>]*)>/)[1];
+      assert.ok(img.includes(`src="${shotFile(name, lang, "light", w)}"`), `${lang} ${name}`);
+      assert.ok(img.includes(`alt="${t[alts[name]].label}"`), `${lang} ${name}`);
+      assert.ok(img.includes(`width="${w}" height="${h}"`), `${lang} ${name}`);
+      if (files.length == 4) assert.ok(pictures[0][1].includes(`media="(prefers-color-scheme: dark)" srcset="${shotFile(name, lang, "dark", w)} 1x`), `${lang} ${name}`);
     }
-    const start = pages[lang].indexOf('<section class="hero"');
-    const hero = pages[lang].slice(start, pages[lang].indexOf("</section>", start));
-    const figure = hero.match(/<figure class="capture">\s*<picture>\s*<source ([^>]*)>\s*<img ([^>]*)>\s*<\/picture>\s*<\/figure>/);
-    assert.ok(figure, lang);
-    const [, source, img] = figure;
-    assert.ok(source.includes('media="(prefers-color-scheme: dark)"'), lang);
-    assert.ok(source.includes(`srcset="${CAPTURE.file(lang, "dark")}"`), lang);
-    assert.notEqual(CAPTURE.file(lang, "dark"), CAPTURE.file(lang), lang);
-    // The build it came from is named under the steps, below the fold.
-    const browser = pages[lang].slice(pages[lang].indexOf('id="browser"'));
-    const caption = browser.match(/<p class="note">([^<]*)<\/p>/)[1];
-    assert.ok(img.includes(`src="${CAPTURE.file(lang)}"`), lang);
-    assert.ok(img.includes(`alt="${t.browser.label}"`), lang);
-    assert.ok(img.includes(`width="${CAPTURE.width}" height="${CAPTURE.height}"`), lang);
-    assert.equal(caption, t.browser.source, lang);
-    // A release (153.9.0.1b1) or a test build of main (153.9.0.1a0).
-    assert.match(caption, /\b153\.9\.0\.1[ab]\d+\b/, lang);
-    // The alt says what the panel shows: the count, and the ad and trackers.
-    assert.ok(t.browser.label.includes(num(lang, 3)), lang);
-    // The capture shows one page state: SShield's 3 is 1 ad and 2 trackers, and
-    // the alt names no zero count (owner, 2026-12-16: a zero reads as broken).
+    // The hero holds the panel and loads it first.
+    const start = html.indexOf('<section class="hero ink"');
+    const hero = html.slice(start, html.indexOf("</section>", start));
+    assert.match(hero, /<picture class="shot shot-panel">[\s\S]*fetchpriority="high"/, lang);
+    // No caption naming a build, and no drawn pictures.
+    assert.doesNotMatch(html, /Captured from|class="capture"|class="pic |153\.9\.0/, lang);
+    // The alt says what the panel shows: SShield's 3 is 1 ad and 2 trackers, and
+    // it names no zero count (owner, 2026-12-16: a zero reads as broken).
     assert.ok(t.browser.label.includes(lang == "en" ? "1 ad and 2 trackers" : "إعلانٌ واحد ومتتبعان"), lang);
     assert.doesNotMatch(t.browser.label, /\b0\b|٠/, lang);
+  }
+});
+
+test("the header has the logo alone, on the dark ink with the hero (owner, 2026-12-17)", () => {
+  for (const html of [...Object.values(products), pages.en, pages.ar]) {
+    assert.match(html, /<header class="top ink">/);
+    const header = html.slice(html.indexOf('<header class="top ink">'), html.indexOf("</header>"));
+    assert.doesNotMatch(header, /class="endorse|Saqr Tech|صقر تك/);
+  }
+});
+
+test("the products page: its own address and title, linked from one line on the home page, with the waitlist once (owner, 2026-12-17)", () => {
+  for (const lang of ["en", "ar"]) {
+    const t = content[lang];
+    const html = pages[lang];
+    // The home page keeps one line for products, and none of the section's words.
+    const start = html.indexOf('<section class="section use-line" id="use"');
+    assert.ok(start > 0, lang);
+    const line = html.slice(start, html.indexOf("</section>", start));
+    assert.ok(line.includes(`href="${t.use.path}"`) && line.includes(t.use.line), lang);
+    assert.ok(!html.includes(`href="${t.waitlist.path}"`), lang);
+    // The products page has the section as its one H1, and the nav marks it.
+    const page = products[lang];
+    assert.equal((page.match(/<h1\b/g) ?? []).length, 1, lang);
+    assert.match(page, /<h1 [^>]*class="use-title"/, lang);
+    assert.ok(page.includes(`<title>${t.use.meta.title}</title>`), lang);
+    assert.ok(page.includes(`href="${t.use.path}" aria-current="page"`), lang);
+    assert.equal(page.split(`href="${t.waitlist.path}"`).length - 1, 1, lang);
   }
 });
 
@@ -314,7 +318,7 @@ test("task first: one fixed outcome headline, the line, then the gold button and
   for (const lang of ["en", "ar"]) {
     const t = content[lang];
     const html = pages[lang];
-    const start = html.indexOf('<section class="hero"');
+    const start = html.indexOf('<section class="hero ink"');
     const hero = html.slice(start, html.indexOf("</section>", start));
     // One headline, the outcome, written once in the page's words; never the bare name.
     assert.equal((html.match(/<h1\b/g) ?? []).length, 1, lang);
@@ -364,7 +368,7 @@ function pageText(html) {
 test("Arabic uses the glossary: المتتبعات for trackers and يحظر for block (owner, 15 December 2026)", () => {
   const arabic = [
     ...strings(content.ar),
-    ...["ar/index.html", "ar/waitlist/index.html"].map(path => pageText(read(path))),
+    ...["ar/index.html", "ar/products/index.html", "ar/waitlist/index.html"].map(path => pageText(read(path))),
   ].join("\n");
   assert.doesNotMatch(arabic, /أدوات التتبع/, "trackers are المتتبعات");
   assert.doesNotMatch(arabic, /حجب|محجوب/, "block is يحظر, محظور, حظر");
@@ -376,7 +380,7 @@ test("Arabic uses the glossary: المتتبعات for trackers and يحظر for
 test("Arabic pages write Arabic-Indic digits outside code, addresses and versions (owner, 15 December 2026)", () => {
   // What keeps Western digits: names that carry them, versions, and addresses.
   const kept = /MPL-2\.0|Ed25519|SHA-256|sha256|\b\d+(\.\d+)+([ab]\d+)?\b|https?:\/\/\S+|[\w.-]+\.(example|dev|com|net|org)\b|\/[\w/.-]*/gi;
-  const paths = ["ar/index.html", "ar/waitlist/index.html", "404.html"];
+  const paths = ["ar/index.html", "ar/products/index.html", "ar/waitlist/index.html", "404.html"];
   for (const kind of ["check", "busy", "thanks", "confirmed", "left", "leaving", "gone"]) {
     const path = `ar/waitlist/${kind}/index.html`;
     if (existsSync(join(out, path))) paths.push(path);
@@ -558,55 +562,33 @@ test("one gold button a page, and no planning status in the copy", () => {
   for (const path of ["index.html", "ar/index.html", "waitlist/index.html", "ar/waitlist/index.html"]) {
     assert.equal((read(path).match(/class="btn btn-gold/g) ?? []).length, 1, path);
   }
+  // The products page's actions are plain links: there is nothing to get there.
+  for (const path of ["products/index.html", "ar/products/index.html"]) {
+    assert.doesNotMatch(read(path), /class="btn btn-gold/, path);
+  }
   const get = cssRules().find(r => r.head == ".tool-get");
   assert.doesNotMatch(JSON.stringify(get.decls), /gold/);
 });
 
-test("the manifest's counts are read only when it verifies, and the page shows no counts but the Settings picture's (owner, 2026-12-16)", async () => {
-  const manifest = {
-    issued: "2026-12-13T06:00:00Z",
-    lists: [
-      { id: "easylist", category: "ads", rules: 80000 },
-      { id: "easyprivacy", category: "trackers", rules: 50000 },
-      { id: "phishing-domains", category: "dangerous", rules: 300000 },
-    ],
-  };
-  const stats = statsFrom(manifest);
-  assert.deepEqual(
-    { ...stats, rules: undefined },
-    { issued: "2026-12-13", lists: 3, blockRules: 130000, dangerous: 300000, rules: undefined, standard: 3 },
-  );
-  for (const lang of ["en", "ar"]) {
-    const html = page(lang, stats);
-    // No figures and no table of counts: a number the reader did not ask for,
-    // and a zero, never show.
-    assert.doesNotMatch(html, new RegExp(`${num(lang, 130000)}|${num(lang, 300000)}|stats-title|<table`), lang);
+test("the page shows no counts: a number the reader did not ask for, and a zero, never show (owner, 2026-12-17)", () => {
+  for (const html of [pages.en, pages.ar, products.en, products.ar]) {
+    assert.doesNotMatch(html, /stats-title|<table|153\.9\.0|\{n\}|\{date\}/);
   }
-
-  const warn = console.warn;
-  console.warn = () => {};
-  try {
-    const answer = (status, body) => async () => new Response(body, { status });
-    assert.equal(await fetchStats("https://example.invalid/", { fetchImpl: answer(503, "") }), null);
-    assert.equal(await fetchStats("https://example.invalid/", { fetchImpl: answer(200, "{}") }), null);
-    const offline = async () => {
-      throw new Error("offline");
-    };
-    assert.equal(await fetchStats("https://example.invalid/", { fetchImpl: offline }), null);
-  } finally {
-    console.warn = warn;
-  }
+  assert.ok(!existsSync(new URL("../site/stats.mjs", import.meta.url)), "the page reads no live numbers");
 });
 
 test("each page has its own link preview, in its language", () => {
+  // The products page shows the main page's card (site/cards.mjs).
   const indexed = {
     "/": ["home", "en"],
     "/ar/": ["home", "ar"],
-    "/waitlist/": ["waitlist", "en"],
-    "/ar/waitlist/": ["waitlist", "ar"],
+    "/products/": ["home", "en", "use"],
+    "/ar/products/": ["home", "ar", "use"],
+    "/waitlist/": ["waitlist", "en", "waitlist"],
+    "/ar/waitlist/": ["waitlist", "ar", "waitlist"],
   };
   const titles = new Set();
-  for (const [path, [kind, lang]] of Object.entries(indexed)) {
+  for (const [path, [kind, lang, inner]] of Object.entries(indexed)) {
     const html = read(`${path}index.html`);
     const other = lang == "en" ? "ar" : "en";
     const c = CARDS.find(x => x.lang == lang && x.file == `/og/${kind}-${lang}.png`);
@@ -634,7 +616,7 @@ test("each page has its own link preview, in its language", () => {
     // Open Graph comes before the stylesheet, early in <head>.
     assert.ok(html.indexOf('property="og:image"') < html.indexOf('rel="stylesheet"'), path);
     // Structured data: the site, its publisher, and SShield on the main pages;
-    // the way back on the waitlist.
+    // the way back on the products page and the waitlist.
     const graph = jsonLd(html);
     const types = graph.map(node => node["@type"]);
     assert.ok(types.includes("WebSite") && types.includes("Organization"), path);
@@ -651,7 +633,7 @@ test("each page has its own link preview, in its language", () => {
       sameAs: ["https://github.com/SaqrCorp"],
     }, path);
     for (const node of graph.filter(n => "publisher" in n)) assert.deepEqual(node.publisher, { "@id": "https://saqrcorp.tech/#organization" }, path);
-    if (kind == "home") {
+    if (!inner) {
       const app = graph.find(n => n["@type"] == "SoftwareApplication");
       assert.equal(app.name, "SShield", path);
       // No price, so no search result calls SShield free (owner, 2026-12-16).
@@ -661,7 +643,7 @@ test("each page has its own link preview, in its language", () => {
     } else {
       const list = graph.find(n => n["@type"] == "BreadcrumbList");
       assert.deepEqual(graph.find(n => n["@type"] == "WebPage").breadcrumb, { "@id": list["@id"] }, path);
-      assert.deepEqual(list.itemListElement.map(i => i.name), ["SShield", content[lang].waitlist.crumb], path);
+      assert.deepEqual(list.itemListElement.map(i => i.name), ["SShield", content[lang][inner].crumb], path);
       const crumbs = list.itemListElement;
       assert.deepEqual(
         crumbs.map(i => i.item),
@@ -704,7 +686,7 @@ test("the cards are 1200x630 PNGs under 300 KB whose alt names every line they s
 test("the sitemap, robots.txt and manifests name the page's one origin", () => {
   const sitemap = read("sitemap.xml");
   const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
-  assert.deepEqual(locs, ["/", "/ar/", "/waitlist/", "/ar/waitlist/"].map(abs));
+  assert.deepEqual(locs, ["/", "/ar/", "/products/", "/ar/products/", "/waitlist/", "/ar/waitlist/"].map(abs));
   assert.deepEqual(indexedUrls(), locs);
   // Each entry names both languages and the default, the same three as its pair's, and each page names the same.
   assert.equal((sitemap.match(/<xhtml:link rel="alternate" hreflang="(en|ar|x-default)"/g) ?? []).length, locs.length * 3);
@@ -738,28 +720,25 @@ test("the sitemap, robots.txt and manifests name the page's one origin", () => {
   assert.match(read("_headers"), /manifest-src 'self'/);
 });
 
-test("each sitemap address has a lastmod: the day its sources last changed, or the bundle's day for the main pages", () => {
+test("each sitemap address has a lastmod: the day its sources last changed", () => {
   const entries = sitemapEntries(read("sitemap.xml"));
   const source = sourceDay();
   // Tests run in a git checkout; the day is a commit's, so the same on every build.
   assert.match(source, /^\d{4}-\d{2}-\d{2}$/);
   assert.ok(source <= new Date().toISOString().slice(0, 10));
   assert.equal(sourceDay(), source, "stable from one build to the next");
-  assert.deepEqual(entries.map(e => e.lastmod), [source, source, source, source]);
+  assert.deepEqual(entries.map(e => e.lastmod), Array(6).fill(source));
   // lastmod comes right after loc, as the sitemap schema orders them.
-  assert.equal((read("sitemap.xml").match(/<\/loc>\n    <lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>\n    <xhtml:link/g) ?? []).length, 4);
-  // A bundle issued after the last change moves only the main pages, which state its numbers and date.
-  assert.deepEqual(lastmods({ issued: "2026-12-20" }, "2026-12-16"), { home: "2026-12-20", waitlist: "2026-12-16" });
-  assert.deepEqual(lastmods({ issued: "2026-12-10" }, "2026-12-16"), { home: "2026-12-16", waitlist: "2026-12-16" });
-  const days = sitemapEntries(sitemap(lastmods({ issued: "2026-12-20" }, "2026-12-16"))).map(e => e.lastmod);
-  assert.deepEqual(days, ["2026-12-20", "2026-12-20", "2026-12-16", "2026-12-16"]);
+  assert.equal((read("sitemap.xml").match(/<\/loc>\n    <lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>\n    <xhtml:link/g) ?? []).length, 6);
+  // The pages state no live numbers, so every page moves only with its sources.
+  assert.deepEqual(lastmods("2026-12-16"), { home: "2026-12-16", products: "2026-12-16", waitlist: "2026-12-16" });
   // When git cannot say, lastmod is left out rather than guessed.
   const broken = () => {
     throw new Error("not a git repository");
   };
   assert.equal(sourceDay(undefined, broken), "");
   assert.equal(sourceDay(undefined, () => "fatal\n"), "");
-  assert.doesNotMatch(sitemap(lastmods(null, "")), /<lastmod>/);
+  assert.doesNotMatch(sitemap(lastmods("")), /<lastmod>/);
   // The day is read in UTC from the first-parent line, so a merge counts on its own day.
   let asked;
   sourceDay(["site"], (cmd, args, options) => {
@@ -774,7 +753,7 @@ test("no address a search engine reads names workers.dev: canonical, og:url, hre
   assert.match(SETTINGS.site, /\.workers\.dev\/$/);
   assert.equal(indexedOrigin(), new URL(SETTINGS.canonical.site).origin);
   assert.doesNotMatch(SITE, /workers\.dev/);
-  const files = ["index.html", "ar/index.html", "waitlist/index.html", "ar/waitlist/index.html", "404.html", "sitemap.xml", "robots.txt", ".well-known/security.txt"];
+  const files = ["index.html", "ar/index.html", "products/index.html", "ar/products/index.html", "waitlist/index.html", "ar/waitlist/index.html", "404.html", "sitemap.xml", "robots.txt", ".well-known/security.txt"];
   for (const lang of ["en", "ar"]) for (const state of ["thanks", "check", "busy", "confirmed", "leaving", "left", "gone"]) files.push(`${content[lang].waitlist.path.slice(1)}${state}/index.html`);
   for (const file of files) {
     const text = read(file);
@@ -837,9 +816,8 @@ test("IndexNow: the key file is at the root with the key as its whole body, and 
   });
   assert.equal(indexNowBody(xml).host, "sshield.saqrcorp.tech");
   // The daily rebuild names only the pages whose lastmod is that day, and sends nothing when none is.
-  const days = sitemap(lastmods({ issued: "2026-12-20" }, "2026-12-16"));
-  assert.deepEqual(indexNowBody(days, { changedOn: "2026-12-20" }).urlList, indexedUrls().slice(0, 2));
-  assert.deepEqual(indexNowBody(days, { changedOn: "2026-12-16" }).urlList, indexedUrls().slice(2));
+  const days = sitemap(lastmods("2026-12-16"));
+  assert.deepEqual(indexNowBody(days, { changedOn: "2026-12-16" }).urlList, indexedUrls());
   assert.equal(indexNowBody(days, { changedOn: "2026-12-21" }), null);
   // Never an address on another host.
   assert.throws(() => indexNowBody("<url>\n    <loc>https://secure.one.workers.dev/</loc>\n  </url>"), /is not on/);
