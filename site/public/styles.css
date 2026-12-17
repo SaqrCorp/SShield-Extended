@@ -80,29 +80,32 @@
   --section: clamp(4rem, 9vw, 7rem);
   --top: 4rem;
 
-  /* Motion tokens (owner, 2026-12-17). The easings and the two durations are
-   * Saqr Icons' (SaqrCorp/icons.saqrtech.github.io website/src/styles/
-   * tokens.css: --ease-out-expo, --ease-out-quart, 0.18s and 0.3s); calm is a
-   * sine in and out for the slow breathing. --dir is the line's direction, so
-   * a move along it turns in Arabic. */
-  --ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-quart: cubic-bezier(0.25, 1, 0.5, 1);
-  --ease-calm: cubic-bezier(0.37, 0, 0.63, 1);
-  --dur-fast: 180ms;
-  --dur: 300ms;
-  --dur-draw: 600ms;
-  --step: 90ms;
-  --life: 7s;
-  --story: 9s;
+  /* Motion tokens: one system for every Saqr Tech site, read from recorded
+   * references (SaqrCorp/saqrcorp.github.io docs/research/
+   * 2026-12-17-motion-references.md). A part arrives once, in --dur-slow on
+   * --ease-out (Dust's measured arrival curve), rising --rise; parts that
+   * belong together arrive --stagger apart, and a picture's beats --beat
+   * apart; a control answers in --dur-fast on --ease-standard. --dir is the
+   * line's direction and --start its start, so Arabic mirrors. */
+  --ease-out: cubic-bezier(0.215, 0.61, 0.355, 1);
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-fast: 150ms;
+  --dur-slow: 500ms;
+  --stagger: 80ms;
+  --beat: 160ms;
+  --rise: 1rem;
+  --start: left;
   --dir: 1;
 }
 
 [dir="rtl"] {
   --dir: -1;
+  --start: right;
 }
 
 [dir="ltr"] {
   --dir: 1;
+  --start: left;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -699,7 +702,6 @@ main:focus {
 }
 
 .hero-shot {
-  position: relative;
   min-inline-size: 0;
 }
 
@@ -820,7 +822,7 @@ main:focus {
   gap: 0.6rem 1.25rem;
   margin: 1.5rem 0 0;
   padding: 0 0 0 0;
-  padding-inline-start: max(11%, 3rem);
+  padding-inline-start: 11%;
   list-style: none;
   counter-reset: pin;
   color: var(--text-muted);
@@ -873,7 +875,6 @@ main:focus {
     gap: 0.4rem;
     margin-block-start: 1.25rem;
     padding: 0;
-    padding-inline-end: 3rem;
   }
   .pin,
   .notes li::before {
@@ -1844,23 +1845,42 @@ main:focus {
   white-space: nowrap;
 }
 
-/* Motion (owner, 2026-12-17: "add more lifeness and motion"). Everything
- * moves with opacity and transform only (translate and scale are transform's
- * parts), and a line draws with stroke-dashoffset, so nothing around it moves;
- * all of it only for readers who have not asked for less motion, and the page
- * is whole and still without it, and without script.
- *
- * The hero's panel grows from 94% to its full size over the first 60% of a
- * screen of scrolling, from its top edge, tied to the scroll and not to time.
- * Where scroll timelines do not run, it is at its full size from the start. */
-@keyframes hero-open {
+/* Motion: one system for every Saqr Tech site, read from recorded references
+ * (SaqrCorp/saqrcorp.github.io docs/research/2026-12-17-motion-references.md).
+ * Three kinds of movement, no others:
+ * - Arrive: a part fades in and rises --rise once, in --dur-slow on --ease-out,
+ *   the first time it comes into view; parts that belong together arrive one
+ *   after another, --stagger apart, in reading order (data-reveal="1", "2",
+ *   ...; page.js marks it is-in and stops watching it). Nothing scrubs with the
+ *   scroll.
+ * - Show the product working: a picture plays its task once, one beat at a
+ *   time, each beat an arrival (or a strike wiped in from the line's start),
+ *   and rests on its last frame within five seconds, so it needs no pause
+ *   control (WCAG 2.2.2). The hero plays from the first paint and again only
+ *   when it comes back into view (is-waiting while it is out); a section's
+ *   drawing plays once as it comes in. Nothing floats, breathes or loops, and
+ *   the backdrop (the drawn window) never moves.
+ * - Respond: a control answers a pointer or a press in --dur-fast.
+ * Opacity and transform only (translate and scale are its parts), never
+ * layout, all under prefers-reduced-motion: no-preference. A part waits hidden
+ * only under .js (page.js), so without script or with less motion every page
+ * is whole and still. The headline, its line and the button never move (task
+ * first). */
+@keyframes arrive {
   from {
-    transform: scale(0.94);
+    opacity: 0;
+    translate: 0 var(--from, var(--rise));
   }
 }
 
-/* A menu opens from its button in 150 ms: down from the header's, up from
- * the footer's. It closes at once: a closed <details> hides its list. */
+@keyframes wipe {
+  from {
+    scale: 0 1;
+  }
+}
+
+/* A menu opens from its button in --dur-fast: down from the header's, up
+ * from the footer's. It closes at once: a closed <details> hides its list. */
 @keyframes menu-in {
   from {
     opacity: 0;
@@ -1876,224 +1896,98 @@ main:focus {
   --menu-from: 0.4rem;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .menu[open] > .menu-list {
-    animation: menu-in 150ms ease-out;
-  }
-}
+/* The hero's story, one clock from the first paint: the page loads without
+ * its ads (the slots are struck), the page's pin; the ad arrives and is
+ * struck, then the tracker; the count on the mark; the panel naming what it
+ * stopped. Each pin with its note. Still from 3.9 s. */
+.s1 { --at: 300ms; }
+.s2 { --at: 380ms; }
+.s3 { --at: 700ms; }
+.s4 { --at: 780ms; }
+.s5 { --at: 1300ms; }
+.s6 { --at: 1700ms; }
+.s7 { --at: 1900ms; }
+.s8 { --at: 2300ms; }
+.s9 { --at: 2700ms; }
+.s10 { --at: 2780ms; }
+.s11 { --at: 3300ms; }
+.s12 { --at: 3380ms; }
 
-@supports (animation-timeline: scroll()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .hero-shot .stage {
-      transform-origin: 50% 0;
-      animation: hero-open linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0 60vh;
-    }
-  }
-}
-
-/* The hero's pause button: clear of the drawing, in the room the notes leave
- * free (their start on a wide screen, their end on a phone), out of the flow,
- * so showing it moves nothing. page.js shows it only when the stage's life
- * runs; pressed, the play mark shows. */
-.pause {
-  position: absolute;
-  inset-block-end: 0;
-  inset-inline-start: 0;
-  display: grid;
-  place-items: center;
-  inline-size: 2.25rem;
-  block-size: 2.25rem;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: var(--fill);
-  color: var(--text);
-  cursor: pointer;
-}
-
-.pause[hidden],
-.pause[aria-pressed="true"] .on-run,
-.pause:not([aria-pressed="true"]) .on-still {
-  display: none;
-}
-
-.pause .icon {
-  inline-size: 1rem;
-  block-size: 1rem;
-}
-
-@media (max-width: 40rem) {
-  .pause {
-    inset-inline-start: auto;
-    inset-inline-end: 0;
-  }
-}
-
-/* A drawing's parts: each waits its steps, then acts out what it shows. */
-@keyframes rise {
-  from {
-    opacity: 0;
-    translate: 0 0.75rem;
-  }
-}
-
-@keyframes in-line {
-  from {
-    opacity: 0;
-    translate: -0.75rem 0;
-  }
-}
-
-@keyframes drop {
-  from {
-    opacity: 0;
-    translate: 0 -1rem;
-  }
-}
-
-@keyframes fade {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes pop {
-  from {
-    opacity: 0;
-    scale: 0.4;
-  }
-}
-
-@keyframes stamp {
-  from {
-    opacity: 0;
-    scale: 1.6;
-  }
-}
-
-@keyframes draw {
-  from {
-    stroke-dashoffset: 1;
-  }
-}
-
-/* The hero's life: the stage breathes a few px, and the story replays: the
- * ad and the tracker are struck again and each pin calls in turn. */
-@keyframes float {
-  to {
-    translate: 0 -0.3rem;
-  }
-}
-
-@keyframes strike-again {
-  0%,
-  70% {
-    stroke-dashoffset: 0;
-  }
-  78% {
-    stroke-dashoffset: 1;
-  }
-}
-
-@keyframes call {
-  0%,
-  100% {
-    opacity: 0;
-  }
-  2% {
-    opacity: 0.8;
-    scale: 1;
-  }
-  14% {
-    opacity: 0;
-    scale: 2.2;
-  }
-}
-
+/* A section drawing's beats, in order. */
 .t1 { --t: 1; }
 .t2 { --t: 2; }
 .t3 { --t: 3; }
 .t4 { --t: 4; }
 .t5 { --t: 5; }
 .t6 { --t: 6; }
-.t7 { --t: 7; }
-.t8 { --t: 8; }
-.t9 { --t: 9; }
+
+/* Inside a picture a beat rises half as far, and a strike is wiped in from
+ * the line's start; in a drawing that mirrors, its own left is that start. */
+.art :is(.b, .w) {
+  --from: calc(var(--rise) / 2);
+}
+
+.w {
+  transform-box: fill-box;
+  transform-origin: var(--start) center;
+}
+
+[dir="rtl"] :is(.turn, .stage-back) {
+  --start: left;
+}
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Parts: in the hero on load (its parts all start within 0.9 s and end by
-   * 1.5 s), in a section drawing once it comes into view. The capture, the
-   * headline and the button never wait. */
-  .on :is(.r, .l, .dn, .o, .p, .st, .s) {
-    animation: var(--dur-draw) var(--ease) calc(var(--t, 0) * var(--step)) both;
+  /* Arrive. */
+  .js [data-reveal] {
+    transition: opacity var(--dur-slow) var(--ease-out), translate var(--dur-slow) var(--ease-out);
   }
-  .on .r { animation-name: rise; }
-  .on .l { animation-name: in-line; }
-  .on .dn { animation-name: drop; }
-  .on .o { animation-name: fade; }
-  .on .p { animation-name: pop; }
-  .on .st { animation-name: stamp; }
-  .on .s {
-    animation-name: draw;
-    stroke-dasharray: 1;
-    vector-effect: none;
-  }
-  .on :is(.p, .st) {
-    transform-box: fill-box;
-    transform-origin: center;
-  }
-  /* A section drawing waits, drawn, until page.js sees it come into view. */
-  .live .scene:not(.on) :is(.r, .l, .dn, .o, .p, .st, .s) {
+  .js [data-reveal]:not(.is-in) {
     opacity: 0;
+    translate: 0 var(--rise);
+  }
+  .js [data-reveal="2"] {
+    transition-delay: var(--stagger);
+  }
+  .js [data-reveal="3"] {
+    transition-delay: calc(2 * var(--stagger));
+  }
+  .js [data-reveal="4"] {
+    transition-delay: calc(3 * var(--stagger));
   }
 
-  /* The hero's life, with page.js only, so its pause button is there. */
-  .live .stage-shot {
-    animation: float var(--life) var(--ease-calm) infinite alternate;
+  /* Show the product working: the hero's story. */
+  .hero-shot:not(.is-waiting) :is(.s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11, .s12) {
+    animation: arrive var(--dur-slow) var(--ease-out) var(--at) both;
   }
-  .live .chip {
-    animation: pop var(--dur-draw) var(--ease) calc(var(--t) * var(--step)) both, float var(--life) var(--ease-calm) 1.5s infinite alternate-reverse;
-  }
-  .live .chip .s {
-    animation: draw var(--dur-draw) var(--ease) calc(var(--t) * var(--step)) both, strike-again var(--story) var(--ease) calc(2s + var(--t) * var(--step)) infinite;
-  }
-  .live .stage-back .s {
-    animation: draw var(--dur-draw) var(--ease) calc(var(--t) * var(--step)) both, strike-again var(--story) var(--ease) calc(2.6s + var(--t) * var(--step)) infinite;
-  }
-  .live .pin::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    box-shadow: 0 0 0 2px var(--gold);
-    opacity: 0;
-    animation: call var(--story) var(--ease) calc(1.5s + var(--t) * 0.5s) infinite;
-  }
-  /* Paused by its button, off screen, or in a hidden tab. */
-  .still .stage *,
-  .still .stage ::after,
-  .off .stage *,
-  .off .stage ::after,
-  .away *,
-  .away ::after {
-    animation-play-state: paused;
+  .hero-shot:not(.is-waiting) .w {
+    animation-name: wipe;
   }
 
-  /* Hover and press: a small lift, an arrow's nudge along the line, and a
-   * drawing that looks up when its section is pointed at. */
+  /* A section drawing: hidden until it comes in, then its beats. */
+  .js .scene:not(.is-in) .b,
+  .js .scene:not(.is-in) .w {
+    opacity: 0;
+  }
+  .js .scene.is-in :is(.b, .w) {
+    animation: arrive var(--dur-slow) var(--ease-out) calc(var(--stagger) + var(--t, 0) * var(--beat)) both;
+  }
+  .js .scene.is-in .w {
+    animation-name: wipe;
+  }
+
+  /* Respond. */
+  .menu[open] > .menu-list {
+    animation: menu-in var(--dur-fast) var(--ease-out);
+  }
   .btn,
-  .icon,
-  .art {
-    transition: translate var(--dur) var(--ease);
+  .icon {
+    transition: translate var(--dur-fast) var(--ease-standard);
   }
   .btn:hover {
     translate: 0 -2px;
   }
   .btn:active {
     translate: 0 1px;
-    transition-duration: var(--dur-fast);
   }
   :is(.btn, .row, .arrow-link):hover .go {
     translate: calc(var(--dir) * 0.2rem) 0;
@@ -2103,21 +1997,5 @@ main:focus {
   }
   .arrow-link:hover .go-back {
     translate: calc(var(--dir) * -0.2rem) 0;
-  }
-  :is(.has-art, .part, .privacy-head):hover .scene,
-  .row:hover .row-art {
-    translate: 0 -0.25rem;
-  }
-}
-
-/* Sections and their drawings come in as they scroll into view, tied to the
- * scroll; where view timelines do not run, they are simply there. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    :is(.has-art, .figure, .part, .privacy-head, .privacy-words, .get h2, .rows li) {
-      animation: rise linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 80%;
-    }
   }
 }
