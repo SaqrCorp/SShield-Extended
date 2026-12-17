@@ -11,7 +11,7 @@ secured: `docs/SECURITY-BASELINE.md`.
 | Tests (as CI) | `node --test test/*.test.mjs`; `node tools/brands.mjs --check`; `cargo test --locked` in `engine/` |
 | Crawler | `npm ci && npm test` in `crawler/` and `crawler-worker/` |
 | Brand list | edit `crawler/data/brands.json`, then `node tools/brands.mjs` (writes `lib/brands.mjs`) |
-| Page | `node site/build.mjs` (writes `site/dist/`) |
+| Page | `node site/build.mjs` (writes `site/dist/`); `node site/scripts/numbers.mjs` measures its numbers again |
 | Zone baseline | `node tools/zone-baseline.mjs` (plan), `--apply` (writes; owner only, needs `CLOUDFLARE_API_TOKEN`) |
 | Site audit | `node tools/site-audit.mjs [--out DIR]`; daily in `.github/workflows/site-audit.yml` |
 | A Worker bundle | `npx wrangler@4.173.1 deploy --dry-run -c <dir>/wrangler.toml` |
@@ -47,15 +47,19 @@ secured: `docs/SECURITY-BASELINE.md`.
   an animation. Judge a change by steps and seconds from landing to done (`docs/research/2026-12-16-task-first.md`).
 - **Site** (owner, 2026-12-16). One fixed outcome headline that never lists products or rotates; Sadim's download is
   the first button. Nothing in the first screen that cannot be had today (no waitlist bar, no panel), and no versions,
-  checksums, limits or counts above the fold; a count of zero is hidden. Headings are actions a person does or gets,
+  checksums, limits or counts above the fold; a count of zero is hidden. Below the fold, numbers are measured only
+  (owner, 2026-12-17), each beside its source and its date, from `site/numbers.json` (`node site/scripts/numbers.mjs`
+  measures them again). Headings are actions a person does or gets,
   each reassurance is said once, and the product is shown doing the thing. Other Saqr Tech products appear in the
   footer only. No small label above a heading (owner, 2026-12-16): no eyebrow, kicker or overline, no gold line with
   a small word over an H1 or a section heading; the heading opens its block. Buttons are fills, not outlines; the
   focus ring is for keyboards only. A globe and language-name menu sits at the header's end and in the footer; the
   phone has a menu button, and there the language menu is in the footer only. The home page is one ink surface: space
-  and hairlines part it, no boxes or bands; only the footer changes colour. One thing moves (owner, 2026-12-17): the
-  hero's panel grows to its full size on scroll, CSS `animation-timeline` with transform only, at full size where
-  scroll timelines do not run or less motion is asked; nothing else moves and nothing needs script to show. The phone
+  and hairlines part it, no boxes or bands; only the footer changes colour. An inner page opens on the same ink and
+  goes on in the page's colour, its controls in soft fills. Two things move (owner, 2026-12-17), in CSS with transform
+  and opacity only and never when less motion is asked: the hero's panel grows to its full size on scroll
+  (`animation-timeline`, at full size where scroll timelines do not run), and a menu opens in 150 ms and closes at
+  once; nothing else moves and nothing needs script to show. The phone
   page aims at about four screens and the footer at under 0.6 of a phone screen.
 - **Licence header.** Every code file starts with the MPL-2.0 header. No packages at the root.
 - **Addresses.** Code reads hosts, the contact and the operator from `server.json` through `lib/hosts.mjs`;

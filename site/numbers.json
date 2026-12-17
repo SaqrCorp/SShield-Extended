@@ -1,0 +1,148 @@
+{
+  "comment": "The measured numbers the SShield page shows (site/numbers.mjs), each with its source. lists: every list in the live signed manifest (server.json's server, manifest.json, checked against the pinned key), with its category and rule count, as served at manifest.issued. week: the rules each list update added and removed in the seven days to week.to, read from the log of each successful run of the bundle's publish workflow (repo, workflow) in that window: tools/build.mjs prints a line '<list>: +<added> -<removed>' per list. The workflow's first run, which loaded the lists for the first time, is not an update and is left out. Refresh with node site/scripts/numbers.mjs (needs gh, signed in); a page shows the dates, so a figure is never older than it says.",
+  "measured": "2026-12-17",
+  "manifest": {
+    "serial": 1797513006,
+    "issued": "2026-12-17T13:10:07.056Z",
+    "lists": [
+      {
+        "id": "easylist",
+        "category": "ads",
+        "rules": 82382
+      },
+      {
+        "id": "easyprivacy",
+        "category": "trackers",
+        "rules": 57093
+      },
+      {
+        "id": "liste-ar",
+        "category": "ads",
+        "rules": 1604
+      },
+      {
+        "id": "ubo-filters",
+        "category": "ads",
+        "rules": 24006
+      },
+      {
+        "id": "ubo-privacy",
+        "category": "trackers",
+        "rules": 1883
+      },
+      {
+        "id": "ubo-badware",
+        "category": "harmful",
+        "rules": 4742
+      },
+      {
+        "id": "ubo-resource-abuse",
+        "category": "harmful",
+        "rules": 78
+      },
+      {
+        "id": "ubo-unbreak",
+        "category": "fixes",
+        "rules": 2575
+      },
+      {
+        "id": "ubo-quick-fixes",
+        "category": "fixes",
+        "rules": 499
+      },
+      {
+        "id": "ubo-cookies",
+        "category": "annoyances",
+        "rules": 2409
+      },
+      {
+        "id": "ubo-annoyances",
+        "category": "annoyances",
+        "rules": 3518
+      },
+      {
+        "id": "sshield-params",
+        "category": "trackers",
+        "rules": 17
+      },
+      {
+        "id": "phishing-domains",
+        "category": "dangerous",
+        "rules": 378235
+      },
+      {
+        "id": "phishing-links",
+        "category": "dangerous",
+        "rules": 557631
+      }
+    ]
+  },
+  "week": {
+    "repo": "SadimBrowser",
+    "workflow": "shield-publish.yml",
+    "from": "2026-12-10T13:10:07.056Z",
+    "to": "2026-12-17T13:10:07.056Z",
+    "runs": [
+      {
+        "id": 48987811643,
+        "at": "2026-12-12T14:50:54Z",
+        "added": 1557,
+        "removed": 1432
+      },
+      {
+        "id": 49082585052,
+        "at": "2026-12-13T07:35:27Z",
+        "added": 278,
+        "removed": 43
+      },
+      {
+        "id": 49207837499,
+        "at": "2026-12-14T03:48:13Z",
+        "added": 317,
+        "removed": 57
+      },
+      {
+        "id": 49441717786,
+        "at": "2026-12-15T01:50:41Z",
+        "added": 453,
+        "removed": 2642
+      },
+      {
+        "id": 49700865885,
+        "at": "2026-12-16T02:21:59Z",
+        "added": 452,
+        "removed": 34
+      },
+      {
+        "id": 49776510616,
+        "at": "2026-12-16T10:35:28Z",
+        "added": 141,
+        "removed": 7
+      },
+      {
+        "id": 49856871165,
+        "at": "2026-12-16T17:16:14Z",
+        "added": 113,
+        "removed": 6
+      },
+      {
+        "id": 49938250779,
+        "at": "2026-12-17T00:07:31Z",
+        "added": 152,
+        "removed": 16
+      },
+      {
+        "id": 49987525488,
+        "at": "2026-12-17T05:55:02Z",
+        "added": 106,
+        "removed": 2
+      },
+      {
+        "id": 50060402100,
+        "at": "2026-12-17T13:09:30Z",
+        "added": 136,
+        "removed": 6
+      }
+    ]
+  }
+}

@@ -34,8 +34,11 @@ Graph and Twitter tags, heading outline, footer), and what each pattern means fo
    Since 2026-12-16 (task first, `AGENTS.md`) the buttons come straight after the line, with no words under
    them since 2026-12-17, the privacy line follows, and the column with the buttons does not fade in
    (`docs/research/2026-12-16-task-first.md`).
-3. **No spec numbers.** Since 2026-12-17 the page states no versions, dates, counts or limits (owner): it no
-   longer reads the live manifest, and no timing from `docs/SHIELD.md` section 9 is shown.
+3. **Measured numbers only.** The first screen states no versions, dates, counts or limits (owner, 2026-12-17), and
+   no timing from `docs/SHIELD.md` section 9 is shown. Below it, the home page shows four measured numbers, each with
+   its source and date: the rules list updates added or removed this week, read from the publish workflow's run logs,
+   and the ad, tracker and phishing rules in the live signed manifest. They are a committed snapshot,
+   `site/numbers.json`, which `node site/scripts/numbers.mjs` measures again; the page never fetches them.
 4. **The product as the picture.** Each section shows one real capture of Sadim, cropped to the part it talks
    about so the words stay readable on a phone (owner, 2026-12-17), in the page's language and in each theme
    (`SHOTS` in `site/build.mjs`). The hero shows the site panel under SShield's mark, from one page state, so every

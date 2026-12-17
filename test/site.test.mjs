@@ -4,10 +4,11 @@
 
 // The SShield page (site/): both languages say the same things, the pages load
 // nothing from another origin and run only /page.js, the hero is one outcome
-// headline with the way to get SShield and a real capture of Sadim, one thing
-// moves on scroll, controls are filled, other products are in the footer
-// only, the words follow the house rules and the Arabic glossary and digits,
-// focus rings are 2 px, and each page stays inside its budget (owner,
+// headline with the way to get SShield and a real capture of Sadim, the
+// panel grows on scroll and menus open in 150 ms, controls are filled, the
+// numbers are measured and each names its source, other products are in the
+// footer only, the words follow the house rules and the Arabic glossary and
+// digits, focus rings are 2 px, and each page stays inside its budget (owner,
 // 2026-12-16 and 2026-12-17).
 
 import assert from "node:assert/strict";
@@ -20,7 +21,8 @@ import { INDEXNOW_KEY_FILE, SHOTS, build, indexedAddresses, indexedOrigin, index
 import { CARD, CARDS, ICON_FILES, cardLines } from "../site/cards.mjs";
 import { GITHUB_ORG, ICONS_SITE, INDEXNOW_KEY, NOUR, SECURITY_CONTACT, SETTINGS, WASL } from "../lib/hosts.mjs";
 import { indexNowBody, sitemapEntries } from "../site/indexnow.mjs";
-import { LANGUAGE_NAMES, SITE, content } from "../site/content.mjs";
+import { LANGUAGE_NAMES, LINKS, SITE, content } from "../site/content.mjs";
+import { MEASURED, NUMBERS, PUBLISH_RUNS, formatNumber } from "../site/numbers.mjs";
 import { ICONS } from "../site/icons.mjs";
 
 function shape(value) {
@@ -296,15 +298,16 @@ test("the header has the logo alone, on the dark ink with the hero (owner, 2026-
   }
 });
 
-test("the products page: its own address and title, linked from one line on the home page, with the waitlist once (owner, 2026-12-17)", () => {
+test("the products page: its own address and title, one of the home page's ways to get SShield, with the waitlist once (owner, 2026-12-17)", () => {
   for (const lang of ["en", "ar"]) {
     const t = content[lang];
     const html = pages[lang];
-    // The home page keeps one line for products, and none of the section's words.
-    const start = html.indexOf('<section class="section use-line" id="use"');
+    // The home page names every way to get SShield as equal rows, products
+    // one of them, and none of the products page's words.
+    const start = html.indexOf('<section class="section get" id="get"');
     assert.ok(start > 0, lang);
-    const line = html.slice(start, html.indexOf("</section>", start));
-    assert.ok(line.includes(`href="${t.use.path}"`) && line.includes(t.use.line), lang);
+    const get = html.slice(start, html.indexOf("</section>", start));
+    assert.deepEqual([...get.matchAll(/<a class="row" href="([^"]+)"/g)].map(m => m[1]), [t.hero.primaryHref, t.use.path, LINKS.repo], lang);
     assert.ok(!html.includes(`href="${t.waitlist.path}"`), lang);
     // The products page has the section as its one H1, and the nav marks it.
     const page = products[lang];
@@ -441,22 +444,28 @@ test("each home page loads under 180,000 bytes, every font counted", () => {
   }
 });
 
-test("one thing moves: the hero's panel grows on scroll, in CSS, with transform only, never without scroll timelines or under reduced motion (owner, 2026-12-17)", () => {
+test("two things move: the hero's panel grows on scroll and a menu opens in 150 ms, in CSS, with transform and opacity only, never under reduced motion (owner, 2026-12-17)", () => {
   const css = readFileSync(join(out, "styles.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
   assert.doesNotMatch(css, /transition/);
-  assert.deepEqual([...css.matchAll(/@keyframes\s+([\w-]+)/g)].map(m => m[1]), ["hero-open"]);
-  // Its frames change transform or opacity only, so nothing around it moves.
-  const start = css.indexOf("@keyframes hero-open");
-  const frames = css.slice(start, css.indexOf("@supports", start));
-  assert.ok(frames.includes("transform"));
-  for (const [, prop] of frames.matchAll(/([a-z-]+)\s*:/g)) assert.ok(["transform", "opacity"].includes(prop), prop);
-  // One rule runs it, tied to the page's scroll, only where scroll timelines
-  // run and the reader has not asked for less motion.
+  assert.deepEqual([...css.matchAll(/@keyframes\s+([\w-]+)/g)].map(m => m[1]), ["hero-open", "menu-in"]);
+  // Their frames change transform or opacity only, so nothing around them moves.
+  for (const name of ["hero-open", "menu-in"]) {
+    const start = css.indexOf(`@keyframes ${name}`);
+    const frames = css.slice(start, css.indexOf("\n}", start));
+    assert.ok(frames.includes("transform"), name);
+    for (const [, prop] of frames.matchAll(/([a-z-]+)\s*:/g)) assert.ok(["transform", "opacity"].includes(prop), `${name}: ${prop}`);
+  }
+  // Two rules run them, each only for a reader who has not asked for less
+  // motion: the panel tied to the page's scroll where scroll timelines run,
+  // and a menu as it opens; it closes at once.
   const moving = cssRules().filter(r => Object.keys(r.decls).some(d => d.startsWith("animation")));
-  assert.deepEqual(moving.map(r => r.head), [".hero-shot .shot"]);
-  assert.deepEqual(moving[0].at, ["@supports (animation-timeline: scroll())", "@media (prefers-reduced-motion: no-preference)"]);
-  assert.equal(moving[0].decls["animation-timeline"], "scroll(root)");
-  assert.match(moving[0].decls.animation, /^hero-open linear both$/);
+  assert.deepEqual(moving.map(r => r.head), [".menu[open] > .menu-list", ".hero-shot .shot"]);
+  const [menu, panel] = moving;
+  assert.deepEqual(menu.at, ["@media (prefers-reduced-motion: no-preference)"]);
+  assert.equal(menu.decls.animation, "menu-in 150ms ease-out");
+  assert.deepEqual(panel.at, ["@supports (animation-timeline: scroll())", "@media (prefers-reduced-motion: no-preference)"]);
+  assert.equal(panel.decls["animation-timeline"], "scroll(root)");
+  assert.match(panel.decls.animation, /^hero-open linear both$/);
   // Smooth scrolling to a section only for readers who have not asked for less motion.
   const smooth = cssRules().filter(r => r.decls["scroll-behavior"] == "smooth");
   for (const rule of smooth) assert.deepEqual(rule.at, ["@media (prefers-reduced-motion: no-preference)"], rule.head);
@@ -586,9 +595,32 @@ test("one gold button a page, and no planning status in the copy", () => {
   assert.doesNotMatch(JSON.stringify(get.decls), /gold/);
 });
 
-test("the page shows no counts: a number the reader did not ask for, and a zero, never show (owner, 2026-12-17)", () => {
+test("only measured numbers, each with its source and its date, below the first screen, and never a zero (owner, 2026-12-17)", () => {
+  // What the page shows is what was measured: site/numbers.json, summed.
+  const ofCategory = category => MEASURED.manifest.lists.filter(l => l.category == category).reduce((n, l) => n + l.rules, 0);
+  const week = MEASURED.week.runs.reduce((n, run) => n + run.added + run.removed, 0);
+  assert.deepEqual(
+    NUMBERS.map(n => [n.id, n.value]),
+    [["week", week], ["ads", ofCategory("ads")], ["trackers", ofCategory("trackers")], ["phishing", ofCategory("dangerous")]].filter(([, v]) => v > 0)
+  );
+  for (const n of NUMBERS) assert.ok(n.value > 0 && n.source.startsWith("https://") && !Number.isNaN(Date.parse(n.at)), n.id);
+  assert.equal(NUMBERS[0].source, PUBLISH_RUNS);
+  assert.ok(MEASURED.week.from < MEASURED.week.to && Date.parse(MEASURED.week.to) - Date.parse(MEASURED.week.from) == 7 * 86_400_000);
+  for (const lang of ["en", "ar"]) {
+    const html = pages[lang];
+    const start = html.indexOf('<section class="section" id="lists"');
+    assert.ok(start > html.indexOf('<section class="hero ink"'), lang);
+    const lists = html.slice(start, html.indexOf("</section>", start));
+    // Each number as machine and reader read it, then what it counts, then its source.
+    const figures = [...lists.matchAll(/<li class="figure">[\s\S]*?<\/li>/g)].map(m => m[0]);
+    assert.equal(figures.length, NUMBERS.length, lang);
+    NUMBERS.forEach((n, i) => {
+      assert.ok(figures[i].includes(`<data value="${n.value}">${formatNumber(n.value, lang)}</data>`), `${lang} ${n.id}`);
+      assert.ok(figures[i].includes(`<a class="figure-source" href="${n.source}">`), `${lang} ${n.id}`);
+    });
+  }
   for (const html of [pages.en, pages.ar, products.en, products.ar]) {
-    assert.doesNotMatch(html, /stats-title|<table|153\.9\.0|\{n\}|\{date\}/);
+    assert.doesNotMatch(html, /stats-title|<table|153\.9\.0|\{\w+\}|<data value="0"/);
   }
   assert.ok(!existsSync(new URL("../site/stats.mjs", import.meta.url)), "the page reads no live numbers");
 });
@@ -746,7 +778,8 @@ test("each sitemap address has a lastmod: the day its sources last changed", () 
   assert.deepEqual(entries.map(e => e.lastmod), Array(6).fill(source));
   // lastmod comes right after loc, as the sitemap schema orders them.
   assert.equal((read("sitemap.xml").match(/<\/loc>\n    <lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>\n    <xhtml:link/g) ?? []).length, 6);
-  // The pages state no live numbers, so every page moves only with its sources.
+  // The page's numbers are a committed snapshot (site/numbers.json), so every
+  // page moves only with its sources.
   assert.deepEqual(lastmods("2026-12-16"), { home: "2026-12-16", products: "2026-12-16", waitlist: "2026-12-16" });
   // When git cannot say, lastmod is left out rather than guessed.
   const broken = () => {

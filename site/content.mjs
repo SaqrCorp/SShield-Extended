@@ -81,7 +81,7 @@ export const content = {
         "SShield's gold shield mark and name on a dark ground, with the lines: Blocks ads and trackers, and stops phishing pages before they open. Checks run on the device. Open source. Saqr Tech.",
     },
     skip: "Skip to content",
-    nav: { label: "Sections", menu: "Menu", browser: "On a page", danger: "Phishing", privacy: "Privacy", use: "For products", get: "Get SShield" },
+    nav: { label: "Sections", menu: "Menu", browser: "On a page", lists: "Lists", danger: "Phishing", privacy: "Privacy", use: "For products", get: "Get SShield" },
     language: "Language",
     hero: {
       // The one headline (owner, 2026-12-16): what the person gets.
@@ -118,6 +118,24 @@ export const content = {
       label:
         "Sadim's site panel on timeanddate.com, open under SShield's mark, which shows 4. The panel is led by SShield: blocked on this page 4, 2 ads and 2 trackers, the four hosts it blocked, and SShield on for this site.",
     },
+    // The measured numbers (site/numbers.mjs), one a cell, each with where it
+    // was counted and when; the period of the first is this week (owner,
+    // 2026-12-17). {date}, {from} and {to} are filled in by site/build.mjs.
+    lists: {
+      title: "Get lists that change through the week",
+      lead: "SShield's lists come from public sources and are signed before Sadim downloads them.",
+      items: {
+        week: "Rules added or removed by list updates this week.",
+        ads: "Rules for ads, from EasyList, Liste AR and uAssets filters.",
+        trackers: "Rules for trackers, from EasyPrivacy, uAssets privacy and SShield's own tracking parameters.",
+        phishing: "Phishing sites and links, from Phishing.Database.",
+      },
+      sources: {
+        week: "Counted from the publishing runs, {from} to {to}",
+        manifest: "Counted from the signed list manifest, {date}",
+      },
+      link: "Every list and its licence",
+    },
     danger: {
       title: "Get a warning before a phishing page opens",
       // The picture's warning says the list can be wrong and has the report link,
@@ -128,8 +146,7 @@ export const content = {
     },
     settings: {
       title: "Choose Standard or Strict",
-      text: "Standard blocks ads, trackers and harmful sites. Strict also hides cookie notices and pop-ups.",
-      link: "Every list and its licence",
+      text: "Standard is on from the start and blocks ads, trackers and harmful sites. Strict also hides cookie notices and pop-ups.",
       label:
         "SShield's section in Sadim's Settings: Block ads, trackers and harmful sites, ticked. Level: Standard, chosen, and Strict, which also hides cookie notices, pop-ups and other annoyances. Warn me about dangerous sites, ticked.",
     },
@@ -137,6 +154,16 @@ export const content = {
       title: "Keep the sites you visit to yourself",
       text: "Sadim downloads the lists whole and checks every address on your device. SShield receives no address you visit.",
       note: "A report of a mistake keeps the host, its kind and the date. The sender's network address is kept only briefly, as a keyed hash.",
+    },
+    // The page's last section: every way to get SShield as a full-width row,
+    // each equal (owner, 2026-12-17: the products line became one of them).
+    get: {
+      title: "Get SShield in the browser or in your product",
+      rows: [
+        { id: "sadim", name: "In Sadim", text: "Built into the browser, with nothing to add to it." },
+        { id: "products", name: "In your product", text: "Use the hosted lists with the badge, or under a contract." },
+        { id: "code", name: "As code", text: "Read it, change it and ship it under MPL-2.0." },
+      ],
     },
     // The page for products (site/build.mjs productsPage), linked from one
     // line on the main page (owner, 2026-12-17).
@@ -148,10 +175,13 @@ export const content = {
           "SShield's code is open source under MPL-2.0. A product that uses the hosted lists shows the Secured by SShield badge, or uses them under a contract. The badge rules, the contract terms and the waitlist.",
       },
       crumb: "For products",
-      line: "Put SShield's lists in your own product",
       title: "Put SShield's lists in your product",
-      lead: "The code is open source under MPL-2.0. A product that uses the hosted lists shows the badge where its users can see it.",
-      contract: "Without the badge, use of the hosted lists comes under a contract.",
+      lead: "Start from the open code, show the badge with the hosted lists, or use them under a contract.",
+      steps: {
+        code: { title: "Use the code", text: "SShield's code is open source under MPL-2.0." },
+        badge: { title: "Show the badge", text: "A product that uses the hosted lists shows the badge where its users can see it." },
+        contract: { title: "Or sign a contract", text: "Without the badge, use of the hosted lists comes under a contract." },
+      },
       badgeRules: "Badge rules",
       code: "The code, MPL-2.0",
       commercial: "Contract terms",
@@ -239,7 +269,6 @@ export const content = {
       },
     },
     footer: {
-      made: "SShield is open source software by {company}, under MPL-2.0.",
       family: "More from Saqr Tech",
       // The publisher is the operator in server.json: the trade name until the company is registered.
       company: { label: OPERATOR.en, href: `${COMPANY}en/` },
@@ -277,7 +306,7 @@ export const content = {
         "علامة SShield، الدرع الذهبي واسمه، على خلفية داكنة، ومعها السطور: يحظر الإعلانات والمتتبعات، ويوقف صفحات التصيّد قبل أن تُفتح. يجري الفحص على الجهاز. مفتوح المصدر. صقر تك.",
     },
     skip: "انتقل إلى المحتوى",
-    nav: { label: "أقسام الصفحة", menu: "القائمة", browser: "في الصفحة", danger: "التصيّد", privacy: "الخصوصية", use: "للمنتجات", get: "احصل على SShield" },
+    nav: { label: "أقسام الصفحة", menu: "القائمة", browser: "في الصفحة", lists: "القوائم", danger: "التصيّد", privacy: "الخصوصية", use: "للمنتجات", get: "احصل على SShield" },
     language: "اللغة",
     hero: {
       title: "تُحمَّل الصفحات بلا إعلانات، وتبقى صفحات التصيّد مغلقة.",
@@ -309,6 +338,21 @@ export const content = {
       label:
         "لوحة الموقع في متصفح سديم على timeanddate.com، مفتوحة تحت علامة SShield التي تُظهر العدد ٤، وأولها SShield: المحظور في هذه الصفحة ٤، إعلانان ومتتبعان، والنطاقات الأربعة التي حظرها، ومفتاح SShield في هذا الموقع مفعّل.",
     },
+    lists: {
+      title: "احصل على قوائم تتغيّر على مدار الأسبوع",
+      lead: "تأتي قوائم SShield من مصادر عامة، وتُوقَّع قبل أن يُنزّلها سديم.",
+      items: {
+        week: "قواعد أُضيفت أو حُذفت بتحديثات القوائم هذا الأسبوع.",
+        ads: "قواعد للإعلانات، من EasyList وListe AR وuAssets filters.",
+        trackers: "قواعد للمتتبعات، من EasyPrivacy وuAssets privacy ومعاملات التتبع الخاصة بـ SShield.",
+        phishing: "مواقع وروابط تصيّد، من Phishing.Database.",
+      },
+      sources: {
+        week: "عُدّت من عمليات النشر، من {from} إلى {to}",
+        manifest: "عُدّت من ملف القوائم الموقّع، {date}",
+      },
+      link: "كل قائمة ورخصتها",
+    },
     danger: {
       title: "احصل على تحذير قبل أن تُفتح صفحة التصيّد",
       text: "تُفحص كل صفحة تفتحها على جهازك مقابل قوائم عامة لمواقع التصيّد، فإن طابقت إحداها ظهر هذا التحذير مكانها.",
@@ -317,8 +361,7 @@ export const content = {
     },
     settings: {
       title: "اختر بين القياسي والصارم",
-      text: "يحظر المستوى القياسي الإعلانات والمتتبعات والمواقع الضارة، ويخفي الصارم أيضًا إشعارات ملفات تعريف الارتباط والنوافذ المنبثقة.",
-      link: "كل قائمة ورخصتها",
+      text: "المستوى القياسي مفعّل من البداية، ويحظر الإعلانات والمتتبعات والمواقع الضارة. ويخفي الصارم أيضًا إشعارات ملفات تعريف الارتباط والنوافذ المنبثقة.",
       label:
         "قسم SShield في إعدادات سديم: احظر الإعلانات والمتتبعات والمواقع الضارة، مُعلَّم. المستوى: قياسي، مختار، وصارم، الذي يخفي أيضًا إشعارات ملفات تعريف الارتباط والنوافذ المنبثقة وغيرها من المزعجات. نبّهني إلى المواقع الخطرة، مُعلَّم.",
     },
@@ -326,6 +369,14 @@ export const content = {
       title: "احتفظ بالمواقع التي تزورها لنفسك",
       text: "يُنزّل سديم القوائم كاملةً ويفحص كل عنوان على جهازك، ولا يصل إلى SShield أي عنوان تزوره.",
       note: "يحفظ البلاغ عن خطأٍ النطاقَ ونوعه وتاريخه، ولا يُحفظ عنوان شبكة المُرسِل إلا بصمةً بمفتاح سري، ولمدة قصيرة.",
+    },
+    get: {
+      title: "احصل على SShield في المتصفح أو في منتجك",
+      rows: [
+        { id: "sadim", name: "في سديم", text: "مدمج في المتصفح، بلا إضافةٍ تثبّتها." },
+        { id: "products", name: "في منتجك", text: "استخدم القوائم المستضافة مع الشارة، أو بعقد." },
+        { id: "code", name: "شيفرةً مفتوحة", text: "اقرأها وعدّلها وانشرها برخصة MPL-2.0." },
+      ],
     },
     use: {
       path: "/ar/products/",
@@ -335,10 +386,13 @@ export const content = {
           "شيفرة SShield مفتوحة المصدر برخصة MPL-2.0. والمنتج الذي يستخدم القوائم المستضافة يعرض شارة «محمي بـ SShield»، أو يستخدمها بعقد. قواعد الشارة وشروط العقد وقائمة الانتظار.",
       },
       crumb: "للمنتجات",
-      line: "ضع قوائم SShield في منتجك أنت",
       title: "ضع قوائم SShield في منتجك",
-      lead: "الشيفرة مفتوحة المصدر برخصة MPL-2.0. والمنتج الذي يستخدم القوائم المستضافة يعرض الشارة حيث يراها مستخدموه.",
-      contract: "أما استخدام القوائم المستضافة بلا شارة فيكون بعقد.",
+      lead: "ابدأ من الشيفرة المفتوحة، أو اعرض الشارة مع القوائم المستضافة، أو استخدمها بعقد.",
+      steps: {
+        code: { title: "استخدم الشيفرة", text: "شيفرة SShield مفتوحة المصدر برخصة MPL-2.0." },
+        badge: { title: "اعرض الشارة", text: "المنتج الذي يستخدم القوائم المستضافة يعرض الشارة حيث يراها مستخدموه." },
+        contract: { title: "أو وقّع عقدًا", text: "أما استخدام القوائم المستضافة بلا شارة فيكون بعقد." },
+      },
       badgeRules: "قواعد الشارة",
       code: "الشيفرة، MPL-2.0",
       commercial: "شروط العقد",
@@ -422,7 +476,6 @@ export const content = {
       },
     },
     footer: {
-      made: "SShield برنامج مفتوح المصدر من {company}، برخصة MPL-2.0.",
       family: "المزيد من صقر تك",
       company: { label: OPERATOR.ar, href: `${COMPANY}ar/` },
       wasl: { label: "مساعد وصل", href: `${WASL}welcome?lang=ar&ref=${WASL_REF}` },

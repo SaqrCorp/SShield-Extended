@@ -13,17 +13,22 @@
 // never workers.dev: indexedOrigin), and site/public/ copied as it is. The link preview
 // cards and icons in site/public/ are drawn by site/scripts/og.mjs. Node 24, no packages; the pages run one
 // same-origin script, /page.js, which only closes an open menu, and work
-// whole without it. The home page is one ink surface, and one thing on it
-// moves: the hero's picture grows to its full size as the page scrolls, in CSS
-// only (styles.css, the end; owner, 2026-12-17). The pictures are cropped
-// captures of SShield in Sadim (SHOTS, below).
+// whole without it. The home page is one ink surface, parted by space and
+// hairlines (owner, 2026-12-17): the hero, the three steps beside their
+// numerals, the measured numbers in a grid of hairlines (site/numbers.mjs),
+// the warning and Settings side by side, the privacy line in large type, and
+// every way to get SShield as a full-width row. The inner pages open on the
+// same ink, with their heading, then sit on the page's own colour. In CSS
+// only, the hero's picture grows to its full size as the page scrolls and a
+// menu opens from its button in 150 ms (styles.css, the end). The pictures
+// are cropped captures of SShield in Sadim (SHOTS, below).
 // Run: node site/build.mjs [outDir]
 //
 // .github/workflows/shield-site-deploy.yml runs it, then
 // `wrangler deploy --config site/wrangler.toml`.
 
 import { execFileSync } from "node:child_process";
-import { cp, mkdir, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -41,6 +46,7 @@ import {
 } from "../lib/hosts.mjs";
 import { EMAIL, LANGUAGE_NAMES, LINKS, content } from "./content.mjs";
 import { back, esc, icon, more } from "./html.mjs";
+import { MEASURED, NUMBERS, formatDay, formatNumber } from "./numbers.mjs";
 import { waitlistForm } from "./waitlist-form.mjs";
 import { FEATURES, TOKEN_SLOT } from "./worker/waitlist.mjs";
 
@@ -257,6 +263,7 @@ function header(t, other, { home = "", otherPath = other.path, here = t.path } =
   const n = t.nav;
   const links = [
     [`${home}#browser`, n.browser],
+    [`${home}#lists`, n.lists],
     [`${home}#danger`, n.danger],
     [`${home}#privacy`, n.privacy],
     [t.use.path, n.use],
@@ -355,10 +362,16 @@ function hero(t) {
 </section>`;
 }
 
-// What the hero's picture shows, as three steps a person takes.
+// Arabic copy writes Arabic-Indic digits (owner, 2026-12-15).
+const numeral = (n, lang) => formatNumber(n, lang).padStart(2, formatNumber(0, lang));
+
+// What the hero's picture shows, as three steps a person takes, each beside
+// its numeral in large faded type (aria-hidden: the list already counts).
 function steps(t) {
   const b = t.browser;
-  const items = b.steps.map(s => `<li class="step"><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></li>`).join("\n      ");
+  const items = b.steps
+    .map((s, i) => `<li class="step"><span class="step-n" aria-hidden="true">${numeral(i + 1, t.lang)}</span><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></li>`)
+    .join("\n      ");
   return `<section class="section" id="browser" aria-labelledby="browser-title">
   <div class="wrap">
     <h2 id="browser-title">${esc(b.title)}</h2>
@@ -369,71 +382,143 @@ function steps(t) {
 </section>`;
 }
 
-// One part of the page: an action heading and its words beside a picture of
-// SShield at work, on the same ink as the rest, with a hairline above and no
-// box round the picture (owner, 2026-12-17: one surface).
-function band(t, key, picture, { after = "" } = {}) {
-  const s = t[key];
-  return `<section class="section band" id="${key}" aria-labelledby="${key}-title">
-  <div class="wrap band-grid">
-    <div class="band-words">
-      <h2 id="${key}-title">${esc(s.title)}</h2>
-      <p class="lead">${esc(s.text)}</p>
-      ${s.note ? `<p class="note">${esc(s.note)}</p>` : ""}${after}
+// The measured numbers (site/numbers.mjs), one a cell in a grid of
+// hairlines: the number in large type, what it counts, and where and when it
+// was counted, as a link. A number of zero is left out there.
+function figures(t) {
+  const l = t.lists;
+  const day = iso => formatDay(iso, t.lang);
+  const from = new Date(MEASURED.week.from);
+  const to = new Date(MEASURED.week.to);
+  const sameMonth = from.getUTCMonth() == to.getUTCMonth() && from.getUTCFullYear() == to.getUTCFullYear();
+  const start = sameMonth ? formatNumber(from.getUTCDate(), t.lang) : day(MEASURED.week.from);
+  const source = n => (n.id == "week" ? fill(l.sources.week, { from: start, to: day(n.at) }) : fill(l.sources.manifest, { date: day(n.at) }));
+  const cells = NUMBERS.map(
+    n => `<li class="figure">
+        <p class="figure-n"><data value="${n.value}">${formatNumber(n.value, t.lang)}</data></p>
+        <p class="figure-text">${esc(l.items[n.id])}</p>
+        <a class="figure-source" href="${esc(n.source)}">${esc(source(n))}</a>
+      </li>`
+  ).join("\n      ");
+  return `<section class="section" id="lists" aria-labelledby="lists-title">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="lists-title">${esc(l.title)}</h2>
+      <p class="lead">${esc(l.lead)}</p>
     </div>
-    <div class="band-shot">
-        ${picture}
-    </div>
+    <ul class="figures">
+      ${cells}
+    </ul>
+    ${more(LINKS.sources, l.link)}
   </div>
 </section>`;
 }
 
+// The warning and Settings side by side: each an action heading, its words
+// and a capture of SShield at work, straight on the surface with a hairline
+// between them (owner, 2026-12-17: one surface, no boxes).
+function pair(t) {
+  const part = (key, picture) => `<article class="part" id="${key}" aria-labelledby="${key}-title">
+      <h2 id="${key}-title">${esc(t[key].title)}</h2>
+      <p class="lead">${esc(t[key].text)}</p>
+      <div class="part-shot">
+        ${picture}
+      </div>
+    </article>`;
+  return `<div class="section">
+  <div class="wrap pair">
+    ${part("danger", shot("warning", t.lang, t.danger.label))}
+    ${part("settings", shot("settings", t.lang, t.settings.label))}
+  </div>
+</div>`;
+}
+
+// The privacy line in large type across the page, and its words under it.
 function privacy(t) {
   const p = t.privacy;
-  return `<section class="section" id="privacy" aria-labelledby="privacy-title">
-  <div class="wrap narrow">
-    <h2 id="privacy-title">${esc(p.title)}</h2>
-    <p class="lead">${esc(p.text)}</p>
-    <p class="note">${esc(p.note)}</p>
-  </div>
-</section>`;
-}
-
-// For products: one line on the main page (owner, 2026-12-17), leading to
-// their own page.
-function useLine(t) {
-  return `<section class="section use-line" id="use" aria-label="${esc(t.use.crumb)}">
+  return `<section class="section privacy" id="privacy" aria-labelledby="privacy-title">
   <div class="wrap">
-    ${more(t.use.path, t.use.line)}
+    <h2 id="privacy-title">${esc(p.title)}</h2>
+    <div class="privacy-words">
+      <p class="lead">${esc(p.text)}</p>
+      <p class="note">${esc(p.note)}</p>
+    </div>
   </div>
 </section>`;
 }
 
-// The page for products: the licence, the badge and the contract, and the
-// waitlist for the paid terms as a plain link.
+// Text with the licence's name kept whole and left to right, so it neither
+// breaks at its hyphen nor turns around in Arabic.
+const withLicence = text => esc(text).replace("MPL-2.0", '<span class="nobr" dir="ltr">MPL-2.0</span>');
+
+// Every way to get SShield, as full-width rows of large type, each equal:
+// its name, one line at the row's end and an arrow. Sadim's download leaves
+// the page, so its arrow points out; the products page is on this site.
+function getRows(t) {
+  const g = t.get;
+  const where = {
+    sadim: [t.hero.primaryHref, "arrow-up-right"],
+    products: [t.use.path, "arrow-right"],
+    code: [LINKS.repo, "arrow-up-right"],
+  };
+  const rows = g.rows
+    .map(r => {
+      const [href, arrow] = where[r.id];
+      return `<li><a class="row" href="${href}"><span class="row-name">${esc(r.name)}</span><span class="row-text">${withLicence(r.text)}</span>${icon(arrow, "flip row-arrow")}</a></li>`;
+    })
+    .join("\n      ");
+  return `<section class="section get" id="get" aria-labelledby="get-title">
+  <div class="wrap">
+    <h2 id="get-title">${esc(g.title)}</h2>
+    <ul class="rows">
+      ${rows}
+    </ul>
+  </div>
+</section>`;
+}
+
+// An inner page's opening, on SShield's ink with the header: its one H1 and
+// its lead, nothing above the heading.
+function pageHead(id, title, lead, extra = "") {
+  return `<section class="page-head ink" aria-labelledby="${id}">
+  <div class="wrap">
+    <h1 id="${id}" class="${id}">${esc(title)}</h1>
+    ${lead ? `<p class="lead">${esc(lead)}</p>` : ""}${extra}
+  </div>
+</section>`;
+}
+
+// The page for products: three ways to use SShield's lists, numbered as the
+// home page's steps are: the code, the badge with its HTML, and the contract
+// with the waitlist for the paid terms as a plain link.
 function use(t) {
   const u = t.use;
   const badgeHtml = `<a href="${absolute("/")}"><img src="${absolute(u.file)}" alt="${u.alt}" width="${u.width}" height="${u.height}"></a>`;
-  return `<section class="section use" aria-labelledby="use-title">
-  <div class="wrap band-grid">
-    <div class="band-words">
-      <h1 id="use-title" class="use-title">${esc(u.title)}</h1>
-      <p class="lead">${esc(u.lead)}</p>
-      <p class="note">${esc(u.contract)}</p>
-      <ul class="links">
-        <li>${more(LINKS.trademark, u.badgeRules)}</li>
-        <li>${more(LINKS.licence, u.code)}</li>
-        <li>${more(LINKS.commercial, u.commercial)}</li>
-        <li>${more(t.waitlist.path, u.waitlist)}</li>
-      </ul>
-    </div>
-    <div class="badge-demo">
-      <img src="${u.file}" alt="${esc(u.alt)}" width="${u.width}" height="${u.height}">
-      <details class="snippet">
-        <summary>${esc(u.snippet)}</summary>
-        <pre dir="ltr" lang="en" tabindex="0"><code>${esc(badgeHtml)}</code></pre>
-      </details>
-    </div>
+  const step = (i, key, body) => `<li class="step">
+        <span class="step-n" aria-hidden="true">${numeral(i, t.lang)}</span>
+        <h2>${esc(u.steps[key].title)}</h2>
+        <p>${withLicence(u.steps[key].text)}</p>
+        ${body}
+      </li>`;
+  return `${pageHead("use-title", u.title, u.lead)}
+<section class="section use">
+  <div class="wrap">
+    <ol class="steps">
+      ${step(1, "code", `<ul class="links"><li>${more(LINKS.licence, u.code)}</li></ul>`)}
+      ${step(
+        2,
+        "badge",
+        `<div class="badge-demo">
+          <img src="${u.file}" alt="${esc(u.alt)}" width="${u.width}" height="${u.height}">
+          <details class="snippet">
+            <summary>${esc(u.snippet)}</summary>
+            <pre dir="ltr" lang="en" tabindex="0"><code>${esc(badgeHtml)}</code></pre>
+          </details>
+        </div>
+        <ul class="links"><li>${more(LINKS.trademark, u.badgeRules)}</li></ul>`
+      )}
+      ${step(3, "contract", `<ul class="links"><li>${more(LINKS.commercial, u.commercial)}</li><li>${more(t.waitlist.path, u.waitlist)}</li></ul>`)}
+    </ol>
   </div>
 </section>`;
 }
@@ -463,8 +548,10 @@ ${footer(t, other, other.use.path, t.use.path)}
 }
 
 // A short footer (owner, 2026-12-16: under 0.6 of a phone screen): the
-// wordmark and its maker, SShield's links, help, the other Saqr Tech products
-// (the one place they appear), then the copyright and the language menu.
+// wordmark, SShield's links, help, the other Saqr Tech products (the one place
+// they appear), then the copyright and the language menu. No sentence about
+// who makes SShield: the company's name is in the title and the copyright
+// (owner, 2026-12-17).
 // otherPath: this page in the other language.
 function footer(t, other, otherPath = other.path, here = t.path) {
   const f = t.footer;
@@ -473,10 +560,6 @@ function footer(t, other, otherPath = other.path, here = t.path) {
   <div class="wrap foot-grid">
     <div class="foot-about">
       <a class="brand" href="${t.path}">${logo()}</a>
-      <p>${esc(f.made)
-        .split("{company}")
-        .join(`<a href="${f.company.href}">${esc(f.company.label)}</a>`)
-        .replace("MPL-2.0", '<span class="nobr" dir="ltr">MPL-2.0</span>')}</p>
     </div>
     <nav aria-labelledby="project-title">
       <p class="foot-title" id="project-title">${esc(f.project)}</p>
@@ -526,10 +609,10 @@ ${header(t, other)}
 <main id="main" tabindex="-1" class="ink">
 ${hero(t)}
 ${steps(t)}
-${band(t, "danger", shot("warning", lang, t.danger.label))}
-${band(t, "settings", shot("settings", lang, t.settings.label), { after: `\n      ${more(LINKS.sources, t.settings.link)}` })}
+${figures(t)}
+${pair(t)}
 ${privacy(t)}
-${useLine(t)}
+${getRows(t)}
 </main>
 ${footer(t, other)}
 </body>
@@ -546,12 +629,9 @@ function waitlist(t) {
   if (w.features.map(x => x.id).join() != FEATURES.join()) {
     throw new Error("site: the waitlist's features in content.mjs must be waitlist/features.json's, in order");
   }
-  return `<section class="section wl" aria-labelledby="waitlist-title">
+  return `${pageHead("waitlist-title", w.title, w.lead)}
+<section class="section wl" aria-labelledby="join-title">
   <div class="wrap">
-    <div class="section-head">
-      <h1 id="waitlist-title">${esc(w.title)}</h1>
-      <p class="lead">${esc(w.lead)}</p>
-    </div>
     ${waitlistForm(t)}
   </div>
 </section>`;
@@ -607,12 +687,12 @@ ${head(t, other, where)}
 <body>
 ${header(t, other, { home: t.path, otherPath: statePath(other, state), here: statePath(t, state) })}
 <main id="main" tabindex="-1">
-<section class="section wl-state" aria-labelledby="state-title">
+<section class="page-head ink wl-state" aria-labelledby="state-title">
   <div class="wrap">
-    <div class="nf">
+    <div class="state">
       ${["check", "busy", "leaving", "gone"].includes(state) ? icon("triangle-exclamation-point", "wl-state-icon is-warn") : icon("shield-check", "wl-state-icon")}
       <h1 id="state-title">${esc(s[state].title)}</h1>
-      <p>${text}</p>
+      <p class="lead">${text}</p>
       ${
         state == "leaving"
           ? `<form class="wl-leave" method="post" action="/waitlist/leave?t=${TOKEN_SLOT}"><button class="btn btn-gold" type="submit"><span>${esc(s.leaving.button)}</span></button></form>\n      `
@@ -817,6 +897,10 @@ export async function build(out = join(here, "dist"), { source = sourceDay() } =
   await rm(out, { recursive: true, force: true });
   await mkdir(join(out, "ar"), { recursive: true });
   await cp(join(here, "public"), out, { recursive: true });
+  // The stylesheet is sent without its notes: they are for whoever edits it,
+  // and they weigh about a third of it.
+  const styles = join(out, "styles.css");
+  await writeFile(styles, (await readFile(styles, "utf8")).replace(/\/\*[\s\S]*?\*\/\n?/g, "").replace(/\n{2,}/g, "\n").trimStart());
   // The logos come from the repository's brand/ folder, the one copy of them.
   await mkdir(join(out, "brand"), { recursive: true });
   for (const file of ["sshield-icon.svg", "sshield-logo.svg", "sshield-logo-light.svg"]) {
