@@ -15,7 +15,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { brotliCompressSync, constants } from "node:zlib";
-import { INDEXNOW_KEY_FILE, SHOTS, build, indexedAddresses, indexedOrigin, indexedUrls, isWorkersDev, lastmods, page, shotFile, shotFiles, sitemap, sourceDay } from "../site/build.mjs";
+import { INDEXNOW_KEY_FILE, SHOTS, build, indexedAddresses, indexedOrigin, indexedUrls, isWorkersDev, lastmods, shotFile, shotFiles, sitemap, sourceDay } from "../site/build.mjs";
 import { CARD, CARDS, ICON_FILES, cardLines } from "../site/cards.mjs";
 import { GITHUB_ORG, ICONS_SITE, INDEXNOW_KEY, NOUR, SECURITY_CONTACT, SETTINGS, WASL } from "../lib/hosts.mjs";
 import { indexNowBody, sitemapEntries } from "../site/indexnow.mjs";
