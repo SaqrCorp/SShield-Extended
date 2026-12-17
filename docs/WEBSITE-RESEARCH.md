@@ -38,10 +38,10 @@ Graph and Twitter tags, heading outline, footer), and what each pattern means fo
 4. **The product as the picture.** Each section shows one real capture of Sadim, cropped to the part it talks
    about so the words stay readable on a phone (owner, 2026-12-17), in the page's language and in each theme
    (`SHOTS` in `site/build.mjs`). The hero shows the site panel under SShield's mark, from one page state, so every
-   count agrees: the mark shows 3, the panel says 3 blocked on this page, 1 ad and 2 trackers, and no count is zero
-   (owner, 2026-12-16). The page is a made-up article at `news.example` served on the capturing machine that loads
-   one ad and two trackers from their real hosts, since first-party ad paths are not on the lists; the rest of the
-   toolbar strip is painted over in the toolbar's colour so no cut-off address shows. The phishing section shows
+   count agrees: the mark shows 4, the panel says 4 blocked on this page, 2 ads and 2 trackers, and no count is zero
+   (owner, 2026-12-16). Since 2026-12-17 it is a real site, timeanddate.com's home page, not a made-up one, and the
+   capture stops above Firefox's Tracking protection row, which is not SShield's (owner); the rest of the toolbar
+   strip is painted over in the toolbar's colour so no cut-off address shows. The phishing section shows
    Sadim's real warning for a host on the phishing list, mapped to the capturing machine, cropped below the address
    bar; the Standard or Strict section shows SShield's group in Settings. No caption names the build. A Sadim
    release that changes one of these needs that picture again. The page for products (the licence, the badge, the

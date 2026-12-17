@@ -107,7 +107,7 @@ export const content = {
       steps: [
         {
           title: "The page loads without its ads.",
-          text: "SShield checks each request against the lists before it is sent, so the ad and two trackers are never fetched.",
+          text: "SShield checks each request against the lists before it is sent, so the ads and trackers it blocks are never fetched.",
         },
         {
           title: "The count sits in the address bar.",
@@ -120,7 +120,7 @@ export const content = {
       ],
       // The hero's picture (site/build.mjs SHOTS.panel): its alt text.
       label:
-        "Sadim's site panel for a news article at news.example, open under SShield's mark, which shows 3. The panel is led by SShield: blocked on this page 3, 1 ad and 2 trackers, the three hosts it blocked, and SShield on for this site.",
+        "Sadim's site panel on timeanddate.com, open under SShield's mark, which shows 4. The panel is led by SShield: blocked on this page 4, 2 ads and 2 trackers, the four hosts it blocked, and SShield on for this site.",
     },
     danger: {
       title: "Get a warning before a phishing page opens",
@@ -300,7 +300,7 @@ export const content = {
       steps: [
         {
           title: "تُحمَّل الصفحة بلا إعلاناتها.",
-          text: "يطابق SShield كل طلبٍ بالقوائم قبل أن يُرسَل، فلا يُجلَب الإعلان ولا المتتبعان.",
+          text: "يطابق SShield كل طلبٍ بالقوائم قبل أن يُرسَل، فلا يُجلَب ما يحظره من إعلانات ومتتبعات.",
         },
         {
           title: "العدد في شريط العنوان.",
@@ -312,7 +312,7 @@ export const content = {
         },
       ],
       label:
-        "لوحة الموقع في متصفح سديم لمقال إخباري في news.example، مفتوحة تحت علامة SShield التي تُظهر العدد ٣، وأولها SShield: المحظور في هذه الصفحة ٣، إعلانٌ واحد ومتتبعان، والنطاقات الثلاثة التي حظرها، ومفتاح SShield في هذا الموقع مفعّل.",
+        "لوحة الموقع في متصفح سديم على timeanddate.com، مفتوحة تحت علامة SShield التي تُظهر العدد ٤، وأولها SShield: المحظور في هذه الصفحة ٤، إعلانان ومتتبعان، والنطاقات الأربعة التي حظرها، ومفتاح SShield في هذا الموقع مفعّل.",
     },
     danger: {
       title: "احصل على تحذير قبل أن تُفتح صفحة التصيّد",

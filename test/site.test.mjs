@@ -280,9 +280,10 @@ test("each section has one real capture of Sadim, cropped to what it talks about
     assert.match(hero, /<picture class="shot shot-panel">[\s\S]*fetchpriority="high"/, lang);
     // No caption naming a build, and no drawn pictures.
     assert.doesNotMatch(html, /Captured from|class="capture"|class="pic |153\.9\.0/, lang);
-    // The alt says what the panel shows: SShield's 3 is 1 ad and 2 trackers, and
-    // it names no zero count (owner, 2026-12-16: a zero reads as broken).
-    assert.ok(t.browser.label.includes(lang == "en" ? "1 ad and 2 trackers" : "إعلانٌ واحد ومتتبعان"), lang);
+    // The alt says what the panel shows: SShield's 4 on a real site is 2 ads and
+    // 2 trackers, and it names no zero count (owner, 2026-12-16: a zero reads as
+    // broken).
+    assert.ok(t.browser.label.includes(lang == "en" ? "2 ads and 2 trackers" : "إعلانان ومتتبعان"), lang);
     assert.doesNotMatch(t.browser.label, /\b0\b|٠/, lang);
   }
 });

@@ -287,10 +287,12 @@ function header(t, other, { home = "", otherPath = other.path, here = t.path } =
 // The pictures: captures of Sadim beta 153.9.0.1b2 on Linux at twice the
 // drawn size, cropped to the one part a section talks about so its words stay
 // readable on a phone (owner, 2026-12-17), in the page's language and in each
-// theme (the dark one under prefers-color-scheme). panel: the site panel on
-// news.example, served locally after SShield blocked the page's ad and
-// trackers, under the mark it opens from (the rest of the toolbar strip is
-// painted over in the toolbar's colour, so no cut-off address shows); warning: Sadim's dangerous-site page for
+// theme (the dark one under prefers-color-scheme). panel: the site panel on a
+// real site, timeanddate.com's home page as served on 2026-12-17, after
+// SShield blocked its 2 ads and 2 trackers, under the mark it opens from (the
+// rest of the toolbar strip is painted over in the toolbar's colour, so no
+// cut-off address shows), cut off above Firefox's Tracking protection row,
+// which is not SShield's (owner, 2026-12-17); warning: Sadim's dangerous-site page for
 // a host on the phishing list, without the address bar; settings: SShield's
 // section in Settings. The warning looks the same in both themes, so it has
 // one file a size. Each was taken on a 2x display (Xvfb, Sadim's
@@ -299,7 +301,7 @@ function header(t, other, { home = "", otherPath = other.path, here = t.path } =
 // cropped out. width and height are the drawn size per language; the files are that and
 // twice that. A new capture keeps these sizes or changes them here.
 export const SHOTS = {
-  panel: { en: [402, 412], ar: [402, 412] },
+  panel: { en: [402, 314], ar: [402, 320] },
   warning: { en: [390, 265], ar: [390, 265], themes: ["light"] },
   settings: { en: [455, 312], ar: [455, 382] },
 };
