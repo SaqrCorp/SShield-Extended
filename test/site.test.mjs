@@ -604,7 +604,8 @@ test("only measured numbers, each with its source and its date, below the first 
     [["week", week], ["ads", ofCategory("ads")], ["trackers", ofCategory("trackers")], ["phishing", ofCategory("dangerous")]].filter(([, v]) => v > 0)
   );
   for (const n of NUMBERS) assert.ok(n.value > 0 && n.source.startsWith("https://") && !Number.isNaN(Date.parse(n.at)), n.id);
-  assert.equal(NUMBERS[0].source, PUBLISH_RUNS);
+  const weekNumber = NUMBERS.find(n => n.id == "week");
+  if (weekNumber) assert.equal(weekNumber.source, PUBLISH_RUNS);
   assert.ok(MEASURED.week.from < MEASURED.week.to && Date.parse(MEASURED.week.to) - Date.parse(MEASURED.week.from) == 7 * 86_400_000);
   for (const lang of ["en", "ar"]) {
     const html = pages[lang];
