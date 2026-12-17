@@ -271,8 +271,21 @@ main:focus {
   stroke-dasharray: 4 5;
 }
 
-.art-leave:dir(rtl) {
+.art-leave:dir(rtl),
+.turn:dir(rtl) {
   transform: scaleX(-1);
+}
+
+/* A section drawing (owner, 2026-12-17): its 1.75 line scales with it, and in
+ * a drawing that turns the mark turns back, so its S still reads. */
+.scene * {
+  vector-effect: none;
+}
+
+.turn:dir(rtl) .mk {
+  transform: scaleX(-1);
+  transform-box: fill-box;
+  transform-origin: center;
 }
 
 .skip {
@@ -560,18 +573,29 @@ main:focus {
   margin-block-end: clamp(2rem, 4vw, 3rem);
 }
 
-/* A section head with its drawing at the end. */
+/* A section head with its drawing at section scale in the column beside it;
+ * on a phone, smaller, beside the heading. */
 .has-art {
   display: grid;
-  grid-template-columns: minmax(0, 46rem) auto;
+  grid-template: "h a" auto "l a" 1fr / minmax(0, 40rem) auto;
   justify-content: space-between;
-  align-items: end;
-  gap: 1rem 2rem;
+  align-items: start;
+  column-gap: 2rem;
   max-inline-size: none;
 }
 
+.has-art h2 {
+  grid-area: h;
+}
+
+.has-art .lead {
+  grid-area: l;
+}
+
 .sec-art {
-  inline-size: 7.5rem;
+  grid-area: a;
+  align-self: center;
+  inline-size: clamp(9rem, 36vw, 30rem);
   block-size: auto;
 }
 
@@ -975,49 +999,71 @@ main:focus {
   }
 }
 
-/* The warning and Settings side by side, a hairline between them; under
- * each other on a narrow screen. */
-
-.pair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
+/* The warning, then Settings, each a row with a hairline between: the
+ * heading and words, then the hook beside the warning, one scene, or the two
+ * pages under Settings' words beside its capture. On a phone the drawing sits
+ * smaller beside the words and the capture takes the width. */
 
 .part {
   display: grid;
-  grid-template-rows: auto auto 1fr;
-  align-content: start;
+  grid-template: "h a c" auto "l a c" 1fr / minmax(0, 1fr) auto auto;
+  column-gap: 1rem;
   min-inline-size: 0;
-  padding-inline-end: clamp(1.5rem, 4vw, 3.5rem);
 }
 
 .part + .part {
-  padding-inline: clamp(1.5rem, 4vw, 3.5rem) 0;
-  border-inline-start: 1px solid var(--line);
+  margin-block-start: clamp(2.5rem, 6vw, 4.5rem);
+  padding-block-start: clamp(2.5rem, 6vw, 4.5rem);
+  border-block-start: 1px solid var(--line);
+}
+
+.part h2 {
+  grid-area: h;
 }
 
 .part .lead {
+  grid-area: l;
   margin-block-start: 1rem;
 }
 
-.part-shot {
+.part-art {
+  grid-area: a;
   align-self: end;
-  margin-block-start: clamp(1.5rem, 3vw, 2.5rem);
+  inline-size: clamp(5.5rem, 15vw, 12.75rem);
+  block-size: auto;
+  margin-inline-start: 2rem;
+}
+
+.part-shot {
+  grid-area: c;
+  align-self: end;
   min-inline-size: 0;
 }
 
+.part-settings {
+  grid-template: "h c" auto "l c" auto "a c" 1fr / minmax(0, 1fr) auto;
+  column-gap: 3rem;
+}
+
+.part-settings .part-art {
+  align-self: start;
+  inline-size: clamp(7.5rem, 30vw, 25.5rem);
+  margin: clamp(1.5rem, 3vw, 2.5rem) 0 0;
+}
+
 @media (max-width: 56rem) {
-  .pair {
-    grid-template-columns: minmax(0, 1fr);
+  .part,
+  .part-settings {
+    grid-template: "h h" auto "l a" auto "c c" auto / minmax(0, 1fr) auto;
+    column-gap: 1rem;
   }
-  .part {
-    padding-inline-end: 0;
+  .part-art,
+  .part-settings .part-art {
+    align-self: center;
+    margin: 1rem 0 0;
   }
-  .part + .part {
-    margin-block-start: 2.25rem;
-    padding: 2.25rem 0 0;
-    border-inline-start: 0;
-    border-block-start: 1px solid var(--line);
+  .part-shot {
+    margin-block-start: 1.5rem;
   }
 }
 
@@ -1131,27 +1177,16 @@ main:focus {
   }
 }
 
-/* A part's heading with its drawing at the end, and the privacy line with
- * its drawing. */
-.part-head,
+/* The privacy line with its drawing at section scale in the space beside it. */
 .privacy-head {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
+  align-items: center;
   gap: 1.25rem;
 }
 
-.part-art {
-  inline-size: 4.5rem;
-  block-size: auto;
-}
-
-.privacy-head {
-  align-items: end;
-}
-
 .privacy-art {
-  inline-size: 9rem;
+  inline-size: clamp(9rem, 34vw, 27.75rem);
   block-size: auto;
 }
 
@@ -1184,7 +1219,8 @@ main:focus {
   .section {
     padding-block: 1.5rem;
   }
-  .section h2 {
+  .section h2,
+  :lang(ar) .section h2 {
     font-size: 1.375rem;
   }
   .section-head {
@@ -1203,21 +1239,12 @@ main:focus {
   .step > :not(.step-n, :is(h2, h3)) {
     grid-column: 1 / -1;
   }
-  /* A number a row: the number, then what it counts and where. */
-  .figures {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .figure,
-  .figure:first-child,
-  .figure:nth-child(odd) {
-    grid-template-columns: 7rem minmax(0, 1fr);
-    grid-template-rows: none;
-    column-gap: 0.75rem;
-    row-gap: 0.25rem;
-    padding: 0.9rem 0;
+  /* Two numbers a row: each number, then what it counts and where. */
+  .figure {
+    gap: 0.25rem;
+    padding: 0.9rem 0.75rem;
   }
   .figure-n {
-    grid-row: 1 / span 2;
     font-size: 1.5rem;
   }
   .figure-text {
@@ -1233,6 +1260,19 @@ main:focus {
   }
   .part-shot {
     margin-block-start: 1rem;
+  }
+  .part-art {
+    margin-block-start: 0.75rem;
+  }
+  .part-settings {
+    grid-template-areas: "h a" "l l" "c c";
+  }
+  .part-art {
+    inline-size: 5rem;
+  }
+  .part-settings .part-art {
+    inline-size: 6.5rem;
+    margin: 0;
   }
   .privacy h2 {
     font-size: 2rem;
@@ -1267,17 +1307,14 @@ main:focus {
     font-size: 1.375rem;
   }
   .has-art {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: start;
+    grid-template: "h a" auto "l l" auto / minmax(0, 1fr) auto;
+    column-gap: 1rem;
   }
   .sec-art {
-    inline-size: 3.25rem;
-  }
-  .part-art {
-    inline-size: 2.75rem;
+    inline-size: 9rem;
   }
   .privacy-art {
-    inline-size: 3.75rem;
+    inline-size: 7.5rem;
   }
 }
 

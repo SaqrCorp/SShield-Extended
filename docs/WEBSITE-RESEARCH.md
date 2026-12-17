@@ -54,7 +54,10 @@ Graph and Twitter tags, heading outline, footer), and what each pattern means fo
    with three pins on the page, the count on the mark and the panel, and the three notes beside it (a short list under
    it on a phone). Each other section, the page heads, the waitlist's answer pages and the 404 carry one original line
    drawing from `site/art.mjs`, built from the SShield mark in the Saqr Icons line, so the page explains by showing
-   without more captures to keep current. Ideas read that day: real UI with notes and floating cards (Flighty), tilted
+   without more captures to keep current. The section drawings fill their part of the layout and tell the idea alone:
+   list sheets passing a signature seal into a browser; a hook holding a fake sign-in page, stopped by the shield
+   beside the real warning; the pages Standard and Strict leave, beside the Settings capture; a laptop the lists reach
+   whole while the addresses stay in, its arrow to a server struck out. Ideas read that day: real UI with notes and floating cards (Flighty), tilted
    items (Partiful), floating pictures (Cosmos), a drawn frame and line drawings (Notion), a lit stage (Stripe Press),
    a mark over cards (Construct); none of their drawings or words are used.
 5. **Grouped footer that links the family.** Columns for SShield and for Saqr Tech: the company site, Wasl, Nour,

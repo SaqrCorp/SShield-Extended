@@ -17,9 +17,10 @@
 // hairlines (owner, 2026-12-17): the hero, where the capture stands on a
 // drawn window with pins on its three parts and the notes beside it, the
 // measured numbers in a grid of hairlines (site/numbers.mjs),
-// the warning and Settings side by side, the privacy line in large type, and
+// the warning and Settings, each a row, the privacy line in large type, and
 // every way to get SShield as a full-width row. Each section, page head,
-// answer page and the 404 has one original drawing (site/art.mjs). The inner pages open on the
+// answer page and the 404 has one original drawing (site/art.mjs), the
+// sections' at section scale. The inner pages open on the
 // same ink, with their heading, then sit on the page's own colour. In CSS
 // only, the hero's picture grows to its full size as the page scrolls and a
 // menu opens from its button in 150 ms (styles.css, the end). The pictures
@@ -238,8 +239,32 @@ const LOGO = readFileSync(join(here, "..", "brand", "sshield-logo.svg"), "utf8")
   .replace(/\s*\n\s*/g, "")
   .replace('aria-label="SShield logo"', 'aria-label="SShield" width="145" height="44"')
   .replace('fill="#FFFFFF"', 'fill="currentColor"')
-  // Each L can go: after a move, more points are lines.
-  .replace(/ L /g, " ");
+  .replace(/ d="([^"]+)"/g, (_, d) => ` d="${relative(d)}"`);
+
+// The wordmark's outlines are straight lines between whole points, written
+// absolute. The page writes each point from the one before (m and l), which
+// draws the same shape in fewer bytes.
+function relative(d) {
+  let out = "";
+  let at = [0, 0];
+  let start = at;
+  for (const [, cmd, pts] of d.matchAll(/([MLZ])([^MLZ]*)/g)) {
+    if (cmd == "Z") {
+      out += "z";
+      at = start;
+      continue;
+    }
+    for (const pt of pts.trim().split(/\s+/).filter(Boolean)) {
+      const [x, y] = pt.split(",").map(Number);
+      const step = `${x - at[0]} ${y - at[1]}`.replace(/ -/g, "-");
+      out += cmd == "M" ? `m${step}` : `${/^-/.test(step) ? "" : " "}${step}`;
+      at = [x, y];
+      if (cmd == "M") start = at;
+    }
+    if (cmd == "M") out += "l";
+  }
+  return out.replace(/l /g, "l").replace(/^m/, "M");
+}
 
 function logo(cls = "brand-logo") {
   return LOGO.replace("<svg ", `<svg class="${cls}" `);
@@ -321,7 +346,10 @@ function header(t, other, { home = "", otherPath = other.path, here = t.path } =
 // cropped out. width and height are the drawn size per language; the files are that and
 // twice that. The panel is drawn larger than half its capture, so its fine
 // file is the capture itself (hidpi), and its 1x is cut down from it (Pillow,
-// Lanczos) and encoded with ffmpeg's libwebp (picture preset, quality 50). A new
+// Lanczos) and encoded with ffmpeg's libwebp (picture preset, quality 50). The
+// light Settings files are lossless WebP whose near-identical colours (no two
+// channels more than 5 apart) were merged by Pillow's quantizer, to keep the
+// home pages inside their budget with the section drawings. A new
 // capture keeps these sizes or changes them here.
 export const SHOTS = {
   panel: { en: [480, 375], ar: [480, 382], hidpi: 804 },
@@ -398,14 +426,13 @@ function hero(t) {
 // Arabic copy writes Arabic-Indic digits (owner, 2026-12-15).
 const numeral = (n, lang) => formatNumber(n, lang).padStart(2, formatNumber(0, lang));
 
-// A section's opening: its heading and words, and at its end the drawing
-// that says the same in a picture.
-const sectionHead = (id, title, lead, drawing) => `<div class="section-head has-art">
-      <div>
-        <h2 id="${id}">${esc(title)}</h2>
-        ${lead ? `<p class="lead">${esc(lead)}</p>` : ""}
-      </div>
-      ${art(drawing, "sec-art")}
+// A section's opening: its heading and words, and beside them, at section
+// scale, the drawing that tells the section's idea by itself (owner,
+// 2026-12-17).
+const sectionHead = (id, title, lead, drawing, cls = "") => `<div class="section-head has-art">
+      <h2 id="${id}">${esc(title)}</h2>
+      ${lead ? `<p class="lead">${esc(lead)}</p>` : ""}
+      ${art(drawing, `sec-art${cls}`)}
     </div>`;
 
 // The measured numbers (site/numbers.mjs), one a cell in a grid of
@@ -428,7 +455,7 @@ function figures(t) {
   ).join("\n      ");
   return `<section class="section" id="lists" aria-labelledby="lists-title">
   <div class="wrap">
-    ${sectionHead("lists-title", l.title, l.lead, "lists")}
+    ${sectionHead("lists-title", l.title, l.lead, "lists", " turn")}
     <ul class="figures">
       ${cells}
     </ul>
@@ -437,24 +464,25 @@ function figures(t) {
 </section>`;
 }
 
-// The warning and Settings side by side: each an action heading, its words
-// and a capture of SShield at work, straight on the surface with a hairline
-// between them (owner, 2026-12-17: one surface, no boxes).
+// The warning, then Settings, each a row: its action heading and words, its
+// drawing and a capture of SShield at work, straight on the surface with a
+// hairline between them (owner, 2026-12-17: one surface, no boxes). The hook
+// with its fake sign-in page stands beside the real warning, one scene; the
+// two pages Standard and Strict leave sit under Settings' words, beside its
+// capture. Both read in a direction, so they turn in Arabic.
 function pair(t) {
-  const part = (key, picture) => `<article class="part" id="${key}" aria-labelledby="${key}-title">
-      <div class="part-head">
-        <h2 id="${key}-title">${esc(t[key].title)}</h2>
-        ${art(key == "danger" ? "hook" : "levels", "part-art")}
-      </div>
+  const part = (key, drawing, picture) => `<article class="part part-${key}" id="${key}" aria-labelledby="${key}-title">
+      <h2 id="${key}-title">${esc(t[key].title)}</h2>
       <p class="lead">${esc(t[key].text)}</p>
+      ${art(drawing, "part-art turn")}
       <div class="part-shot">
         ${picture}
       </div>
     </article>`;
   return `<div class="section">
   <div class="wrap pair">
-    ${part("danger", shot("warning", t.lang, t.danger.label))}
-    ${part("settings", shot("settings", t.lang, t.settings.label))}
+    ${part("danger", "hook", shot("warning", t.lang, t.danger.label))}
+    ${part("settings", "levels", shot("settings", t.lang, t.settings.label))}
   </div>
 </div>`;
 }

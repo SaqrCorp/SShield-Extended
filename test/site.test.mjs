@@ -89,6 +89,22 @@ test("every drawing in site/art.mjs is on a page, in the Saqr Icons line: 1.75 s
   assert.throws(() => art("nothing"));
 });
 
+test("the four section drawings are at section scale, their line scaling with them, and the ones that read a way turn in Arabic with the mark turned back (owner, 2026-12-17)", () => {
+  const css = cssRules();
+  assert.equal(css.find(r => r.head == ".scene *")?.decls["vector-effect"], "none");
+  assert.ok(css.some(r => r.selectors.includes(".turn:dir(rtl) .mk") && r.decls.transform == "scaleX(-1)"));
+  for (const lang of ["en", "ar"]) {
+    for (const [name, where, turns] of [["lists", "lists", true], ["hook", "danger", true], ["levels", "settings", true], ["device", "privacy", false]]) {
+      const html = pages[lang];
+      const start = html.indexOf(`id="${where}"`);
+      const svg = html.slice(start).match(new RegExp(`<svg class="art art-${name} scene[^"]*"[^>]*>`))?.[0];
+      assert.ok(svg, `${lang} ${name}`);
+      assert.ok(Number(svg.match(/ height="(\d+)"/)[1]) >= 240, `${lang} ${name}`);
+      assert.equal(/\bturn\b/.test(svg), turns, `${lang} ${name}`);
+    }
+  }
+});
+
 test("the pages set their language and direction", () => {
   assert.match(pages.en, /<html lang="en" dir="ltr">/);
   assert.match(pages.ar, /<html lang="ar" dir="rtl">/);

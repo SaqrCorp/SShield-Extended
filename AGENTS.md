@@ -64,9 +64,12 @@ secured: `docs/SECURITY-BASELINE.md`.
   three notes beside it, as one short list under it on a phone; pins and notes number with CSS counters, so the hero
   holds no digits. Drawings (owner, 2026-12-17) are original SVG in `site/art.mjs`, in the Saqr Icons line (24 grid,
   1.75 stroke, square caps), built from the SShield mark: one per main section, page head, answer page and the 404,
-  each with a job, in soft fills that follow the theme; only one that points a direction is mirrored in Arabic. No
-  stock, generated or borrowed drawings. The phone page aims at about four screens (4.1 on 2026-12-17) and the footer
-  at under 0.6 of a phone screen; the footer's about line is hidden on a phone.
+  each with a job, in soft fills that follow the theme; only one that points a direction is mirrored in Arabic, its
+  mark turned back. The four section drawings (lists, phishing, Standard or Strict, privacy) are at section scale, at
+  least 240 px tall at 1366 in the column beside or under the heading, their line scaling with them, and smaller
+  beside the heading on a phone; icon-sized section drawings were rejected. No stock, generated or borrowed drawings.
+  The phone page stays at about four screens, 4.2 at most (4.14 and 4.19 on 2026-12-17), and the footer at under 0.6
+  of a phone screen; the footer's about line is hidden on a phone.
 - **Licence header.** Every code file starts with the MPL-2.0 header. No packages at the root.
 - **Addresses.** Code reads hosts, the contact and the operator from `server.json` through `lib/hosts.mjs`;
   `test/hosts.test.mjs` fails on a literal in any `.mjs` outside `test/`. Other hosts go in `baseline.json`.
