@@ -699,6 +699,7 @@ main:focus {
 }
 
 .hero-shot {
+  position: relative;
   min-inline-size: 0;
 }
 
@@ -819,7 +820,7 @@ main:focus {
   gap: 0.6rem 1.25rem;
   margin: 1.5rem 0 0;
   padding: 0 0 0 0;
-  padding-inline-start: 11%;
+  padding-inline-start: max(11%, 3rem);
   list-style: none;
   counter-reset: pin;
   color: var(--text-muted);
@@ -872,6 +873,7 @@ main:focus {
     gap: 0.4rem;
     margin-block-start: 1.25rem;
     padding: 0;
+    padding-inline-end: 3rem;
   }
   .pin,
   .notes li::before {
@@ -1891,11 +1893,13 @@ main:focus {
   }
 }
 
-/* The hero's pause button: on the stage's corner, so it moves nothing. page.js
- * shows it only when the stage's life runs; pressed, the play mark shows. */
+/* The hero's pause button: clear of the drawing, in the room the notes leave
+ * free (their start on a wide screen, their end on a phone), out of the flow,
+ * so showing it moves nothing. page.js shows it only when the stage's life
+ * runs; pressed, the play mark shows. */
 .pause {
   position: absolute;
-  inset-block-start: 0;
+  inset-block-end: 0;
   inset-inline-start: 0;
   display: grid;
   place-items: center;
@@ -1918,6 +1922,13 @@ main:focus {
 .pause .icon {
   inline-size: 1rem;
   block-size: 1rem;
+}
+
+@media (max-width: 40rem) {
+  .pause {
+    inset-inline-start: auto;
+    inset-inline-end: 0;
+  }
 }
 
 /* A drawing's parts: each waits its steps, then acts out what it shows. */

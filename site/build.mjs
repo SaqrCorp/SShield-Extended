@@ -418,11 +418,11 @@ function hero(t) {
         </div>
         ${art("chip-ad", "chip chip-ad p t2")}
         ${art("chip-track", "chip chip-track p t3")}
-        <button class="pause" type="button" aria-pressed="false" aria-label="${esc(t.browser.pause)}" title="${esc(t.browser.pause)}" hidden>${icon("pause", "on-run")}${icon("play", "on-still")}</button>
       </div>
       <ol class="notes">
         ${t.browser.steps.map((step, i) => `<li class="r t${i + 7}">${esc(step)}</li>`).join("\n        ")}
       </ol>
+      <button class="pause" type="button" aria-pressed="false" aria-label="${esc(t.browser.pause)}" title="${esc(t.browser.pause)}" hidden>${icon("pause", "on-run")}${icon("play", "on-still")}</button>
     </div>
   </div>
 </section>`;
