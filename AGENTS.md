@@ -56,10 +56,18 @@ secured: `docs/SECURITY-BASELINE.md`.
   focus ring is for keyboards only. A globe and language-name menu sits at the header's end and in the footer; the
   phone has a menu button, and there the language menu is in the footer only. The home page is one ink surface: space
   and hairlines part it, no boxes or bands; only the footer changes colour. An inner page opens on the same ink and
-  goes on in the page's colour, its controls in soft fills. Two things move (owner, 2026-12-17), in CSS with transform
-  and opacity only and never when less motion is asked: the hero's panel grows to its full size on scroll
-  (`animation-timeline`, at full size where scroll timelines do not run), and a menu opens in 150 ms and closes at
-  once; nothing else moves and nothing needs script to show. The hero is the product at work (owner, 2026-12-17): the
+  goes on in the page's colour, its controls in soft fills. Life and motion (owner, 2026-12-17, "add more lifeness and
+  motion"): drawings act out what they show (a strike, a seal, a request crossing a line), part by part 60 to 120 ms
+  apart, done in under 1.5 s, the hero's on load and a section's as it comes into view; sections rise in on
+  `animation-timeline: view()` inside `@supports`, simply there where it does not run; the hero's panel grows on scroll;
+  the hero breathes (6 s or longer, a few px) and replays its short story, and as that runs past 5 s it has a pause
+  button (WCAG 2.2.2) and pauses off screen and in a hidden tab; buttons lift, arrows nudge along the line and a
+  section's drawing looks up on hover; a menu opens in 150 ms and closes at once. Only opacity and transform (with
+  `translate` and `scale`) and a line's `stroke-dashoffset` move, so nothing shifts; timing comes from the tokens in
+  `:root` (`--ease`, `--dur`, `--step`, `--life`, from Saqr Icons); everything sits under `prefers-reduced-motion:
+  no-preference`, so with less motion, and without script, the page is whole and still. Directions turn in Arabic
+  (`--dir`), the mark never. No Lottie, video, GIF or canvas, and the headline and the button never wait. The hero
+  is the product at work (owner, 2026-12-17): the
   panel capture on a drawn window, three pins on its parts (the page, the count on the mark, the panel) and the same
   three notes beside it, as one short list under it on a phone; pins and notes number with CSS counters, so the hero
   holds no digits. Drawings (owner, 2026-12-17) are original SVG in `site/art.mjs`, in the Saqr Icons line (24 grid,

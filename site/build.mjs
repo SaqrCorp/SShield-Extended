@@ -394,8 +394,12 @@ function shot(name, lang, alt, { priority = false } = {}) {
 // in front; three pins on the capture and three notes under it say what each
 // part is (the page, the count on the mark, the panel). The pins and notes
 // count in CSS, so the first screen holds no digits. No version, date or
-// count here. The stage is the page's one scroll-tied motion (styles.css,
-// the end).
+// count here. The text and the button never wait for motion (task first);
+// the capture shows at once. Around it the drawn parts arrive in a short
+// stagger, then the stage breathes and the story replays (owner, 2026-12-17:
+// life and motion); page.js shows the pause button only when that runs
+// (WCAG 2.2.2), and pauses it off screen or in a hidden tab (styles.css,
+// Motion).
 function hero(t) {
   const h = t.hero;
   return `<section class="hero ink" aria-labelledby="hero-title">
@@ -403,21 +407,22 @@ function hero(t) {
     <div class="hero-text">
       <h1 id="hero-title">${esc(h.title)}</h1>
       <p class="hero-line">${esc(h.line)}</p>
-      <a class="btn btn-gold" href="${h.primaryHref}"><span>${esc(h.primary)}</span>${icon("arrow-up-right", "flip")}</a>
+      <a class="btn btn-gold" href="${h.primaryHref}"><span>${esc(h.primary)}</span>${icon("arrow-up-right", "flip go-up")}</a>
     </div>
-    <div class="hero-shot">
+    <div class="hero-shot on">
       <div class="stage">
-        ${art("window", "stage-back")}
+        ${art("window", "stage-back o")}
         <div class="stage-shot">
           ${shot("panel", t.lang, t.browser.label, { priority: true })}
-          <span class="pin pin-1" aria-hidden="true"></span><span class="pin pin-2" aria-hidden="true"></span><span class="pin pin-3" aria-hidden="true"></span>
+          ${[5, 6, 7].map((n, i) => `<span class="pin pin-${i + 1} p t${n}" aria-hidden="true"></span>`).join("")}
         </div>
-        ${art("chip-ad", "chip chip-ad")}
-        ${art("chip-track", "chip chip-track")}
+        ${art("chip-ad", "chip chip-ad p t2")}
+        ${art("chip-track", "chip chip-track p t3")}
       </div>
       <ol class="notes">
-        ${t.browser.steps.map(step => `<li>${esc(step)}</li>`).join("\n        ")}
+        ${t.browser.steps.map((step, i) => `<li class="r t${i + 7}">${esc(step)}</li>`).join("\n        ")}
       </ol>
+      <button class="pause" type="button" aria-pressed="false" aria-label="${esc(t.browser.pause)}" title="${esc(t.browser.pause)}" hidden>${icon("pause", "on-run")}${icon("play", "on-still")}</button>
     </div>
   </div>
 </section>`;
@@ -521,7 +526,7 @@ function getRows(t) {
   const rows = g.rows
     .map(r => {
       const [href, arrow] = where[r.id];
-      return `<li><a class="row" href="${href}">${art(`way-${r.id}`, "row-art")}<span class="row-name">${esc(r.name)}</span><span class="row-text">${withLicence(r.text)}</span>${icon(arrow, "flip row-arrow")}</a></li>`;
+      return `<li><a class="row" href="${href}">${art(`way-${r.id}`, "row-art")}<span class="row-name">${esc(r.name)}</span><span class="row-text">${withLicence(r.text)}</span>${icon(arrow, `flip row-arrow ${arrow == "arrow-right" ? "go" : "go-up"}`)}</a></li>`;
     })
     .join("\n      ");
   return `<section class="section get" id="get" aria-labelledby="get-title">
@@ -777,7 +782,7 @@ export function notFound() {
   const block = t => `<section class="nf" lang="${t.lang}" dir="${t.dir}">
     <h1>${esc(t.notFound.title)}</h1>
     <p>${esc(t.notFound.text)}</p>
-    <a class="btn btn-ink" href="${t.path}"><span>${esc(t.notFound.back)}</span>${icon("arrow-right", "flip")}</a>
+    <a class="btn btn-ink" href="${t.path}"><span>${esc(t.notFound.back)}</span>${icon("arrow-right", "flip go")}</a>
   </section>`;
   return `<!doctype html>
 <html lang="ar" dir="rtl">
