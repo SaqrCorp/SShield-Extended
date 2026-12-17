@@ -25,13 +25,14 @@ Graph and Twitter tags, heading outline, footer), and what each pattern means fo
 ## What fits SShield
 
 1. **Name first.** The h1 is "SShield"; the line under it says what SShield blocks, in about ten words. Where it runs
-   is the gold button and the line under it (Sadim, Windows and Linux). The claim moved out of the h1 and onto the link
+   is the gold button (Sadim); since 2026-12-17 there is no line under it, and Sadim's download page names Windows
+   and Linux. The claim moved out of the h1 and onto the link
    preview card.
 2. **One way to get it.** SShield comes built into Sadim, whose download page offers Windows and Linux builds, so
    the gold button opens that page in the reader's language. The source code is the one secondary button. The
    header carries the same "Get SShield" link on wide screens, and the footer on every page.
-   Since 2026-12-16 (task first, `AGENTS.md`) the buttons come straight after the line, the words under them say
-   what the gold one opens, the privacy line follows, and the column with the buttons does not fade in
+   Since 2026-12-16 (task first, `AGENTS.md`) the buttons come straight after the line, with no words under
+   them since 2026-12-17, the privacy line follows, and the column with the buttons does not fade in
    (`docs/research/2026-12-16-task-first.md`).
 3. **No spec numbers.** Since 2026-12-17 the page states no versions, dates, counts or limits (owner): it no
    longer reads the live manifest, and no timing from `docs/SHIELD.md` section 9 is shown.

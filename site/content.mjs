@@ -90,10 +90,6 @@ export const content = {
       // SShield comes built into Sadim; its download page names each platform.
       primary: "Get SShield in Sadim",
       primaryHref: `${SADIM}en/download/`,
-      // Under the button: what it opens and where Sadim runs, so a reader on a
-      // phone or a Mac knows before the download page (task first, AGENTS.md).
-      // Sadim's download page offers the beta for Windows and Linux.
-      platforms: "Opens Sadim's download page, for Windows and Linux.",
     },
     // The link preview cards (site/cards.mjs, drawn by site/scripts/og.mjs):
     // their own words, so a change to the page does not leave the PNGs stale.
@@ -288,7 +284,6 @@ export const content = {
       line: "يحظر SShield الإعلانات والمتتبعات في متصفح سديم، ويضع تحذيرًا مكان صفحة التصيّد.",
       primary: "احصل على SShield في سديم",
       primaryHref: `${SADIM}ar/download/`,
-      platforms: "يفتح صفحة تنزيل سديم، لويندوز ولينكس.",
     },
     card: {
       foot: "مفتوح المصدر",

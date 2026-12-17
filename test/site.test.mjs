@@ -316,7 +316,7 @@ test("the products page: its own address and title, linked from one line on the 
   }
 });
 
-test("task first: one fixed outcome headline, the line, then the gold button and what it opens, and no spec text in the first screen (owner, 2026-12-16)", () => {
+test("task first: one fixed outcome headline, the line, then the gold button with no line under it, and no spec text in the first screen (owner, 2026-12-16; parent, 2026-12-17)", () => {
   for (const lang of ["en", "ar"]) {
     const t = content[lang];
     const html = pages[lang];
@@ -326,7 +326,7 @@ test("task first: one fixed outcome headline, the line, then the gold button and
     assert.equal((html.match(/<h1\b/g) ?? []).length, 1, lang);
     assert.ok(hero.includes(`<h1 id="hero-title">${t.hero.title}</h1>`), lang);
     assert.notEqual(t.hero.title, "SShield", lang);
-    // In reading order: the headline, the line, the gold button, what it opens.
+    // In reading order: the headline, the line, the gold button.
     const at = needle => {
       const i = hero.indexOf(needle);
       assert.ok(i > 0, `${lang}: ${needle}`);
@@ -336,14 +336,15 @@ test("task first: one fixed outcome headline, the line, then the gold button and
       at(`<h1 id="hero-title">`),
       at(`<p class="hero-line">${t.hero.line}</p>`),
       at('class="btn btn-gold"'),
-      at(`<p class="hero-for">${t.hero.platforms}</p>`),
     ];
     assert.deepEqual([...order].sort((a, b) => a - b), order, lang);
     // Between the line and the button there are no words to read.
     const between = hero.slice(order[1], hero.lastIndexOf("<a ", order[2])).replace(/<[^>]+>/g, " ").replace(t.hero.line, "").trim();
     assert.equal(between, "", lang);
-    // The line under the button names the download page and the platforms.
-    assert.match(t.hero.platforms, lang == "en" ? /download page.*Windows and Linux/ : /صفحة تنزيل سديم.*ويندوز ولينكس/, lang);
+    // Nothing to read under the button either: after it, the text column ends.
+    const after = hero.slice(hero.indexOf("</a>", order[2]) + 4, hero.indexOf('<div class="hero-shot">'));
+    assert.equal(after.replace(/<[^>]+>/g, " ").trim(), "", lang);
+    assert.equal(t.hero.platforms, undefined, lang);
     // No version, date, count or waitlist in the first screen.
     const words = hero.replace(/<[^>]+>/g, " ");
     assert.doesNotMatch(words, /[0-9\u0660-\u0669]/, lang);

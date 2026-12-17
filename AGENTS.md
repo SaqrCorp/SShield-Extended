@@ -37,7 +37,9 @@ secured: `docs/SECURITY-BASELINE.md`.
 
 - **Task first** (owner, 2026-12-16). People come to get something done, not to read about the product. The first
   screen does the main task: on the page, the way to get SShield (Sadim's download), straight after the one line,
-  with what the click opens and where Sadim runs said before the click. Every change removes steps: no account
+  with no line under it: the button names Sadim and its arrow says it leaves the page, and Sadim's download page
+  names the platforms (changed 2026-12-17 from "what the click opens and where Sadim runs said before the click").
+  Every change removes steps: no account
   before a result unless the task needs one; limits shown before the person starts, never after (a form says what
   it needs before it is sent); after a result, the next action is one click; text inside the product (Sadim's
   SShield panel, the warning page, Settings) is instructions and results, never selling SShield: no tab, prompt or

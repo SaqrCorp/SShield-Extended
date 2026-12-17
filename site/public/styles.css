@@ -581,13 +581,6 @@ main:focus {
   font-size: 1.0625rem;
 }
 
-/* What the button opens and where Sadim runs, right under it. */
-.hero-for {
-  margin-block-start: 0.75rem;
-  color: var(--text-muted);
-  font-size: 0.875rem;
-}
-
 /* A cropped capture of Sadim, in the reader's theme (a <picture> with a dark
  * source), at its own size or narrower: never scaled up. */
 .shot,

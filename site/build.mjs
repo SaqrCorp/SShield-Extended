@@ -332,9 +332,9 @@ function shot(name, lang, alt, { priority = false } = {}) {
 
 // The hero (owner, 2026-12-16): the one outcome headline, standing alone with
 // no small label over it (the header's logo names SShield), one line on what
-// SShield is, then at once the gold button with what it opens and
-// where Sadim runs under it (task first, AGENTS.md: nothing to read between
-// the line and the button), and SShield's panel at work beside them, on
+// SShield is, then at once the gold button, with no line under it (task first,
+// AGENTS.md: nothing to read between the line and the button; its arrow says
+// it leaves the page for Sadim's download page), and SShield's panel at work beside them, on
 // SShield's ink (owner, 2026-12-17). No version, date or count here. The panel
 // is the page's one moving thing: it grows from a little smaller to its full
 // size over the first part of a scroll, and shows at full size where that
@@ -347,7 +347,6 @@ function hero(t) {
       <h1 id="hero-title">${esc(h.title)}</h1>
       <p class="hero-line">${esc(h.line)}</p>
       <a class="btn btn-gold" href="${h.primaryHref}"><span>${esc(h.primary)}</span>${icon("arrow-up-right", "flip")}</a>
-      <p class="hero-for">${esc(h.platforms)}</p>
     </div>
     <div class="hero-shot">
       ${shot("panel", t.lang, t.browser.label, { priority: true })}
