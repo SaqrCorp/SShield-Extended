@@ -6,7 +6,9 @@
 // nothing from another origin and run only /page.js, the hero is one outcome
 // headline with the way to get SShield and a real capture of Sadim with pins
 // on its parts and the notes beside it, each section has one original drawing
-// (site/art.mjs), the panel grows on scroll and menus open in 150 ms, controls are filled, the
+// (site/art.mjs) that acts out what it shows, the page moves only with opacity
+// and transform, never under reduced motion, with a pause button for the
+// hero's life, menus open in 150 ms, controls are filled, the
 // numbers are measured and each names its source, other products are in the
 // footer only, the words follow the house rules and the Arabic glossary and
 // digits, focus rings are 2 px, and each page stays inside its budget (owner,
@@ -141,7 +143,7 @@ test("one script, /page.js, and styles, fonts and icons come from the page's own
   }
 });
 
-test("no waitlist bar and no panel: the pages ask no other origin, and the script only closes menus (owner, 2026-12-16)", () => {
+test("no waitlist bar and no panel: the pages ask no other origin, and the script closes menus and starts the motion, never under reduced motion (owner, 2026-12-16 and 2026-12-17)", () => {
   for (const path of ["index.html", "ar/index.html", "waitlist/index.html", "ar/waitlist/index.html"]) {
     assert.doesNotMatch(read(path), /class="notice|data-panels/, path);
   }
@@ -149,6 +151,9 @@ test("no waitlist bar and no panel: the pages ask no other origin, and the scrip
   const js = read("page.js");
   assert.doesNotMatch(js, /fetch\(|XMLHttpRequest|localStorage|innerHTML|animate\(/);
   assert.match(js, /details\[data-menu\]/);
+  // The motion starts only for a reader who has not asked for less of it.
+  assert.match(js, /if \(!matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches/);
+  assert.match(js, /visibilitychange/);
 });
 
 test("the language menu: a globe and the language's name in the header's end and the footer, both languages each in its own (owner, 2026-12-16)", () => {
@@ -378,7 +383,7 @@ test("task first: one fixed outcome headline, the line, then the gold button wit
     const between = hero.slice(order[1], hero.lastIndexOf("<a ", order[2])).replace(/<[^>]+>/g, " ").replace(t.hero.line, "").trim();
     assert.equal(between, "", lang);
     // Nothing to read under the button either: after it, the text column ends.
-    const after = hero.slice(hero.indexOf("</a>", order[2]) + 4, hero.indexOf('<div class="hero-shot">'));
+    const after = hero.slice(hero.indexOf("</a>", order[2]) + 4, hero.indexOf('<div class="hero-shot'));
     assert.equal(after.replace(/<[^>]+>/g, " ").trim(), "", lang);
     assert.equal(t.hero.platforms, undefined, lang);
     // No version, date, count or waitlist in the first screen.
@@ -477,31 +482,77 @@ test("each home page loads under 180,000 bytes, every font counted", () => {
   }
 });
 
-test("two things move: the hero's panel grows on scroll and a menu opens in 150 ms, in CSS, with transform and opacity only, never under reduced motion (owner, 2026-12-17)", () => {
+test("life and motion: drawings act out what they show, sections come in on scroll, the hero breathes with a pause button, all with opacity and transform and never under reduced motion; a menu opens in 150 ms and closes at once (owner, 2026-12-17)", () => {
   const css = readFileSync(join(out, "styles.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-  assert.doesNotMatch(css, /transition/);
-  assert.deepEqual([...css.matchAll(/@keyframes\s+([\w-]+)/g)].map(m => m[1]), ["hero-open", "menu-in"]);
-  // Their frames change transform or opacity only, so nothing around them moves.
-  for (const name of ["hero-open", "menu-in"]) {
+  const names = [...css.matchAll(/@keyframes\s+([\w-]+)/g)].map(m => m[1]);
+  assert.ok(names.includes("hero-open") && names.includes("menu-in"));
+  // Frames change opacity and transform only (translate and scale are its
+  // parts), and a line draws with stroke-dashoffset, so nothing around them moves.
+  const allowed = ["transform", "translate", "scale", "opacity", "stroke-dashoffset"];
+  for (const name of names) {
     const start = css.indexOf(`@keyframes ${name}`);
     const frames = css.slice(start).match(/^@keyframes [\w-]+\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/)[0];
-    assert.ok(frames.includes("transform"), name);
-    for (const [, prop] of frames.matchAll(/([a-z-]+)\s*:/g)) assert.ok(["transform", "opacity"].includes(prop), `${name}: ${prop}`);
+    for (const [, prop] of frames.matchAll(/([a-z-]+)\s*:/g)) assert.ok(allowed.includes(prop), `${name}: ${prop}`);
   }
-  // Two rules run them, each only for a reader who has not asked for less
-  // motion: the panel tied to the page's scroll where scroll timelines run,
-  // and a menu as it opens; it closes at once.
-  const moving = cssRules().filter(r => Object.keys(r.decls).some(d => d.startsWith("animation")));
-  assert.deepEqual(moving.map(r => r.head), [".menu[open] > .menu-list", ".hero-shot .stage"]);
-  const [menu, panel] = moving;
-  assert.deepEqual(menu.at, ["@media (prefers-reduced-motion: no-preference)"]);
-  assert.equal(menu.decls.animation, "menu-in 150ms ease-out");
-  assert.deepEqual(panel.at, ["@supports (animation-timeline: scroll())", "@media (prefers-reduced-motion: no-preference)"]);
+  const rules = cssRules();
+  const quiet = "@media (prefers-reduced-motion: no-preference)";
+  // Every animation and transition runs only for a reader who has not asked
+  // for less motion, and every transition moves translate alone.
+  for (const rule of rules.filter(r => Object.keys(r.decls).some(d => d.startsWith("animation") || d.startsWith("transition")))) {
+    if (Object.keys(rule.decls).every(d => d == "animation-play-state")) continue;
+    assert.ok(rule.at.includes(quiet), rule.head);
+    if (rule.decls.transition) assert.match(rule.decls.transition, /^translate /, rule.head);
+    if (rule.decls["transition-property"]) assert.equal(rule.decls["transition-property"], "translate", rule.head);
+  }
+  // A menu opens from its button in 150 ms and closes at once.
+  assert.equal(rules.find(r => r.head == ".menu[open] > .menu-list")?.decls.animation, "menu-in 150ms ease-out");
+  assert.ok(!rules.some(r => /\.menu/.test(r.head) && r.decls.transition), "a menu has no transition");
+  // The panel grows tied to the page's scroll, and sections come in tied to
+  // their view, each only where those timelines run.
+  const panel = rules.find(r => r.head == ".hero-shot .stage" && r.decls.animation);
+  assert.deepEqual(panel.at, ["@supports (animation-timeline: scroll())", quiet]);
   assert.equal(panel.decls["animation-timeline"], "scroll(root)");
-  assert.match(panel.decls.animation, /^hero-open linear both$/);
+  for (const rule of rules.filter(r => r.decls["animation-timeline"] == "view()")) assert.deepEqual(rule.at, ["@supports (animation-timeline: view())", quiet], rule.head);
+  assert.ok(rules.some(r => r.decls["animation-timeline"] == "view()"));
+  // Motion tokens, and a direction that turns in Arabic.
+  const root = rules.find(r => r.head == ":root" && !r.at.length);
+  for (const token of ["--ease", "--dur-fast", "--dur", "--step", "--life"]) assert.ok(root.decls[token], token);
+  assert.equal(rules.find(r => r.head == '[dir="rtl"]')?.decls["--dir"], "-1");
   // Smooth scrolling to a section only for readers who have not asked for less motion.
-  const smooth = cssRules().filter(r => r.decls["scroll-behavior"] == "smooth");
-  for (const rule of smooth) assert.deepEqual(rule.at, ["@media (prefers-reduced-motion: no-preference)"], rule.head);
+  const smooth = rules.filter(r => r.decls["scroll-behavior"] == "smooth");
+  for (const rule of smooth) assert.deepEqual(rule.at, [quiet], rule.head);
+});
+
+test("the hero's life runs longer than five seconds, so it has a pause button: hidden without script, pressed state told, paused off screen and in a hidden tab (WCAG 2.2.2; owner, 2026-12-17)", () => {
+  for (const lang of ["en", "ar"]) {
+    const t = content[lang];
+    const html = pages[lang];
+    const button = html.match(/<button class="pause"[^>]*>/)?.[0];
+    assert.ok(button, lang);
+    assert.match(button, / hidden>$/, lang);
+    assert.match(button, /aria-pressed="false"/, lang);
+    assert.ok(button.includes(`aria-label="${t.browser.pause}"`), lang);
+  }
+  const js = read("page.js");
+  for (const want of ["aria-pressed", '"still"', '"off"', '"away"', "pause.hidden = false"]) assert.ok(js.includes(want), want);
+  const paused = cssRules().filter(r => r.decls["animation-play-state"] == "paused").flatMap(r => r.selectors);
+  for (const want of [".still .stage *", ".off .stage *", ".away *"]) assert.ok(paused.includes(want), want);
+});
+
+// The Arabic font is cut to the Arabic block (docs/DEPENDENCIES.md); Latin,
+// punctuation and the joiners come from Inter, whose range covers them.
+test("the Arabic font carries the Arabic block, and no Arabic letter on the pages is outside it", () => {
+  const css = read("styles.css");
+  const faces = [...css.matchAll(/@font-face\s*\{[^}]*\}/g)].map(m => m[0]).filter(f => f.includes("IBM Plex Sans Arabic"));
+  assert.equal(faces.length, 2);
+  for (const face of faces) assert.match(face, /unicode-range: U\+0600-06FF, U\+200C-200E, U\+2010-2011;/);
+  for (const html of [pages.ar, products.ar]) {
+    for (const ch of pageText(html)) {
+      const code = ch.codePointAt(0);
+      const arabic = (code >= 0x750 && code <= 0x8ff) || (code >= 0xfb50 && code < 0xfeff);
+      if (arabic) assert.fail(`U+${code.toString(16).toUpperCase().padStart(4, "0")} (${ch}) is outside the Arabic font`);
+    }
+  }
 });
 
 // Each style rule of styles.css: the at-rules it sits in, its selectors and

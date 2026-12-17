@@ -25,10 +25,10 @@ export function icon(name, cls = "") {
 }
 
 export function more(href, text) {
-  return `<a class="arrow-link" href="${href}"><span>${esc(text)}</span>${icon("arrow-right", "flip")}</a>`;
+  return `<a class="arrow-link" href="${href}"><span>${esc(text)}</span>${icon("arrow-right", "flip go")}</a>`;
 }
 
 // The way back to where the reader came from: the arrow leads and points back.
 export function back(href, text) {
-  return `<a class="arrow-link" href="${href}">${icon("arrow-left", "flip")}<span>${esc(text)}</span></a>`;
+  return `<a class="arrow-link" href="${href}">${icon("arrow-left", "flip go-back")}<span>${esc(text)}</span></a>`;
 }

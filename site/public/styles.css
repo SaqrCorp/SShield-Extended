@@ -25,7 +25,7 @@
   font-weight: 400;
   font-display: swap;
   src: url("/fonts/plex-arabic-400.woff2") format("woff2");
-  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+  unicode-range: U+0600-06FF, U+200C-200E, U+2010-2011;
 }
 @font-face {
   font-family: "IBM Plex Sans Arabic";
@@ -33,7 +33,7 @@
   font-weight: 600;
   font-display: swap;
   src: url("/fonts/plex-arabic-600.woff2") format("woff2");
-  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+  unicode-range: U+0600-06FF, U+200C-200E, U+2010-2011;
 }
 
 :root {
@@ -79,6 +79,30 @@
   --gutter: clamp(1.25rem, 4vw, 2.5rem);
   --section: clamp(4rem, 9vw, 7rem);
   --top: 4rem;
+
+  /* Motion tokens (owner, 2026-12-17). The easings and the two durations are
+   * Saqr Icons' (SaqrCorp/icons.saqrtech.github.io website/src/styles/
+   * tokens.css: --ease-out-expo, --ease-out-quart, 0.18s and 0.3s); calm is a
+   * sine in and out for the slow breathing. --dir is the line's direction, so
+   * a move along it turns in Arabic. */
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-calm: cubic-bezier(0.37, 0, 0.63, 1);
+  --dur-fast: 180ms;
+  --dur: 300ms;
+  --dur-draw: 600ms;
+  --step: 90ms;
+  --life: 7s;
+  --story: 9s;
+  --dir: 1;
+}
+
+[dir="rtl"] {
+  --dir: -1;
+}
+
+[dir="ltr"] {
+  --dir: 1;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -1818,9 +1842,11 @@ main:focus {
   white-space: nowrap;
 }
 
-/* Motion (owner, 2026-12-17): two things move, each from where it came from,
- * with transform and opacity only, so nothing around them moves, and only
- * for readers who have not asked for less motion.
+/* Motion (owner, 2026-12-17: "add more lifeness and motion"). Everything
+ * moves with opacity and transform only (translate and scale are transform's
+ * parts), and a line draws with stroke-dashoffset, so nothing around it moves;
+ * all of it only for readers who have not asked for less motion, and the page
+ * is whole and still without it, and without script.
  *
  * The hero's panel grows from 94% to its full size over the first 60% of a
  * screen of scrolling, from its top edge, tied to the scroll and not to time.
@@ -1861,6 +1887,226 @@ main:focus {
       animation: hero-open linear both;
       animation-timeline: scroll(root);
       animation-range: 0 60vh;
+    }
+  }
+}
+
+/* The hero's pause button: on the stage's corner, so it moves nothing. page.js
+ * shows it only when the stage's life runs; pressed, the play mark shows. */
+.pause {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  display: grid;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--fill);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.pause[hidden],
+.pause[aria-pressed="true"] .on-run,
+.pause:not([aria-pressed="true"]) .on-still {
+  display: none;
+}
+
+.pause .icon {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+/* A drawing's parts: each waits its steps, then acts out what it shows. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
+}
+
+@keyframes in-line {
+  from {
+    opacity: 0;
+    translate: -0.75rem 0;
+  }
+}
+
+@keyframes drop {
+  from {
+    opacity: 0;
+    translate: 0 -1rem;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+
+@keyframes stamp {
+  from {
+    opacity: 0;
+    scale: 1.6;
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* The hero's life: the stage breathes a few px, and the story replays: the
+ * ad and the tracker are struck again and each pin calls in turn. */
+@keyframes float {
+  to {
+    translate: 0 -0.3rem;
+  }
+}
+
+@keyframes strike-again {
+  0%,
+  70% {
+    stroke-dashoffset: 0;
+  }
+  78% {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes call {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  2% {
+    opacity: 0.8;
+    scale: 1;
+  }
+  14% {
+    opacity: 0;
+    scale: 2.2;
+  }
+}
+
+.t1 { --t: 1; }
+.t2 { --t: 2; }
+.t3 { --t: 3; }
+.t4 { --t: 4; }
+.t5 { --t: 5; }
+.t6 { --t: 6; }
+.t7 { --t: 7; }
+.t8 { --t: 8; }
+.t9 { --t: 9; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Parts: in the hero on load (its parts all start within 0.9 s and end by
+   * 1.5 s), in a section drawing once it comes into view. The capture, the
+   * headline and the button never wait. */
+  .on :is(.r, .l, .dn, .o, .p, .st, .s) {
+    animation: var(--dur-draw) var(--ease) calc(var(--t, 0) * var(--step)) both;
+  }
+  .on .r { animation-name: rise; }
+  .on .l { animation-name: in-line; }
+  .on .dn { animation-name: drop; }
+  .on .o { animation-name: fade; }
+  .on .p { animation-name: pop; }
+  .on .st { animation-name: stamp; }
+  .on .s {
+    animation-name: draw;
+    stroke-dasharray: 1;
+    vector-effect: none;
+  }
+  .on :is(.p, .st) {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  /* A section drawing waits, drawn, until page.js sees it come into view. */
+  .live .scene:not(.on) :is(.r, .l, .dn, .o, .p, .st, .s) {
+    opacity: 0;
+  }
+
+  /* The hero's life, with page.js only, so its pause button is there. */
+  .live .stage-shot {
+    animation: float var(--life) var(--ease-calm) infinite alternate;
+  }
+  .live .chip {
+    animation: pop var(--dur-draw) var(--ease) calc(var(--t) * var(--step)) both, float var(--life) var(--ease-calm) 1.5s infinite alternate-reverse;
+  }
+  .live .chip .s {
+    animation: draw var(--dur-draw) var(--ease) calc(var(--t) * var(--step)) both, strike-again var(--story) var(--ease) calc(2s + var(--t) * var(--step)) infinite;
+  }
+  .live .stage-back .s {
+    animation: draw var(--dur-draw) var(--ease) calc(var(--t) * var(--step)) both, strike-again var(--story) var(--ease) calc(2.6s + var(--t) * var(--step)) infinite;
+  }
+  .live .pin::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px var(--gold);
+    opacity: 0;
+    animation: call var(--story) var(--ease) calc(1.5s + var(--t) * 0.5s) infinite;
+  }
+  /* Paused by its button, off screen, or in a hidden tab. */
+  .still .stage *,
+  .still .stage ::after,
+  .off .stage *,
+  .off .stage ::after,
+  .away *,
+  .away ::after {
+    animation-play-state: paused;
+  }
+
+  /* Hover and press: a small lift, an arrow's nudge along the line, and a
+   * drawing that looks up when its section is pointed at. */
+  .btn,
+  .icon,
+  .art {
+    transition: translate var(--dur) var(--ease);
+  }
+  .btn:hover {
+    translate: 0 -2px;
+  }
+  .btn:active {
+    translate: 0 1px;
+    transition-duration: var(--dur-fast);
+  }
+  :is(.btn, .row, .arrow-link):hover .go {
+    translate: calc(var(--dir) * 0.2rem) 0;
+  }
+  :is(.btn, .row):hover .go-up {
+    translate: calc(var(--dir) * 0.15rem) -0.15rem;
+  }
+  .arrow-link:hover .go-back {
+    translate: calc(var(--dir) * -0.2rem) 0;
+  }
+  :is(.has-art, .part, .privacy-head):hover .scene,
+  .row:hover .row-art {
+    translate: 0 -0.25rem;
+  }
+}
+
+/* Sections and their drawings come in as they scroll into view, tied to the
+ * scroll; where view timelines do not run, they are simply there. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.has-art, .figure, .part, .privacy-head, .privacy-words, .get h2, .rows li) {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 80%;
     }
   }
 }

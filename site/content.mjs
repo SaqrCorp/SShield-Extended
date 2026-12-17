@@ -102,6 +102,8 @@ export const content = {
       // The three notes around the hero's picture, each beside the pin on the
       // part it names: the page, the count on the mark, the panel.
       steps: ["The page loads without its ads.", "The count sits on SShield's mark.", "The panel names what it stopped."],
+      // The hero's pause button: the stage's motion stops while it is pressed.
+      pause: "Pause motion",
       // The hero's picture (site/build.mjs SHOTS.panel): its alt text.
       label:
         "Sadim's site panel on timeanddate.com, open under SShield's mark, which shows 4. The panel is led by SShield: blocked on this page 4, 2 ads and 2 trackers, the four hosts it blocked, and SShield on for this site.",
@@ -309,6 +311,7 @@ export const content = {
     },
     browser: {
       steps: ["تُحمَّل الصفحة بلا إعلاناتها.", "العدد على علامة SShield.", "اللوحة تسمّي ما أوقفه."],
+      pause: "إيقاف الحركة",
       label:
         "لوحة الموقع في متصفح سديم على timeanddate.com، مفتوحة تحت علامة SShield التي تُظهر العدد ٤، وأولها SShield: المحظور في هذه الصفحة ٤، إعلانان ومتتبعان، والنطاقات الأربعة التي حظرها، ومفتاح SShield في هذا الموقع مفعّل.",
     },
