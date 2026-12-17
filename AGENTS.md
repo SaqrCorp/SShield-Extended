@@ -56,17 +56,22 @@ secured: `docs/SECURITY-BASELINE.md`.
   focus ring is for keyboards only. A globe and language-name menu sits at the header's end and in the footer; the
   phone has a menu button, and there the language menu is in the footer only. The home page is one ink surface: space
   and hairlines part it, no boxes or bands; only the footer changes colour. An inner page opens on the same ink and
-  goes on in the page's colour, its controls in soft fills. Life and motion (owner, 2026-12-17, "add more lifeness and
-  motion"): drawings act out what they show (a strike, a seal, a request crossing a line), part by part 60 to 120 ms
-  apart, done in under 1.5 s, the hero's on load and a section's as it comes into view; sections rise in on
-  `animation-timeline: view()` inside `@supports`, simply there where it does not run; the hero's panel grows on scroll;
-  the hero breathes (6 s or longer, a few px) and replays its short story, and as that runs past 5 s it has a pause
-  button (WCAG 2.2.2) and pauses off screen and in a hidden tab; buttons lift, arrows nudge along the line and a
-  section's drawing looks up on hover; a menu opens in 150 ms and closes at once. Only opacity and transform (with
-  `translate` and `scale`) and a line's `stroke-dashoffset` move, so nothing shifts; timing comes from the tokens in
-  `:root` (`--ease`, `--dur`, `--step`, `--life`, from Saqr Icons); everything sits under `prefers-reduced-motion:
-  no-preference`, so with less motion, and without script, the page is whole and still. Directions turn in Arabic
-  (`--dir`), the mark never. No Lottie, video, GIF or canvas, and the headline and the button never wait. The hero
+  goes on in the page's colour, its controls in soft fills. One motion system (owner, 2026-12-17: as
+  coherent as the reference sites he had recorded; replaces the same day's "life and motion"), the one every Saqr
+  Tech site follows, from SaqrCorp/saqrcorp.github.io `docs/research/2026-12-17-motion-references.md`. Three kinds of
+  movement, no others. *Arrive*: a part fades in and rises `--rise` (1rem) once, in `--dur-slow` (500 ms) on
+  `--ease-out` (Dust's measured `cubic-bezier(0.215, 0.61, 0.355, 1)`), the first time it comes into view; parts that
+  belong together arrive `--stagger` (80 ms) apart in reading order (`data-reveal="1"` to `"4"`, marked `is-in` by
+  `page.js`, which then stops watching them). Nothing scrubs with the scroll: no `animation-timeline`. *Show the
+  product working*: the hero plays SShield's job once from the first paint, one beat at a time (`s1` to `s12`: the ad
+  slots struck, the ad and the tracker arriving and struck, each pin with its note), and rests by 3.9 s, so it needs
+  no pause control; it plays again only when it comes back into view. A section drawing plays its beats once as it
+  comes in (`b`, `w`, `t1` to `t6`, `--beat` apart). Nothing floats, breathes or loops; the drawn window behind the
+  capture never moves. *Respond*: a control answers a pointer or press in `--dur-fast` (150 ms); a menu opens from
+  its button and closes at once. Opacity and transform only, never layout; all under `prefers-reduced-motion:
+  no-preference`; a part waits hidden only under `.js`, so without script or with less motion the page is whole and
+  still. Strikes wipe from the line's start (`--start`), directions turn with `--dir`, the mark never mirrors. The
+  headline, its line, the button and the capture never move (task first). No Lottie, video, GIF or canvas. The hero
   is the product at work (owner, 2026-12-17): the
   panel capture on a drawn window, three pins on its parts (the page, the count on the mark, the panel) and the same
   three notes beside it, as one short list under it on a phone; pins and notes number with CSS counters, so the hero

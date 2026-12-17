@@ -33,36 +33,37 @@ document.addEventListener("click", event => {
   if (!target?.closest("details[data-menu]") || target.closest("details[data-menu] a")) closeMenus();
 });
 
-// Motion (owner, 2026-12-17: life and motion). Only for a reader who has not
-// asked for less motion, and only with this script, so the page is whole and
-// still without it: a drawing acts out what it shows once it comes into view
-// (on), and the hero's stage breathes and replays its story (live). That runs
-// longer than five seconds, so a pause button shows (WCAG 2.2.2), and it also
-// pauses while the hero is off screen (off) or the tab is hidden (away).
+// Motion (styles.css, "Motion"). A part waits hidden only under .js, so the
+// page is whole without this script. A data-reveal part, or a section
+// drawing, is marked is-in the first time it comes into view and is not
+// watched again; without IntersectionObserver everything is in at once. The
+// hero's story plays from the first paint; while the hero is out of view it is
+// is-waiting, so it plays again from the top when it comes back.
 const root = document.documentElement;
-if (!matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObserver" in window) {
-  root.classList.add("live");
+root.classList.add("js");
+const parts = document.querySelectorAll("[data-reveal], .scene");
+if ("IntersectionObserver" in window) {
   const seen = new IntersectionObserver(
     entries => {
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
-        entry.target.classList.add("on");
+        entry.target.classList.add("is-in");
         seen.unobserve(entry.target);
       }
     },
-    { threshold: 0.35 }
+    { rootMargin: "0px 0px -8% 0px" }
   );
-  for (const drawing of document.querySelectorAll(".scene")) seen.observe(drawing);
+  for (const part of parts) seen.observe(part);
   const hero = document.querySelector(".hero-shot");
-  if (hero) new IntersectionObserver(([entry]) => root.classList.toggle("off", !entry.isIntersecting)).observe(hero);
-  document.addEventListener("visibilitychange", () => root.classList.toggle("away", document.hidden));
-  const pause = document.querySelector(".pause");
-  if (pause) {
-    pause.hidden = false;
-    pause.addEventListener("click", () => {
-      const still = pause.getAttribute("aria-pressed") != "true";
-      pause.setAttribute("aria-pressed", String(still));
-      root.classList.toggle("still", still);
-    });
+  if (hero) {
+    new IntersectionObserver(
+      ([entry]) => {
+        if (entry.intersectionRatio >= 0.4) hero.classList.remove("is-waiting");
+        else if (!entry.isIntersecting) hero.classList.add("is-waiting");
+      },
+      { threshold: [0, 0.4] }
+    ).observe(hero);
   }
+} else {
+  for (const part of parts) part.classList.add("is-in");
 }

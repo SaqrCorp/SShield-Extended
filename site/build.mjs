@@ -394,12 +394,12 @@ function shot(name, lang, alt, { priority = false } = {}) {
 // in front; three pins on the capture and three notes under it say what each
 // part is (the page, the count on the mark, the panel). The pins and notes
 // count in CSS, so the first screen holds no digits. No version, date or
-// count here. The text and the button never wait for motion (task first);
-// the capture shows at once. Around it the drawn parts arrive in a short
-// stagger, then the stage breathes and the story replays (owner, 2026-12-17:
-// life and motion); page.js shows the pause button only when that runs
-// (WCAG 2.2.2), and pauses it off screen or in a hidden tab (styles.css,
-// Motion).
+// count here. The text and the button never wait for motion (task first),
+// and the capture and the drawn window show at once. Around them SShield
+// does its job once, beat by beat (styles.css, "Motion"): the ad slots are
+// struck, the ad and the tracker arrive and are struck, and each pin arrives
+// with its note; it rests by 3.9 s and plays again only when the hero comes
+// back into view.
 function hero(t) {
   const h = t.hero;
   return `<section class="hero ink" aria-labelledby="hero-title">
@@ -409,20 +409,19 @@ function hero(t) {
       <p class="hero-line">${esc(h.line)}</p>
       <a class="btn btn-gold" href="${h.primaryHref}"><span>${esc(h.primary)}</span>${icon("arrow-up-right", "flip go-up")}</a>
     </div>
-    <div class="hero-shot on">
+    <div class="hero-shot">
       <div class="stage">
-        ${art("window", "stage-back o")}
+        ${art("window", "stage-back")}
         <div class="stage-shot">
           ${shot("panel", t.lang, t.browser.label, { priority: true })}
-          ${[5, 6, 7].map((n, i) => `<span class="pin pin-${i + 1} p t${n}" aria-hidden="true"></span>`).join("")}
+          ${[3, 9, 11].map((n, i) => `<span class="pin pin-${i + 1} s${n}" aria-hidden="true"></span>`).join("")}
         </div>
-        ${art("chip-ad", "chip chip-ad p t2")}
-        ${art("chip-track", "chip chip-track p t3")}
+        ${art("chip-ad", "chip chip-ad s5")}
+        ${art("chip-track", "chip chip-track s7")}
       </div>
       <ol class="notes">
-        ${t.browser.steps.map((step, i) => `<li class="r t${i + 7}">${esc(step)}</li>`).join("\n        ")}
+        ${t.browser.steps.map((step, i) => `<li class="s${[4, 10, 12][i]}">${esc(step)}</li>`).join("\n        ")}
       </ol>
-      <button class="pause" type="button" aria-pressed="false" aria-label="${esc(t.browser.pause)}" title="${esc(t.browser.pause)}" hidden>${icon("pause", "on-run")}${icon("play", "on-still")}</button>
     </div>
   </div>
 </section>`;
@@ -433,10 +432,11 @@ const numeral = (n, lang) => formatNumber(n, lang).padStart(2, formatNumber(0, l
 
 // A section's opening: its heading and words, and beside them, at section
 // scale, the drawing that tells the section's idea by itself (owner,
-// 2026-12-17).
+// 2026-12-17). The heading, then the words, arrive as it comes into view, and
+// the drawing plays its beats (styles.css, "Motion").
 const sectionHead = (id, title, lead, drawing, cls = "") => `<div class="section-head has-art">
-      <h2 id="${id}">${esc(title)}</h2>
-      ${lead ? `<p class="lead">${esc(lead)}</p>` : ""}
+      <h2 id="${id}" data-reveal="1">${esc(title)}</h2>
+      ${lead ? `<p class="lead" data-reveal="2">${esc(lead)}</p>` : ""}
       ${art(drawing, `sec-art${cls}`)}
     </div>`;
 
@@ -452,7 +452,7 @@ function figures(t) {
   const start = sameMonth ? formatNumber(from.getUTCDate(), t.lang) : day(MEASURED.week.from);
   const source = n => (n.id == "week" ? fill(l.sources.week, { from: start, to: day(n.at) }) : fill(l.sources.manifest, { date: day(n.at) }));
   const cells = NUMBERS.map(
-    n => `<li class="figure">
+    (n, i) => `<li class="figure" data-reveal="${i + 1}">
         <p class="figure-n"><data value="${n.value}">${formatNumber(n.value, t.lang)}</data></p>
         <p class="figure-text">${esc(l.items[n.id])}</p>
         <a class="figure-source" href="${esc(n.source)}">${esc(source(n))}</a>
@@ -477,10 +477,10 @@ function figures(t) {
 // capture. Both read in a direction, so they turn in Arabic.
 function pair(t) {
   const part = (key, drawing, picture) => `<article class="part part-${key}" id="${key}" aria-labelledby="${key}-title">
-      <h2 id="${key}-title">${esc(t[key].title)}</h2>
-      <p class="lead">${esc(t[key].text)}</p>
+      <h2 id="${key}-title" data-reveal="1">${esc(t[key].title)}</h2>
+      <p class="lead" data-reveal="2">${esc(t[key].text)}</p>
       ${art(drawing, "part-art turn")}
-      <div class="part-shot">
+      <div class="part-shot" data-reveal="3">
         ${picture}
       </div>
     </article>`;
@@ -498,12 +498,12 @@ function privacy(t) {
   return `<section class="section privacy" id="privacy" aria-labelledby="privacy-title">
   <div class="wrap">
     <div class="privacy-head">
-      <h2 id="privacy-title">${esc(p.title)}</h2>
+      <h2 id="privacy-title" data-reveal="1">${esc(p.title)}</h2>
       ${art("device", "privacy-art")}
     </div>
     <div class="privacy-words">
-      <p class="lead">${esc(p.text)}</p>
-      <p class="note">${esc(p.note)}</p>
+      <p class="lead" data-reveal="1">${esc(p.text)}</p>
+      <p class="note" data-reveal="2">${esc(p.note)}</p>
     </div>
   </div>
 </section>`;
@@ -524,14 +524,14 @@ function getRows(t) {
     code: [LINKS.repo, "arrow-up-right"],
   };
   const rows = g.rows
-    .map(r => {
+    .map((r, i) => {
       const [href, arrow] = where[r.id];
-      return `<li><a class="row" href="${href}">${art(`way-${r.id}`, "row-art")}<span class="row-name">${esc(r.name)}</span><span class="row-text">${withLicence(r.text)}</span>${icon(arrow, `flip row-arrow ${arrow == "arrow-right" ? "go" : "go-up"}`)}</a></li>`;
+      return `<li data-reveal="${i + 2}"><a class="row" href="${href}">${art(`way-${r.id}`, "row-art")}<span class="row-name">${esc(r.name)}</span><span class="row-text">${withLicence(r.text)}</span>${icon(arrow, `flip row-arrow ${arrow == "arrow-right" ? "go" : "go-up"}`)}</a></li>`;
     })
     .join("\n      ");
   return `<section class="section get" id="get" aria-labelledby="get-title">
   <div class="wrap">
-    <h2 id="get-title">${esc(g.title)}</h2>
+    <h2 id="get-title" data-reveal="1">${esc(g.title)}</h2>
     <ul class="rows">
       ${rows}
     </ul>
@@ -559,7 +559,7 @@ function pageHead(id, title, lead, drawing) {
 function use(t) {
   const u = t.use;
   const badgeHtml = `<a href="${absolute("/")}"><img src="${absolute(u.file)}" alt="${u.alt}" width="${u.width}" height="${u.height}"></a>`;
-  const step = (i, key, body) => `<li class="step">
+  const step = (i, key, body) => `<li class="step" data-reveal="${i}">
         <span class="step-n" aria-hidden="true">${numeral(i, t.lang)}</span>
         <h2>${esc(u.steps[key].title)}</h2>
         <p>${withLicence(u.steps[key].text)}</p>

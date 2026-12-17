@@ -6,9 +6,9 @@
 // nothing from another origin and run only /page.js, the hero is one outcome
 // headline with the way to get SShield and a real capture of Sadim with pins
 // on its parts and the notes beside it, each section has one original drawing
-// (site/art.mjs) that acts out what it shows, the page moves only with opacity
-// and transform, never under reduced motion, with a pause button for the
-// hero's life, menus open in 150 ms, controls are filled, the
+// (site/art.mjs), the page moves in one system (arrive, show the product
+// working once, respond) with opacity and transform only and never under
+// reduced motion, menus open in 150 ms, controls are filled, the
 // numbers are measured and each names its source, other products are in the
 // footer only, the words follow the house rules and the Arabic glossary and
 // digits, focus rings are 2 px, and each page stays inside its budget (owner,
@@ -143,7 +143,7 @@ test("one script, /page.js, and styles, fonts and icons come from the page's own
   }
 });
 
-test("no waitlist bar and no panel: the pages ask no other origin, and the script closes menus and starts the motion, never under reduced motion (owner, 2026-12-16 and 2026-12-17)", () => {
+test("no waitlist bar and no panel: the pages ask no other origin, and the script closes menus and marks what has come into view (owner, 2026-12-16 and 2026-12-17)", () => {
   for (const path of ["index.html", "ar/index.html", "waitlist/index.html", "ar/waitlist/index.html"]) {
     assert.doesNotMatch(read(path), /class="notice|data-panels/, path);
   }
@@ -151,9 +151,13 @@ test("no waitlist bar and no panel: the pages ask no other origin, and the scrip
   const js = read("page.js");
   assert.doesNotMatch(js, /fetch\(|XMLHttpRequest|localStorage|innerHTML|animate\(/);
   assert.match(js, /details\[data-menu\]/);
-  // The motion starts only for a reader who has not asked for less of it.
-  assert.match(js, /if \(!matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches/);
-  assert.match(js, /visibilitychange/);
+  // A part waits only under .js; it is marked is-in once and not watched
+  // again, and without IntersectionObserver everything is in at once.
+  assert.match(js, /classList\.add\("js"\)/);
+  assert.match(js, /classList\.add\("is-in"\);\s*seen\.unobserve\(entry\.target\)/);
+  assert.match(js, /else \{\s*for \(const part of parts\) part\.classList\.add\("is-in"\);/);
+  assert.match(js, /is-waiting/);
+  assert.doesNotMatch(js, /setInterval|setTimeout|requestAnimationFrame|scroll/);
 });
 
 test("the language menu: a globe and the language's name in the header's end and the footer, both languages each in its own (owner, 2026-12-16)", () => {
@@ -482,61 +486,87 @@ test("each home page loads under 180,000 bytes, every font counted", () => {
   }
 });
 
-test("life and motion: drawings act out what they show, sections come in on scroll, the hero breathes with a pause button, all with opacity and transform and never under reduced motion; a menu opens in 150 ms and closes at once (owner, 2026-12-17)", () => {
+// The motion system every Saqr Tech site follows (owner, 2026-12-17; read
+// from recorded references, SaqrCorp/saqrcorp.github.io
+// docs/research/2026-12-17-motion-references.md): arrive, show the product
+// working once, respond, and nothing else.
+test("one motion system: parts arrive once on Dust's curve 80 ms apart, nothing scrubs with the scroll, nothing loops, a control answers in 150 ms, all with opacity and transform and never under reduced motion (owner, 2026-12-17)", () => {
   const css = readFileSync(join(out, "styles.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-  const names = [...css.matchAll(/@keyframes\s+([\w-]+)/g)].map(m => m[1]);
-  assert.ok(names.includes("hero-open") && names.includes("menu-in"));
-  // Frames change opacity and transform only (translate and scale are its
-  // parts), and a line draws with stroke-dashoffset, so nothing around them moves.
-  const allowed = ["transform", "translate", "scale", "opacity", "stroke-dashoffset"];
-  for (const name of names) {
+  // Three keyframes: an arrival, a strike wiped in, a menu opening.
+  assert.deepEqual([...css.matchAll(/@keyframes\s+([\w-]+)/g)].map(m => m[1]).sort(), ["arrive", "menu-in", "wipe"]);
+  for (const name of ["arrive", "menu-in", "wipe"]) {
     const start = css.indexOf(`@keyframes ${name}`);
     const frames = css.slice(start).match(/^@keyframes [\w-]+\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/)[0];
-    for (const [, prop] of frames.matchAll(/([a-z-]+)\s*:/g)) assert.ok(allowed.includes(prop), `${name}: ${prop}`);
+    for (const [, prop] of frames.matchAll(/([a-z-]+)\s*:/g)) assert.ok(["transform", "translate", "scale", "opacity"].includes(prop), `${name}: ${prop}`);
   }
+  // Nothing is tied to the scroll, nothing repeats.
+  assert.doesNotMatch(css, /animation-timeline|animation-range|scroll\(|view\(|infinite|alternate|animation-iteration-count/);
   const rules = cssRules();
   const quiet = "@media (prefers-reduced-motion: no-preference)";
+  // The tokens: Dust's arrival curve, 500 ms, 80 ms apart, 1rem up; 150 ms answers.
+  const root = rules.find(r => r.head == ":root" && !r.at.length).decls;
+  assert.equal(root["--ease-out"], "cubic-bezier(0.215, 0.61, 0.355, 1)");
+  assert.equal(root["--dur-slow"], "500ms");
+  assert.equal(root["--dur-fast"], "150ms");
+  assert.equal(root["--stagger"], "80ms");
+  assert.equal(root["--rise"], "1rem");
   // Every animation and transition runs only for a reader who has not asked
-  // for less motion, and every transition moves translate alone.
-  for (const rule of rules.filter(r => Object.keys(r.decls).some(d => d.startsWith("animation") || d.startsWith("transition")))) {
-    if (Object.keys(rule.decls).every(d => d == "animation-play-state")) continue;
-    assert.ok(rule.at.includes(quiet), rule.head);
-    if (rule.decls.transition) assert.match(rule.decls.transition, /^translate /, rule.head);
-    if (rule.decls["transition-property"]) assert.equal(rule.decls["transition-property"], "translate", rule.head);
+  // for less motion, on the tokens: arrivals in --dur-slow on --ease-out,
+  // answers in --dur-fast; a transition moves opacity or translate only.
+  const moving = rules.filter(r => Object.keys(r.decls).some(d => d.startsWith("animation") || d.startsWith("transition")));
+  assert.ok(moving.length > 0);
+  for (const rule of moving) {
+    assert.deepEqual(rule.at, [quiet], rule.head);
+    const timing = rule.decls.animation ?? rule.decls.transition;
+    if (timing) assert.match(timing, /var\(--dur-(slow|fast)\) var\(--ease-(out|standard)\)/, rule.head);
+    if (rule.decls.transition) for (const part of rule.decls.transition.split(",")) assert.match(part.trim(), /^(opacity|translate) /, rule.head);
+    if (rule.decls["transition-delay"]) assert.match(rule.decls["transition-delay"], /var\(--stagger\)/, rule.head);
   }
+  // A part waits hidden only under .js, so the page is whole without script.
+  for (const rule of rules.filter(r => r.decls.opacity == "0")) for (const sel of rule.selectors) assert.match(sel, /^\.js /, sel);
+  const reveal = rules.find(r => r.head == ".js [data-reveal]:not(.is-in)");
+  assert.deepEqual(reveal.at, [quiet]);
+  assert.equal(reveal.decls.translate, "0 var(--rise)");
   // A menu opens from its button in 150 ms and closes at once.
-  assert.equal(rules.find(r => r.head == ".menu[open] > .menu-list")?.decls.animation, "menu-in 150ms ease-out");
-  assert.ok(!rules.some(r => /\.menu/.test(r.head) && r.decls.transition), "a menu has no transition");
-  // The panel grows tied to the page's scroll, and sections come in tied to
-  // their view, each only where those timelines run.
-  const panel = rules.find(r => r.head == ".hero-shot .stage" && r.decls.animation);
-  assert.deepEqual(panel.at, ["@supports (animation-timeline: scroll())", quiet]);
-  assert.equal(panel.decls["animation-timeline"], "scroll(root)");
-  for (const rule of rules.filter(r => r.decls["animation-timeline"] == "view()")) assert.deepEqual(rule.at, ["@supports (animation-timeline: view())", quiet], rule.head);
-  assert.ok(rules.some(r => r.decls["animation-timeline"] == "view()"));
-  // Motion tokens, and a direction that turns in Arabic.
-  const root = rules.find(r => r.head == ":root" && !r.at.length);
-  for (const token of ["--ease", "--dur-fast", "--dur", "--step", "--life"]) assert.ok(root.decls[token], token);
-  assert.equal(rules.find(r => r.head == '[dir="rtl"]')?.decls["--dir"], "-1");
+  assert.equal(rules.find(r => r.head == ".menu[open] > .menu-list")?.decls.animation, "menu-in var(--dur-fast) var(--ease-out)");
   // Smooth scrolling to a section only for readers who have not asked for less motion.
-  const smooth = rules.filter(r => r.decls["scroll-behavior"] == "smooth");
-  for (const rule of smooth) assert.deepEqual(rule.at, [quiet], rule.head);
+  for (const rule of rules.filter(r => r.decls["scroll-behavior"] == "smooth")) assert.deepEqual(rule.at, [quiet], rule.head);
 });
 
-test("the hero's life runs longer than five seconds, so it has a pause button: hidden without script, pressed state told, paused off screen and in a hidden tab (WCAG 2.2.2; owner, 2026-12-17)", () => {
+test("the hero shows SShield working once, beat by beat, and rests within 5 s, so it needs no pause button; its headline, line and button never move (owner, 2026-12-16 and 2026-12-17)", () => {
+  const rules = cssRules();
+  const at = Object.fromEntries(rules.filter(r => /^\.s\d+$/.test(r.head)).map(r => [r.head.slice(1), parseInt(r.decls["--at"])]));
+  const beats = Object.keys(at).length;
+  assert.equal(beats, 12);
+  // Each beat is an arrival of 500 ms; the last ends within five seconds.
+  assert.ok(Math.max(...Object.values(at)) + 500 <= 5000);
+  // Section drawings: every beat done within five seconds too.
+  const t = Math.max(...rules.filter(r => /^\.t\d$/.test(r.head)).map(r => Number(r.decls["--t"])));
+  assert.ok(80 + t * 160 + 500 <= 5000);
   for (const lang of ["en", "ar"]) {
-    const t = content[lang];
     const html = pages[lang];
-    const button = html.match(/<button class="pause"[^>]*>/)?.[0];
-    assert.ok(button, lang);
-    assert.match(button, / hidden>$/, lang);
-    assert.match(button, /aria-pressed="false"/, lang);
-    assert.ok(button.includes(`aria-label="${t.browser.pause}"`), lang);
+    assert.doesNotMatch(html, /class="pause"|aria-pressed/, lang);
+    const start = html.indexOf('<section class="hero ink"');
+    const hero = html.slice(start, html.indexOf("</section>", start));
+    // Every beat is in the hero, once.
+    for (let n = 1; n <= beats; n++) assert.equal((hero.match(new RegExp(`class="[^"]*\\bs${n}\\b`, "g")) ?? []).length, 1, `${lang} s${n}`);
+    // The text column carries no beat and no arrival.
+    const text = hero.slice(0, hero.indexOf('<div class="hero-shot'));
+    assert.doesNotMatch(text, /data-reveal|class="[^"]*\bs\d+\b/, lang);
   }
-  const js = read("page.js");
-  for (const want of ["aria-pressed", '"still"', '"off"', '"away"', "pause.hidden = false"]) assert.ok(js.includes(want), want);
-  const paused = cssRules().filter(r => r.decls["animation-play-state"] == "paused").flatMap(r => r.selectors);
-  for (const want of [".still .stage *", ".off .stage *", ".away *"]) assert.ok(paused.includes(want), want);
+  // The hero plays again only when it comes back into view.
+  assert.ok(rules.some(r => r.at.length && r.head.startsWith(".hero-shot:not(.is-waiting)")));
+});
+
+test("each section's parts arrive in reading order, the same in both languages (owner, 2026-12-17)", () => {
+  const order = html => [...html.matchAll(/data-reveal="(\d)"/g)].map(m => m[1]).join("");
+  for (const [en, ar] of [[pages.en, pages.ar], [products.en, products.ar]]) {
+    assert.ok(order(en).length > 0);
+    assert.equal(order(en), order(ar));
+  }
+  // No value without its delay.
+  const delayed = new Set(["1", ...cssRules().filter(r => r.decls["transition-delay"]).map(r => r.head.match(/data-reveal="(\d)"/)[1])]);
+  for (const html of [pages.en, products.en]) for (const n of order(html)) assert.ok(delayed.has(n), n);
 });
 
 // The Arabic font is cut to the Arabic block (docs/DEPENDENCIES.md); Latin,

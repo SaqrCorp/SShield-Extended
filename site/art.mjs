@@ -14,12 +14,12 @@
 // Classes, styled in styles.css: f a soft fill under the line, g the mark's
 // gold, d the warning colour for what SShield stops, x a dashed line.
 //
-// How a drawing acts out what it shows (owner, 2026-12-17: life and motion),
-// played once when it comes into view (page.js adds on) and only for a reader
-// who has not asked for less motion; it is drawn whole without that: r rises,
-// l comes in from the start of the line, dn drops in, o fades in, p pops, st
-// is stamped down, and s draws its line (its pathLength is 1). t1 to t9 wait
-// that many steps (styles.css, --step) after the first part.
+// Motion (styles.css, "Motion": one system for every Saqr Tech site): a
+// section drawing shows its idea once, beat by beat, as it comes into view; b
+// is a beat that arrives (fades in and rises), w a strike wiped in from the
+// line's start, and t1 to t6 wait that many beats. The hero's parts are timed
+// on its own clock (s1 to s12, build.mjs). Without script or with less motion
+// every drawing is whole and still.
 
 // SShield's mark on the 24 grid: the shield and the S inside it, in gold.
 const MARK = `<path d="M12 2.5L19.5 5.5V11.5C19.5 16 16.5 19.3 12 21.5C7.5 19.3 4.5 16 4.5 11.5V5.5Z"/><path d="M15 8.5H9.5L14.5 13L9 16.5"/>`;
@@ -36,14 +36,14 @@ const part = (cls, body) => `<g class="${cls}">${body}</g>`;
 const scene = (width, height, body) => [width, height, body, 1.5];
 
 // A list sheet coming in: a page with its lines.
-const sheet = (x, y, t) => `<g class="l${t}"><rect class="f" x="${x}" y="${y}" width="44" height="56" rx="4"/><path d="M${x + 10} ${y + 14}H${x + 34}M${x + 10} ${y + 24}H${x + 30}M${x + 10} ${y + 34}H${x + 34}M${x + 10} ${y + 44}H${x + 24}"/></g>`;
+const sheet = (x, y, t) => `<g class="b${t}"><rect class="f" x="${x}" y="${y}" width="44" height="56" rx="4"/><path d="M${x + 10} ${y + 14}H${x + 34}M${x + 10} ${y + 24}H${x + 30}M${x + 10} ${y + 34}H${x + 34}M${x + 10} ${y + 44}H${x + 24}"/></g>`;
 
 // A page as Settings leaves it: the ad and the tracker struck out, and with
 // strict also the cookie notice and the pop-up. What is struck is dashed.
 function page(x, strict) {
   const o = (cls, svg) => (cls ? svg.replace("<rect", '<rect class="x"').replace("<circle", '<circle class="x"') : svg);
   const at = d => d.replace(/([ML])(-?\d+) (-?\d+)/g, (_, c, a, b) => `${c}${+a + x} ${+b + 4}`);
-  return `<g class="r${strict ? " t1" : ""}"><rect class="f" x="${x}" y="4" width="120" height="140" rx="6"/><path d="${at("M0 18L120 18")}"/>${mark(x + 102, 7, 0.42, true)}<path d="${at("M12 30L72 30M12 72L60 72M12 82L52 82M36 106L108 106")}"/>${o(1, `<rect x="${x + 12}" y="42" width="96" height="22" rx="3"/>`)}${o(1, `<circle cx="${x + 22}" cy="106" r="6"/>`)}${o(strict, `<rect x="${x + 68}" y="66" width="40" height="28" rx="3"/>`)}${o(strict, `<rect x="${x + 8}" y="118" width="104" height="18" rx="4"/>`)}<path d="${at("M100 72L104 76M104 72L100 76M90 127L104 127")}"/></g><path class="d s t${strict ? 4 : 3}" pathLength="1" d="${at(`M12 42L108 64M14 96L30 114${strict ? "M68 66L108 94M8 118L112 136" : ""}`)}"/>`;
+  return `<g class="b${strict ? " t1" : ""}"><rect class="f" x="${x}" y="4" width="120" height="140" rx="6"/><path d="${at("M0 18L120 18")}"/>${mark(x + 102, 7, 0.42, true)}<path d="${at("M12 30L72 30M12 72L60 72M12 82L52 82M36 106L108 106")}"/>${o(1, `<rect x="${x + 12}" y="42" width="96" height="22" rx="3"/>`)}${o(1, `<circle cx="${x + 22}" cy="106" r="6"/>`)}${o(strict, `<rect x="${x + 68}" y="66" width="40" height="28" rx="3"/>`)}${o(strict, `<rect x="${x + 8}" y="118" width="104" height="18" rx="4"/>`)}<path d="${at("M100 72L104 76M104 72L100 76M90 127L104 127")}"/></g><path class="d w t${strict ? 4 : 3}" d="${at(`M12 42L108 64M14 96L30 114${strict ? "M68 66L108 94M8 118L112 136" : ""}`)}"/>`;
 }
 
 // name: [width, height, body], in px at the drawn size.
@@ -53,18 +53,18 @@ export const ART = {
   window: [
     600,
     456,
-    `<rect class="f" x="1" y="1" width="598" height="454" rx="14"/><path d="M1 44H599"/><circle cx="24" cy="22" r="5"/><circle cx="44" cy="22" r="5"/><circle cx="64" cy="22" r="5"/><rect x="96" y="12" width="408" height="20" rx="10"/><rect class="x" x="18" y="68" width="56" height="72" rx="4"/><path class="d s t1" pathLength="1" d="M30 88L62 120M62 88L30 120"/><rect class="x" x="18" y="160" width="56" height="96" rx="4"/><path class="d s t2" pathLength="1" d="M30 192L62 224M62 192L30 224"/><path d="M18 284H74M18 300H62M18 316H70M18 332H54"/>`,
+    `<rect class="f" x="1" y="1" width="598" height="454" rx="14"/><path d="M1 44H599"/><circle cx="24" cy="22" r="5"/><circle cx="44" cy="22" r="5"/><circle cx="64" cy="22" r="5"/><rect x="96" y="12" width="408" height="20" rx="10"/><rect class="x" x="18" y="68" width="56" height="72" rx="4"/><path class="d w s1" d="M30 88L62 120M62 88L30 120"/><rect class="x" x="18" y="160" width="56" height="96" rx="4"/><path class="d w s2" d="M30 192L62 224M62 192L30 224"/><path d="M18 284H74M18 300H62M18 316H70M18 332H54"/>`,
   ],
   // The hero, in front: what the panel counts, an ad and a tracker, struck out.
   "chip-ad": [
     72,
     72,
-    `<rect class="f" x="1" y="1" width="70" height="70" rx="16"/><rect x="18" y="22" width="36" height="24" rx="2"/><path d="M36 46V54M28 54H44"/><path class="d s t4" pathLength="1" d="M18 18L54 54"/>`,
+    `<rect class="f" x="1" y="1" width="70" height="70" rx="16"/><rect x="18" y="22" width="36" height="24" rx="2"/><path d="M36 46V54M28 54H44"/><path class="d w s6" d="M18 18L54 54"/>`,
   ],
   "chip-track": [
     72,
     72,
-    `<rect class="f" x="1" y="1" width="70" height="70" rx="16"/><path d="M14 36C20 27 28 23 36 23C44 23 52 27 58 36C52 45 44 49 36 49C28 49 20 45 14 36Z"/><circle cx="36" cy="36" r="6"/><path class="d s t5" pathLength="1" d="M18 18L54 54"/>`,
+    `<rect class="f" x="1" y="1" width="70" height="70" rx="16"/><path d="M14 36C20 27 28 23 36 23C44 23 52 27 58 36C52 45 44 49 36 49C28 49 20 45 14 36Z"/><circle cx="36" cy="36" r="6"/><path class="d w s8" d="M18 18L54 54"/>`,
   ],
   // The four section drawings (owner, 2026-12-17: at section scale, at least
   // 240 px tall at 1366). Each is drawn on its own grid with the 1.75 line,
@@ -76,7 +76,7 @@ export const ART = {
   lists: scene(
     320,
     168,
-    `${sheet(8, 8, "")}${sheet(28, 56, " t1")}${sheet(8, 104, " t2")}<path class="x o t3" d="M56 36C96 36 92 84 124 84M76 84H124M56 132C96 132 92 84 124 84"/>${part("st t4", `<path class="g" d="M146 114L140 140L150 134L156 144L160 118M174 114L180 140L170 134L164 144L160 118"/><circle class="f" cx="160" cy="84" r="34"/><circle class="x" cx="160" cy="84" r="27"/>${mark(142, 66, 1.5, true)}`)}<path class="s t6" pathLength="1" d="M200 84H224M218 78L224 84L218 90"/>${part("r t7", `<rect class="f" x="232" y="32" width="84" height="104" rx="6"/><path d="M232 50H316"/><circle cx="242" cy="41" r="2"/><circle cx="250" cy="41" r="2"/><circle cx="258" cy="41" r="2"/>${mark(298, 35, 0.5, true)}<path d="M244 64H300M244 74H288"/><rect class="x" x="244" y="86" width="60" height="22" rx="3"/><path d="M244 120H296"/>`)}`,
+    `${sheet(8, 8, "")}${sheet(28, 56, " t1")}${sheet(8, 104, " t2")}<path class="x b t3" d="M56 36C96 36 92 84 124 84M76 84H124M56 132C96 132 92 84 124 84"/>${part("b t4", `<path class="g" d="M146 114L140 140L150 134L156 144L160 118M174 114L180 140L170 134L164 144L160 118"/><circle class="f" cx="160" cy="84" r="34"/><circle class="x" cx="160" cy="84" r="27"/>${mark(142, 66, 1.5, true)}`)}<path class="b t5" d="M200 84H224M218 78L224 84L218 90"/>${part("b t6", `<rect class="f" x="232" y="32" width="84" height="104" rx="6"/><path d="M232 50H316"/><circle cx="242" cy="41" r="2"/><circle cx="250" cy="41" r="2"/><circle cx="258" cy="41" r="2"/>${mark(298, 35, 0.5, true)}<path d="M244 64H300M244 74H288"/><rect class="x" x="244" y="86" width="60" height="22" rx="3"/><path d="M244 120H296"/>`)}`,
   ),
   // The warning: a hook on its line holds a fake sign-in page, and the mark
   // stands in its way, beside the real warning (build.mjs). The hook comes at
@@ -84,18 +84,18 @@ export const ART = {
   hook: scene(
     136,
     184,
-    `${part("dn", `<path d="M60 0V40C60 56 84 56 84 40V30L78 38"/><rect class="f" x="20" y="60" width="80" height="104" rx="5"/><circle cx="60" cy="70" r="3"/><path d="M60 52V67M32 88H72"/><rect x="32" y="98" width="56" height="12" rx="3"/><rect x="32" y="116" width="56" height="12" rx="3"/><rect class="d" x="32" y="138" width="56" height="12" rx="6"/>`)}<path class="d s t6" pathLength="1" d="M104 112L96 106M106 100L102 92M100 124L92 124"/>${part("st t4", mark(88, 112, 2, true))}`,
+    `${part("b", `<path d="M60 0V40C60 56 84 56 84 40V30L78 38"/><rect class="f" x="20" y="60" width="80" height="104" rx="5"/><circle cx="60" cy="70" r="3"/><path d="M60 52V67M32 88H72"/><rect x="32" y="98" width="56" height="12" rx="3"/><rect x="32" y="116" width="56" height="12" rx="3"/><rect class="d" x="32" y="138" width="56" height="12" rx="6"/>`)}${part("b t2", mark(88, 112, 2, true))}<path class="d w t3" d="M104 112L96 106M106 100L102 92M100 124L92 124"/>`,
   ),
   // Settings: two pages side by side, Standard chosen. Standard strikes out the
   // ad and the tracker; Strict also the cookie notice and the pop-up. Read in
   // order, so it mirrors in Arabic.
-  levels: scene(272, 168, `${page(4, false)}${page(148, true)}<circle cx="64" cy="158" r="7"/><circle class="g p t6" cx="64" cy="158" r="3"/><circle cx="208" cy="158" r="7"/>`),
+  levels: scene(272, 168, `${page(4, false)}${page(148, true)}<circle cx="64" cy="158" r="7"/><circle class="g b t5" cx="64" cy="158" r="3"/><circle cx="208" cy="158" r="7"/>`),
   // Privacy: the lists come down whole, the addresses stay inside the laptop
   // with the mark, and the arrow to a server is struck out.
   device: scene(
     296,
     168,
-    `${part("r", `<rect class="f" x="72" y="44" width="136" height="88" rx="6"/><path class="f" d="M48 148H232L218 132H62Z"/>`)}${part("dn t2", `<rect class="f" x="104" y="2" width="28" height="34" rx="3"/><rect class="f" x="96" y="8" width="28" height="34" rx="3"/><path d="M104 20H116M104 28H112"/>`)}<path class="g s t3" pathLength="1" d="M148 4V40M142 34L148 40L154 34"/>${part("o t4", `<rect x="86" y="58" width="76" height="14" rx="7"/><rect x="86" y="80" width="76" height="14" rx="7"/><rect x="86" y="102" width="76" height="14" rx="7"/><path d="M98 65H138M98 87H130M98 109H142"/>`)}${part("p t5", mark(170, 70, 1.25))}${part("o t6", `<path class="x" d="M216 88H244"/><path d="M238 82L244 88L238 94"/>`)}<path class="d s t8" pathLength="1" d="M222 102L238 74"/>${part("r t5", `<rect class="f" x="252" y="60" width="40" height="24" rx="3"/><rect class="f" x="252" y="92" width="40" height="24" rx="3"/><circle cx="262" cy="72" r="2"/><circle cx="262" cy="104" r="2"/><path d="M272 72H284M272 104H284"/>`)}`,
+    `${part("b", `<rect class="f" x="72" y="44" width="136" height="88" rx="6"/><path class="f" d="M48 148H232L218 132H62Z"/>`)}${part("b t1", `<rect class="f" x="104" y="2" width="28" height="34" rx="3"/><rect class="f" x="96" y="8" width="28" height="34" rx="3"/><path d="M104 20H116M104 28H112"/>`)}<path class="g b t2" d="M148 4V40M142 34L148 40L154 34"/>${part("b t3", `<rect x="86" y="58" width="76" height="14" rx="7"/><rect x="86" y="80" width="76" height="14" rx="7"/><rect x="86" y="102" width="76" height="14" rx="7"/><path d="M98 65H138M98 87H130M98 109H142"/>`)}${part("b t4", mark(170, 70, 1.25))}${part("b t5", `<path class="x" d="M216 88H244"/><path d="M238 82L244 88L238 94"/>`)}<path class="d w t6" d="M222 102L238 74"/>${part("b t5", `<rect class="f" x="252" y="60" width="40" height="24" rx="3"/><rect class="f" x="252" y="92" width="40" height="24" rx="3"/><circle cx="262" cy="72" r="2"/><circle cx="262" cy="104" r="2"/><path d="M272 72H284M272 104H284"/>`)}`,
   ),
   // The ways to get SShield: in Sadim, in a product with the badge, as code.
   "way-sadim": [48, 48, `<rect class="f" x="4" y="8" width="40" height="32" rx="3"/><path d="M4 16H44"/>${mark(14, 17, 0.9)}`],
