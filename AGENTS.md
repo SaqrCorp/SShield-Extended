@@ -59,8 +59,14 @@ secured: `docs/SECURITY-BASELINE.md`.
   goes on in the page's colour, its controls in soft fills. Two things move (owner, 2026-12-17), in CSS with transform
   and opacity only and never when less motion is asked: the hero's panel grows to its full size on scroll
   (`animation-timeline`, at full size where scroll timelines do not run), and a menu opens in 150 ms and closes at
-  once; nothing else moves and nothing needs script to show. The phone
-  page aims at about four screens and the footer at under 0.6 of a phone screen.
+  once; nothing else moves and nothing needs script to show. The hero is the product at work (owner, 2026-12-17): the
+  panel capture on a drawn window, three pins on its parts (the page, the count on the mark, the panel) and the same
+  three notes beside it, as one short list under it on a phone; pins and notes number with CSS counters, so the hero
+  holds no digits. Drawings (owner, 2026-12-17) are original SVG in `site/art.mjs`, in the Saqr Icons line (24 grid,
+  1.75 stroke, square caps), built from the SShield mark: one per main section, page head, answer page and the 404,
+  each with a job, in soft fills that follow the theme; only one that points a direction is mirrored in Arabic. No
+  stock, generated or borrowed drawings. The phone page aims at about four screens (4.1 on 2026-12-17) and the footer
+  at under 0.6 of a phone screen; the footer's about line is hidden on a phone.
 - **Licence header.** Every code file starts with the MPL-2.0 header. No packages at the root.
 - **Addresses.** Code reads hosts, the contact and the operator from `server.json` through `lib/hosts.mjs`;
   `test/hosts.test.mjs` fails on a literal in any `.mjs` outside `test/`. Other hosts go in `baseline.json`.

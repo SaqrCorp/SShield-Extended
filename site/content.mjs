@@ -81,7 +81,7 @@ export const content = {
         "SShield's gold shield mark and name on a dark ground, with the lines: Blocks ads and trackers, and stops phishing pages before they open. Checks run on the device. Open source. Saqr Tech.",
     },
     skip: "Skip to content",
-    nav: { label: "Sections", menu: "Menu", browser: "On a page", lists: "Lists", danger: "Phishing", privacy: "Privacy", use: "For products", get: "Get SShield" },
+    nav: { label: "Sections", menu: "Menu", lists: "Lists", danger: "Phishing", privacy: "Privacy", use: "For products", get: "Get SShield" },
     language: "Language",
     hero: {
       // The one headline (owner, 2026-12-16): what the person gets.
@@ -99,21 +99,9 @@ export const content = {
       sub: "Checks run on the device.",
     },
     browser: {
-      title: "See what SShield stopped on a page",
-      steps: [
-        {
-          title: "The page loads without its ads.",
-          text: "SShield checks each request against the lists before it is sent, so the ads and trackers it blocks are never fetched.",
-        },
-        {
-          title: "The count sits in the address bar.",
-          text: "SShield's mark at the end of the address counts what it stopped here.",
-        },
-        {
-          title: "The panel names what it stopped.",
-          text: "A click on the mark shows each kind with its count, the hosts, and a switch for this site.",
-        },
-      ],
+      // The three notes around the hero's picture, each beside the pin on the
+      // part it names: the page, the count on the mark, the panel.
+      steps: ["The page loads without its ads.", "The count sits on SShield's mark.", "The panel names what it stopped."],
       // The hero's picture (site/build.mjs SHOTS.panel): its alt text.
       label:
         "Sadim's site panel on timeanddate.com, open under SShield's mark, which shows 4. The panel is led by SShield: blocked on this page 4, 2 ads and 2 trackers, the four hosts it blocked, and SShield on for this site.",
@@ -125,14 +113,14 @@ export const content = {
       title: "Get lists that change through the week",
       lead: "SShield's lists come from public sources and are signed before Sadim downloads them.",
       items: {
-        week: "Rules added or removed by list updates this week.",
+        week: "Rules added or removed this week.",
         ads: "Rules for ads, from EasyList, Liste AR and uAssets filters.",
-        trackers: "Rules for trackers, from EasyPrivacy, uAssets privacy and SShield's own tracking parameters.",
+        trackers: "Rules for trackers, from EasyPrivacy, uAssets privacy and SShield's own list.",
         phishing: "Phishing sites and links, from Phishing.Database.",
       },
       sources: {
-        week: "Counted from the publishing runs, {from} to {to}",
-        manifest: "Counted from the signed list manifest, {date}",
+        week: "Publishing runs, {from} to {to}",
+        manifest: "Signed list manifest, {date}",
       },
       link: "Every list and its licence",
     },
@@ -306,7 +294,7 @@ export const content = {
         "علامة SShield، الدرع الذهبي واسمه، على خلفية داكنة، ومعها السطور: يحظر الإعلانات والمتتبعات، ويوقف صفحات التصيّد قبل أن تُفتح. يجري الفحص على الجهاز. مفتوح المصدر. صقر تك.",
     },
     skip: "انتقل إلى المحتوى",
-    nav: { label: "أقسام الصفحة", menu: "القائمة", browser: "في الصفحة", lists: "القوائم", danger: "التصيّد", privacy: "الخصوصية", use: "للمنتجات", get: "احصل على SShield" },
+    nav: { label: "أقسام الصفحة", menu: "القائمة", lists: "القوائم", danger: "التصيّد", privacy: "الخصوصية", use: "للمنتجات", get: "احصل على SShield" },
     language: "اللغة",
     hero: {
       title: "تُحمَّل الصفحات بلا إعلانات، وتبقى صفحات التصيّد مغلقة.",
@@ -320,21 +308,7 @@ export const content = {
       sub: "يجري الفحص على الجهاز.",
     },
     browser: {
-      title: "اعرف ما أوقفه SShield في الصفحة",
-      steps: [
-        {
-          title: "تُحمَّل الصفحة بلا إعلاناتها.",
-          text: "يطابق SShield كل طلبٍ بالقوائم قبل أن يُرسَل، فلا يُجلَب ما يحظره من إعلانات ومتتبعات.",
-        },
-        {
-          title: "العدد في شريط العنوان.",
-          text: "تَعُدّ علامة SShield في آخر العنوان ما أوقفه هنا.",
-        },
-        {
-          title: "اللوحة تسمّي ما أوقفه.",
-          text: "نقرةٌ على العلامة تُظهر كل نوعٍ بعدده، والنطاقات، ومفتاحًا لهذا الموقع.",
-        },
-      ],
+      steps: ["تُحمَّل الصفحة بلا إعلاناتها.", "العدد على علامة SShield.", "اللوحة تسمّي ما أوقفه."],
       label:
         "لوحة الموقع في متصفح سديم على timeanddate.com، مفتوحة تحت علامة SShield التي تُظهر العدد ٤، وأولها SShield: المحظور في هذه الصفحة ٤، إعلانان ومتتبعان، والنطاقات الأربعة التي حظرها، ومفتاح SShield في هذا الموقع مفعّل.",
     },
@@ -342,14 +316,14 @@ export const content = {
       title: "احصل على قوائم تتغيّر على مدار الأسبوع",
       lead: "تأتي قوائم SShield من مصادر عامة، وتُوقَّع قبل أن يُنزّلها سديم.",
       items: {
-        week: "قواعد أُضيفت أو حُذفت بتحديثات القوائم هذا الأسبوع.",
+        week: "قواعد أُضيفت أو حُذفت هذا الأسبوع.",
         ads: "قواعد للإعلانات، من EasyList وListe AR وuAssets filters.",
-        trackers: "قواعد للمتتبعات، من EasyPrivacy وuAssets privacy ومعاملات التتبع الخاصة بـ SShield.",
+        trackers: "قواعد للمتتبعات، من EasyPrivacy وuAssets privacy وقائمة SShield.",
         phishing: "مواقع وروابط تصيّد، من Phishing.Database.",
       },
       sources: {
-        week: "عُدّت من عمليات النشر، من {from} إلى {to}",
-        manifest: "عُدّت من ملف القوائم الموقّع، {date}",
+        week: "عمليات النشر، من {from} إلى {to}",
+        manifest: "ملف القوائم الموقّع، {date}",
       },
       link: "كل قائمة ورخصتها",
     },

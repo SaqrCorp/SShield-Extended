@@ -4,8 +4,9 @@
 
 // The SShield page (site/): both languages say the same things, the pages load
 // nothing from another origin and run only /page.js, the hero is one outcome
-// headline with the way to get SShield and a real capture of Sadim, the
-// panel grows on scroll and menus open in 150 ms, controls are filled, the
+// headline with the way to get SShield and a real capture of Sadim with pins
+// on its parts and the notes beside it, each section has one original drawing
+// (site/art.mjs), the panel grows on scroll and menus open in 150 ms, controls are filled, the
 // numbers are measured and each names its source, other products are in the
 // footer only, the words follow the house rules and the Arabic glossary and
 // digits, focus rings are 2 px, and each page stays inside its budget (owner,
@@ -24,6 +25,8 @@ import { indexNowBody, sitemapEntries } from "../site/indexnow.mjs";
 import { LANGUAGE_NAMES, LINKS, SITE, content } from "../site/content.mjs";
 import { MEASURED, NUMBERS, PUBLISH_RUNS, formatNumber } from "../site/numbers.mjs";
 import { ICONS } from "../site/icons.mjs";
+import { ART, art } from "../site/art.mjs";
+import { waitlistForm } from "../site/waitlist-form.mjs";
 
 function shape(value) {
   if (Array.isArray(value)) return value.map(shape);
@@ -69,8 +72,21 @@ test("English and Arabic have the same keys and lists", () => {
 
 test("every icon in site/icons.mjs is drawn on a page", () => {
   // site/html.mjs throws on a name that is not there, so this finds the unused.
-  const html = Object.values(pages).join("") + Object.values(products).join("") + read("waitlist/index.html") + read("waitlist/thanks/index.html") + read("waitlist/check/index.html");
+  // The form's error mark is drawn by the Worker when a post comes back wrong.
+  const wrong = waitlistForm(content.en, { problems: { email: true } });
+  const html = Object.values(pages).join("") + Object.values(products).join("") + read("waitlist/index.html") + read("waitlist/thanks/index.html") + read("waitlist/check/index.html") + wrong;
   for (const [name, body] of Object.entries(ICONS)) assert.ok(html.includes(body), name);
+});
+
+test("every drawing in site/art.mjs is on a page, in the Saqr Icons line: 1.75 stroke, square caps (owner, 2026-12-17)", () => {
+  const states = ["thanks", "confirmed", "check", "busy", "leaving", "left", "gone"];
+  const html = Object.values(pages).join("") + Object.values(products).join("") + read("waitlist/index.html") + states.map(s => read(`waitlist/${s}/index.html`)).join("");
+  for (const name of Object.keys(ART)) assert.ok(html.includes(`class="art art-${name}`), name);
+  for (const [, svg] of html.matchAll(/(<svg class="art [\s\S]*?<\/svg>)/g)) assert.match(svg, /aria-hidden="true"/);
+  const base = cssRules().find(r => r.head == ".art" && !r.at.length);
+  assert.equal(base.decls["stroke-width"], "1.75");
+  assert.equal(base.decls["stroke-linecap"], "square");
+  assert.throws(() => art("nothing"));
 });
 
 test("the pages set their language and direction", () => {
@@ -259,12 +275,13 @@ test("each section has one real capture of Sadim, cropped to what it talks about
     const html = pages[lang];
     for (const [name, sizes] of Object.entries(SHOTS)) {
       const [w, h] = sizes[lang];
-      // Every file exists at the drawn size and twice it, in the page's language.
+      // Every file exists at the drawn size and twice it (or the capture's own
+      // width, sizes.hidpi), in the page's language.
       const files = shotFiles(name, lang);
       assert.ok(files.length == 2 || files.length == 4, `${lang} ${name}`);
       for (const file of files) {
         const width = Number(file.match(/-(\d+)\.webp$/)[1]);
-        assert.ok(width == w || width == w * 2, file);
+        assert.ok(width == w || width == (sizes.hidpi ?? w * 2), file);
         assert.deepEqual(webpSize(join(out, file)), { width, height: Math.round((h * width) / w) }, file);
       }
       // One picture on the page, its alt saying what it shows.
@@ -451,7 +468,7 @@ test("two things move: the hero's panel grows on scroll and a menu opens in 150 
   // Their frames change transform or opacity only, so nothing around them moves.
   for (const name of ["hero-open", "menu-in"]) {
     const start = css.indexOf(`@keyframes ${name}`);
-    const frames = css.slice(start, css.indexOf("\n}", start));
+    const frames = css.slice(start).match(/^@keyframes [\w-]+\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/)[0];
     assert.ok(frames.includes("transform"), name);
     for (const [, prop] of frames.matchAll(/([a-z-]+)\s*:/g)) assert.ok(["transform", "opacity"].includes(prop), `${name}: ${prop}`);
   }
@@ -459,7 +476,7 @@ test("two things move: the hero's panel grows on scroll and a menu opens in 150 
   // motion: the panel tied to the page's scroll where scroll timelines run,
   // and a menu as it opens; it closes at once.
   const moving = cssRules().filter(r => Object.keys(r.decls).some(d => d.startsWith("animation")));
-  assert.deepEqual(moving.map(r => r.head), [".menu[open] > .menu-list", ".hero-shot .shot"]);
+  assert.deepEqual(moving.map(r => r.head), [".menu[open] > .menu-list", ".hero-shot .stage"]);
   const [menu, panel] = moving;
   assert.deepEqual(menu.at, ["@media (prefers-reduced-motion: no-preference)"]);
   assert.equal(menu.decls.animation, "menu-in 150ms ease-out");

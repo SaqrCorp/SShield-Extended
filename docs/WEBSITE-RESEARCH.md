@@ -50,7 +50,13 @@ Graph and Twitter tags, heading outline, footer), and what each pattern means fo
    bar; the Standard or Strict section shows SShield's group in Settings. No caption names the build. A Sadim
    release that changes one of these needs that picture again. The page for products (the licence, the badge, the
    contract and the waitlist) is its own page at `/products/`, linked from one line on the home page (owner,
-   2026-12-17).
+   2026-12-17). Since 2026-12-17 the steps section is folded into the hero: the capture is drawn larger on a drawn window,
+   with three pins on the page, the count on the mark and the panel, and the three notes beside it (a short list under
+   it on a phone). Each other section, the page heads, the waitlist's answer pages and the 404 carry one original line
+   drawing from `site/art.mjs`, built from the SShield mark in the Saqr Icons line, so the page explains by showing
+   without more captures to keep current. Ideas read that day: real UI with notes and floating cards (Flighty), tilted
+   items (Partiful), floating pictures (Cosmos), a drawn frame and line drawings (Notion), a lit stage (Stripe Press),
+   a mark over cards (Construct); none of their drawings or words are used.
 5. **Grouped footer that links the family.** Columns for SShield and for Saqr Tech: the company site, Wasl, Nour,
    Sadim and Saqr Icons, all read from `server.json` through `lib/hosts.mjs`. Saqr Tech has no social accounts, so
    the footer links none (owner, 2026-12-15).
