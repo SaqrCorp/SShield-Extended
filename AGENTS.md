@@ -49,7 +49,9 @@ secured: `docs/SECURITY-BASELINE.md`.
   the first button. Nothing in the first screen that cannot be had today (no waitlist bar, no panel), and no versions,
   checksums, limits or counts above the fold; a count of zero is hidden. Below the fold, numbers are measured only
   (owner, 2026-12-17), each beside its source and its date, from `site/numbers.json` (`node site/scripts/numbers.mjs`
-  measures them again). Headings are actions a person does or gets,
+  measures them again); this week's number carries its publishing runs as bars, added above a line and removed
+  below it, its label saying the same in words (2026-12-18), and on a phone the bars are left out. Headings are
+  actions a person does or gets,
   each reassurance is said once, and the product is shown doing the thing. Other Saqr Tech products appear in the
   footer only. No small label above a heading (owner, 2026-12-16): no eyebrow, kicker or overline, no gold line with
   a small word over an H1 or a section heading; the heading opens its block. Buttons are fills, not outlines; the
@@ -58,30 +60,36 @@ secured: `docs/SECURITY-BASELINE.md`.
   and hairlines part it, no boxes or bands; only the footer changes colour. An inner page opens on the same ink and
   goes on in the page's colour, its controls in soft fills. One motion system (owner, 2026-12-17: as
   coherent as the reference sites he had recorded; replaces the same day's "life and motion"), the one every Saqr
-  Tech site follows, from SaqrCorp/saqrcorp.github.io `docs/research/2026-12-17-motion-references.md`. Three kinds of
+  Tech site follows, from SaqrCorp/saqrcorp.github.io `docs/research/2026-12-17-motion-references.md`, checked
+  against 16 security sites on 2026-12-18 (`docs/research/2026-12-18-security-site-references.md`). Three kinds of
   movement, no others. *Arrive*: a part fades in and rises `--rise` (1rem) once, in `--dur-slow` (500 ms) on
   `--ease-out` (Dust's measured `cubic-bezier(0.215, 0.61, 0.355, 1)`), the first time it comes into view; parts that
   belong together arrive `--stagger` (80 ms) apart in reading order (`data-reveal="1"` to `"4"`, marked `is-in` by
-  `page.js`, which then stops watching them). Nothing scrubs with the scroll: no `animation-timeline`. *Show the
-  product working*: the hero plays SShield's job once from the first paint, one beat at a time (`s1` to `s12`: the ad
-  slots struck, the ad and the tracker arriving and struck, each pin with its note), and rests by 3.9 s, so it needs
-  no pause control; it plays again only when it comes back into view. A section drawing plays its beats once as it
-  comes in (`b`, `w`, `t1` to `t6`, `--beat` apart). Nothing floats, breathes or loops; the drawn window behind the
-  capture never moves. *Respond*: a control answers a pointer or press in `--dur-fast` (150 ms); a menu opens from
+  `page.js`, which then stops watching them); the week's bars grow once from their line as their number arrives
+  (`wipe`, with `--wipe: 1 0`), so a measured number is drawn, never counted up. Nothing scrubs with the scroll: no
+  `animation-timeline`. *Show the product working*: the hero plays SShield's job once from the first paint, one beat
+  at a time (`s1` to `s12`: the two ad slots struck, the two trackers arriving and struck, each pin with its note),
+  and rests by 3.9 s, so it needs no pause control; it plays again only when it comes back into view. A section
+  drawing plays its beats once as it comes in (`b`, `w`, `t1` to `t8`, `--beat` apart). Nothing floats, breathes or
+  loops; the drawn window round the capture never moves. *Respond*: a control answers a pointer or press in
+  `--dur-fast` (150 ms); a menu opens from
   its button and closes at once. Opacity and transform only, never layout; all under `prefers-reduced-motion:
   no-preference`; a part waits hidden only under `.js`, so without script or with less motion the page is whole and
   still. Strikes wipe from the line's start (`--start`), directions turn with `--dir`, the mark never mirrors. The
   headline, its line, the button and the capture never move (task first). No Lottie, video, GIF or canvas. The hero
-  is the product at work (owner, 2026-12-17): the
-  panel capture on a drawn window, three pins on its parts (the page, the count on the mark, the panel) and the same
-  three notes beside it, as one short list under it on a phone; pins and notes number with CSS counters, so the hero
-  holds no digits. Drawings (owner, 2026-12-17) are original SVG in `site/art.mjs`, in the Saqr Icons line (24 grid,
-  1.75 stroke, square caps), built from the SShield mark: one per main section, page head, answer page and the 404,
-  each with a job, in soft fills that follow the theme; only one that points a direction is mirrored in Arabic, its
-  mark turned back. The four section drawings (lists, phishing, Standard or Strict, privacy) are at section scale, at
-  least 240 px tall at 1366 in the column beside or under the heading, their line scaling with them, and smaller
-  beside the heading on a phone; icon-sized section drawings were rejected. No stock, generated or borrowed drawings.
-  The phone page stays at about four screens, 4.2 at most (4.14 and 4.19 on 2026-12-17), and the footer at under 0.6
+  is the product at work (owner, 2026-12-17): the panel capture docked in a drawn Sadim window, straight, in the
+  reader's theme (2026-12-18): the capture's own strip, with SShield's mark and its count, joins the window's
+  toolbar, and the panel opens over a drawn page that shows what it counts, two ads and two trackers, struck. Three
+  pins sit on its parts (the page, the count on the mark, the panel) and the same three notes under it, one short
+  list on a phone, where the window runs off the screen's start; pins and notes number with CSS counters, so the
+  hero holds no digits. Drawings (owner, 2026-12-17) are original SVG in `site/art.mjs`, in the Saqr Icons line
+  (24 grid, 1.75 stroke, square caps), built from the SShield mark: one per main section, page head, answer page and
+  the 404, each with a job, in soft fills that follow the theme; only one that points a direction is mirrored in
+  Arabic, its mark turned back. The four section drawings (lists, phishing, Standard or Strict, privacy) are at
+  section scale, at least 240 px tall at 1366 in the column beside or under the heading, their line scaling with
+  them, and smaller beside the heading on a phone; icon-sized section drawings were rejected. No stock, generated or
+  borrowed drawings.
+  The phone page stays at about four screens, 4.2 at most (4.12 and 4.17 on 2026-12-18), and the footer at under 0.6
   of a phone screen; the footer's about line is hidden on a phone.
 - **Licence header.** Every code file starts with the MPL-2.0 header. No packages at the root.
 - **Addresses.** Code reads hosts, the contact and the operator from `server.json` through `lib/hosts.mjs`;

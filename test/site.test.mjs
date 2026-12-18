@@ -780,6 +780,14 @@ test("only measured numbers, each with its source and its date, below the first 
   const weekNumber = NUMBERS.find(n => n.id == "week");
   if (weekNumber) assert.equal(weekNumber.source, PUBLISH_RUNS);
   assert.ok(MEASURED.week.from < MEASURED.week.to && Date.parse(MEASURED.week.to) - Date.parse(MEASURED.week.from) == 7 * 86_400_000);
+  // The publish workflow's first run loaded the lists and is not counted; the
+  // week names it only while it falls in the week, before every run counted.
+  const { first } = MEASURED.week;
+  if (first) {
+    const at = Date.parse(first.at);
+    assert.ok(Date.parse(MEASURED.week.from) <= at && at <= Date.parse(MEASURED.week.to), "week.first falls in the week");
+    assert.ok(MEASURED.week.runs.every(run => run.id != first.id && Date.parse(run.at) > at), "week.first is not counted");
+  }
   for (const lang of ["en", "ar"]) {
     const html = pages[lang];
     const start = html.indexOf('<section class="section" id="lists"');
@@ -792,6 +800,9 @@ test("only measured numbers, each with its source and its date, below the first 
       assert.ok(figures[i].includes(`<data value="${n.value}">${formatNumber(n.value, lang)}</data>`), `${lang} ${n.id}`);
       assert.ok(figures[i].includes(`<a class="figure-source" href="${n.source}">`), `${lang} ${n.id}`);
     });
+    // The runs page lists that first run, so while it is in the week the
+    // source line says it is not counted.
+    if (weekNumber) assert.equal(figures[NUMBERS.indexOf(weekNumber)].includes(content[lang].lists.sources.weekFirst.split("{to}")[1]), Boolean(first), lang);
   }
   for (const html of [pages.en, pages.ar, products.en, products.ar]) {
     assert.doesNotMatch(html, /stats-title|<table|153\.9\.0|\{\w+\}|<data value="0"/);

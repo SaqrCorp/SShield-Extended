@@ -13,7 +13,8 @@
 // it (the one the last snapshot counted and this repository), so a publishing
 // cutover neither keeps counting the old publisher nor drops the handoff. The
 // first publish ("no bundle published yet") loaded the lists and is not an
-// update. A run log without one change line per list, a link missing inside
+// update; while it falls in the week, week.first names it and the page's
+// source line says it is not counted, as the runs page lists it. A run log without one change line per list, a link missing inside
 // the window or a run list cut short stops the script: it never writes a
 // partial total. Run by hand, look at the diff, and commit it with the page;
 // the page writes each number's date.
@@ -156,6 +157,14 @@ async function main() {
   // The figure links to the publisher of the live bundle; a run from another
   // (a handoff inside the window) names its own.
   const repo = runs.find(run => run.serial == manifest.serial).repo;
+  // The first publish the chain reaches inside the week (it started from no
+  // bundle): not an update, but named, since the runs page lists it.
+  const oldest = chain.at(-1);
+  const root = oldest && runs.find(run => run.serial == oldest.previous.serial && !run.error);
+  const first =
+    root && root.previous === null && Date.parse(oldest.previous.issued) >= Date.parse(from)
+      ? { ...(root.repo == repo ? {} : { repo: root.repo }), id: root.id, at: root.at }
+      : null;
   const week = chain
     .reverse()
     .map(run => ({ ...(run.repo == repo ? {} : { repo: run.repo }), id: run.id, at: run.at, added: run.added, removed: run.removed }));
@@ -168,7 +177,7 @@ async function main() {
       issued: manifest.issued,
       lists: manifest.lists.map(({ id, category, rules }) => ({ id, category, rules })),
     },
-    week: { repo, workflow, from, to, runs: week },
+    week: { repo, workflow, from, to, ...(first ? { first } : {}), runs: week },
   };
   writeFileSync(file, `${JSON.stringify(next, null, 2)}\n`);
   console.log(`site/numbers.json: ${next.manifest.lists.length} lists, ${week.length} updates to bundle ${manifest.serial} (${repo}) in the week to ${to}`);
