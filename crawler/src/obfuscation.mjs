@@ -27,6 +27,26 @@ export function shannon(text) {
 }
 
 /**
+ * Whether a setInterval or setTimeout callback holds a debugger statement.
+ * Strings and comments are blanked first, so a message that says "debugger"
+ * does not count, and the search stops at the callback's first closing brace.
+ */
+export function timerDebugger(text) {
+  let calls = 0;
+  for (const m of text.matchAll(/\bset(?:Interval|Timeout)\s*\(/g)) {
+    if (++calls > 50) {
+      break;
+    }
+    const start = m.index + m[0].length;
+    const head = text.slice(start, start + 300).replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|(["'`])(?:\\[\s\S]|(?!\1)[^\\])*\1/g, '""');
+    if (/^\s*(?:(?:async\s+)?function\b[^{]{0,80}\{|(?:\([^)]{0,80}\)|[\w$]+)\s*=>\s*\{?)[^}]{0,200}?\bdebugger\b/.test(head)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
  * @param {string} text Script source.
  * @returns {{score: number, features: string[]}} Each feature is a sentence of evidence.
  */
@@ -69,7 +89,7 @@ export function analyzeScript(text) {
   if (fillers >= 20) {
     add(15, `${fillers} invisible Hangul filler characters, a way to write code that cannot be read`);
   }
-  if (/(?:constructor|Function)\s*\(\s*["'`](?:debugger|\\x64ebugger)["'`]|set(?:Interval|Timeout)\s*\([\s\S]{0,200}?\bdebugger\b/.test(text)) {
+  if (/(?:constructor|Function)\s*\(\s*["'`](?:debugger|\\x64ebugger)["'`]/.test(text) || timerDebugger(text)) {
     add(10, "a debugger trap, which stops the page when developer tools are open");
   }
   if (/keyCode\s*={2,3}\s*123\b|key\s*={2,3}\s*["']F12["']/.test(text) && /(?:ctrlKey|metaKey)[^;]{0,120}(?:keyCode\s*={2,3}\s*(?:73|74|67|85)\b|key\s*={2,3}\s*["'][IJCUijcu]["'])/.test(text)) {

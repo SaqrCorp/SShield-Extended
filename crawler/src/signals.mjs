@@ -20,7 +20,7 @@ import { analyzeScript } from "./obfuscation.mjs";
 // 2025-11-15; CrashFix renames finger.exe, Microsoft 2026-02-05), a DNS answer
 // piped on (nslookup, 2026-02-15) and cmd's caret escapes (p^o^w^e^r^s^h^e^l^l).
 const COMMAND_WINDOWS =
-  /\b(powershell|pwsh|mshta|rundll32|regsvr32|certutil|bitsadmin|msiexec|wscript|cscript|forfiles|cmd(?:\.exe)?\s*\/[ck])\b|\binvoke-expression\b|\biex\s*[(\s]|-enc(?:odedcommand)?\s|-w(?:indowstyle)?\s+hidden|\bfrombase64string\b|\b(?:iwr|irm)\s+(?:-\w+\s+)*['"]?https?:\/\/|\bfinger(?:\.exe)?\s+\S+@\S+|\S+@[\w-]+(?:\.[\w-]+)+\s*\|\s*cmd\b|\bnslookup\b[^\n|]{0,200}\||(?:\w\^){3,}\w/i;
+  /\b(powershell|pwsh|mshta|rundll32|regsvr32|certutil|bitsadmin|msiexec|wscript|cscript|forfiles|cmd(?:\.exe)?\s*\/[ck])\b|\binvoke-expression\b|\biex\s*[(\s]|-enc(?:odedcommand)?\s|-w(?:indowstyle)?\s+hidden|\bfrombase64string\b|\b(?:iwr|irm)\s+(?:-\w+\s+)*['"]?https?:\/\/|\bfinger(?:\.exe)?\s+[^\s@]{1,64}@\S|(?<![^\s"'`;&(|>])[^\s@"'`]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63}){1,8}\s*\|\s*cmd\b|\bnslookup\b[^\n|]{0,200}\||(?:\w\^){3,}\w/i;
 // A copied shell command: a download piped or handed to a shell, AppleScript,
 // and the steps of the macOS stealers' lures (Microsoft, 2025-08-21 and
 // 2026-05-06): a "System Password:" prompt checked with dscl, quarantine

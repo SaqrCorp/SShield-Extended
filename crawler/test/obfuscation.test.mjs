@@ -40,6 +40,11 @@ test("the 2025 kits' habits are named: invisible fillers, debugger traps, blocke
   assert.equal(analyzeScript(keys).score, 5);
   // One filler in Korean text, the word in a message, F12 alone: nothing.
   assert.equal(analyzeScript('var s="\u3164";console.log("open the debugger");if(e.keyCode==123){help()}').score, 0);
+  // The word in a timer's message or comment, or in code after the timer: nothing.
+  assert.equal(analyzeScript('setTimeout(()=>console.log("debugger"),0);').score, 0);
+  assert.equal(analyzeScript("setTimeout(function(){/* no debugger here */ tick()},0);").score, 0);
+  assert.equal(analyzeScript("setTimeout(()=>{tick()},0);function x(){debugger}").score, 0);
+  assert.equal(analyzeScript("setInterval(function(){if(open){debugger}},100);").score, 10);
   // Tycoon 2FA's mix is enough for the signal, which needs 25.
   assert.ok(analyzeScript(`var c="${"\u3164".repeat(40)}";setInterval(()=>{debugger},50);${keys}`).score >= 25);
 });
