@@ -8,8 +8,8 @@
 // for the planned paid terms at waitlist/ and ar/waitlist/ with its answers
 // (thanks, check, busy, confirmed, leaving, left, gone; site/worker/waitlist.mjs
 // sends the reader to them or serves them), 404.html with both, a web app
-// manifest per language, sitemap.xml with each page's lastmod, robots.txt and
-// the IndexNow key file (every absolute address on server.json's canonical.site,
+// manifest per language, sitemap.xml with each page's lastmod, robots.txt,
+// llms.txt and the IndexNow key file (every absolute address on server.json's canonical.site,
 // never workers.dev: indexedOrigin), and site/public/ copied as it is. The link preview
 // cards and icons in site/public/ are drawn by site/scripts/og.mjs. Node 24, no packages; the pages run one
 // same-origin script, /page.js, which only closes an open menu, and work
@@ -104,6 +104,20 @@ function jsonLd(graph) {
 
 const ORG_ID = COMPANY_ORG_ID;
 
+// The names the company and SShield are searched by (owner, 2026-12-18): the
+// company is Saqr Tech, صقر تك, also Saqr Corp and SaqrCorp (its GitHub
+// organisation and its domain); SShield is always written in Latin letters.
+const COMPANY_NAMES = [OPERATOR.ar, "Saqr Corp", "SaqrCorp"];
+export const PRODUCT_NAMES = ["SShield ad blocker", "SShield Extended"];
+
+// Saqr Tech's own page for SShield, in each language: the one sameAs a
+// product node has, so search engines read the two sites as one product.
+export const companyPage = lang => new URL(`${lang}/products/sshield/`, COMPANY).href;
+
+// Every node a Saqr Tech site writes names the company as its publisher by
+// the company site's @id, with its name and address (owner, 2026-12-18).
+const PUBLISHER = { "@id": ORG_ID, name: OPERATOR.en, url: COMPANY };
+
 // Saqr Tech as the one node every Saqr Tech site writes: the company site's
 // @id, url and logo (SaqrCorp/saqrcorp.github.io src/lib/seo.ts siteNodes), so
 // search engines read one company behind all of them. sameAs is the GitHub
@@ -113,7 +127,7 @@ function organization() {
     "@type": "Organization",
     "@id": ORG_ID,
     name: OPERATOR.en,
-    alternateName: OPERATOR.ar,
+    alternateName: COMPANY_NAMES,
     url: COMPANY,
     logo: { "@type": "ImageObject", url: COMPANY_LOGO.url, width: COMPANY_LOGO.width, height: COMPANY_LOGO.height },
     email: EMAIL,
@@ -126,15 +140,18 @@ function website(t) {
     "@type": "WebSite",
     "@id": `${absolute(t.path)}#website`,
     name: "SShield",
+    alternateName: PRODUCT_NAMES,
     url: absolute(t.path),
     description: t.meta.description,
     inLanguage: t.lang,
-    publisher: { "@id": ORG_ID },
+    publisher: PUBLISHER,
   };
 }
 
 // SShield as software: it runs in a browser on the device (docs/SHIELD.md),
-// built into Sadim, whose download page offers Windows and Linux builds. No
+// built into Sadim, whose download page offers Windows and Linux builds. Its
+// description is the page's, in the page's language; sameAs is Saqr Tech's
+// page for it, the page's language first. No
 // Offer node: a price of 0 is how search results come to call a product free,
 // and no Saqr Tech page says that (owner, 2026-12-16; AGENTS.md, "Copy").
 function software(t) {
@@ -142,6 +159,7 @@ function software(t) {
     "@type": "SoftwareApplication",
     "@id": `${absolute(t.path)}#software`,
     name: "SShield",
+    alternateName: PRODUCT_NAMES,
     description: t.meta.description,
     url: absolute(t.path),
     image: absolute(card(t.lang, "home").file),
@@ -149,7 +167,8 @@ function software(t) {
     operatingSystem: "Windows, Linux",
     inLanguage: t.lang,
     license: LINKS.licence,
-    publisher: { "@id": ORG_ID },
+    sameAs: [t.lang, t.lang == "en" ? "ar" : "en"].map(companyPage),
+    publisher: PUBLISHER,
   };
 }
 
@@ -912,6 +931,40 @@ ${urls.join("\n")}
 `;
 }
 
+// /llms.txt (llmstxt.org): what SShield is, in plain words, for a reader
+// that is a language model: the name and the names it is searched by, the
+// home page's description, what it does, its pages on this host and Saqr
+// Tech's page for it, one block for each language. Every address is on the
+// canonical host or the company's site.
+export function llmsTxt() {
+  const pages = t => [
+    [t.meta.title, t.path, t.meta.description],
+    [t.use.meta.title, t.use.path, t.use.meta.description],
+    [t.waitlist.meta.title, t.waitlist.path, t.waitlist.meta.description],
+  ];
+  const block = (t, top) => {
+    const l = t.llms;
+    return [
+      `${top} ${t.meta.title}`,
+      "",
+      `> ${t.meta.description}`,
+      "",
+      l.about,
+      "",
+      `${l.names}: ${PRODUCT_NAMES.join(t.lang == "ar" ? "، " : ", ")}.`,
+      "",
+      `## ${l.pages}`,
+      "",
+      ...pages(t).map(([title, path, text]) => `- [${title}](${absolute(path)}): ${text}`),
+      `- [${l.company}](${companyPage(t.lang)})`,
+      `- [${t.footer.company.label}](${t.footer.company.href})`,
+      `- [${t.footer.code}](${LINKS.repo})`,
+      `- [${t.lists.link}](${LINKS.sources})`,
+    ].join("\n");
+  };
+  return `${block(content.en, "#")}\n\n${block(content.ar, "##")}\n`;
+}
+
 export const robots = () => `User-agent: *\nAllow: /\n\nSitemap: ${absolute("/sitemap.xml")}\n`;
 
 // The security contact (RFC 9116): server.json's security address, the
@@ -995,6 +1048,7 @@ export async function build(out = join(here, "dist"), { source = sourceDay() } =
   for (const lang of ["en", "ar"]) await writeFile(join(out, manifestPath(content[lang])), manifest(lang));
   await put("sitemap.xml", sitemap(lastmods(source)));
   await put("robots.txt", robots());
+  await writeFile(join(out, "llms.txt"), llmsTxt());
   await writeFile(join(out, INDEXNOW_KEY_FILE), INDEXNOW_KEY);
   await mkdir(join(out, ".well-known"), { recursive: true });
   await put(join(".well-known", "security.txt"), securityTxt());
