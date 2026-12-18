@@ -561,8 +561,8 @@ export function techSupportScam(cap, ctx) {
   if (!held.length) {
     return signal("tech-support-scam", "medium", score, evidence);
   }
-  const asked = held.length > 1 ? `${held.slice(0, -1).join(", ")} and ${held[held.length - 1]}` : held[0];
-  evidence.push(`it asked for ${asked}, which keeps the visitor from leaving the page`);
+  const granted = held.length > 1 ? `${held.slice(0, -1).join(", ")} and ${held[held.length - 1]}` : held[0];
+  evidence.push(`the browser gave it ${granted}, which keeps the visitor from leaving the page`);
   if (h.fullscreen && (h.keyboardLock || h.pointerLock)) {
     return signal("tech-support-scam", "decisive", 85, evidence);
   }

@@ -265,26 +265,54 @@ export function installHooks() {
   );
 
   // Holding the screen: full screen, keyboard and pointer lock, the calls a
-  // scareware page makes so the visitor cannot leave, and a request to show
-  // notifications. A file picker opened by script is how FileFix brings up
-  // File Explorer. Counted only; each call goes on as the page asked.
-  const count = (target, name, key) =>
-    hook(target, name, orig =>
+  // scareware page makes so the visitor cannot leave. They are counted when
+  // the browser grants them, not when the page asks: without a click it
+  // refuses full screen. The listeners are the window's first, so no page
+  // listener can stop the event before it is counted. A request to show
+  // notifications is counted when asked, and a file picker opened by script
+  // is how FileFix brings up File Explorer. Every call goes on as the page
+  // asked.
+  for (const type of ["fullscreenchange", "webkitfullscreenchange"]) {
+    window.addEventListener(
+      type,
+      () => {
+        if (document.fullscreenElement || document.webkitFullscreenElement) {
+          S.fullscreen++;
+        }
+      },
+      true
+    );
+  }
+  window.addEventListener(
+    "pointerlockchange",
+    () => {
+      if (document.pointerLockElement) {
+        S.pointerLock++;
+      }
+    },
+    true
+  );
+  if (typeof Keyboard != "undefined") {
+    hook(Keyboard.prototype, "lock", orig =>
       function (...a) {
-        S[key]++;
+        const granted = orig.apply(this, a);
+        Promise.resolve(granted).then(
+          () => {
+            S.keyboardLock++;
+          },
+          () => {}
+        );
+        return granted;
+      }
+    );
+  }
+  if (typeof Notification != "undefined") {
+    hook(Notification, "requestPermission", orig =>
+      function (...a) {
+        S.notifications++;
         return orig.apply(this, a);
       }
     );
-  if (typeof Element != "undefined") {
-    count(Element.prototype, "requestFullscreen", "fullscreen");
-    count(Element.prototype, "webkitRequestFullscreen", "fullscreen");
-    count(Element.prototype, "requestPointerLock", "pointerLock");
-  }
-  if (typeof Keyboard != "undefined") {
-    count(Keyboard.prototype, "lock", "keyboardLock");
-  }
-  if (typeof Notification != "undefined") {
-    count(Notification, "requestPermission", "notifications");
   }
   if (typeof HTMLInputElement != "undefined") {
     for (const fn of ["click", "showPicker"]) {

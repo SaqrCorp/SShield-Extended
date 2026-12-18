@@ -44,6 +44,7 @@ test("the 2025 kits' habits are named: invisible fillers, debugger traps, blocke
   assert.equal(analyzeScript('setTimeout(()=>console.log("debugger"),0);').score, 0);
   assert.equal(analyzeScript("setTimeout(function(){/* no debugger here */ tick()},0);").score, 0);
   assert.equal(analyzeScript("setTimeout(()=>{tick()},0);function x(){debugger}").score, 0);
+  assert.equal(analyzeScript("setTimeout(()=>tick(),0);function x(){debugger}").score, 0);
   assert.equal(analyzeScript("setInterval(function(){if(open){debugger}},100);").score, 10);
   // The statement handed to the timer as a string to run counts; a string
   // that only mentions the word does not.

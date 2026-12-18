@@ -19,7 +19,7 @@ published: every change takes effect only when the workflows run from `main`.
 | Look-alike addresses written in scripts other than Cyrillic and Greek | 171 look-alike characters, up from 34, from Unicode's confusables data (UTS #39 18.0.0) | `lib/lookalike.mjs`, `crawler/src/domain.mjs`, `tools/confusables.mjs`; section 5 |
 | ClickFix and its 2025 and 2026 forms | The crawler reads `finger`, `nslookup`, caret escapes, Win+X, FileFix, decoy comments, the macOS steps and Arabic lure words, on a ladder that keeps install pages clean | `crawler/src/signals.mjs`; section 6 |
 | Device-code and consent phishing | A new crawler signal, `device-code-lure` | section 6 |
-| Tech support scams | A new crawler signal, `tech-support-scam`, with the page's full screen and lock requests recorded | section 6 |
+| Tech support scams | A new crawler signal, `tech-support-scam`, with full screen and the locks recorded when the browser grants them | section 6 |
 | The evasion habits of the 2025 phishing kits | Three new features of hidden code: Hangul filler, debugger traps, blocked developer keys | `crawler/src/obfuscation.mjs`; section 6 |
 
 Not built, with the reasons in the sections named: wallet drainers and EtherHiding (section 6), adblock 0.13 (section
@@ -229,8 +229,9 @@ as before at 30.
 for notifications behind a "not a robot" box (2026-11-02). Chrome 137, with Enhanced Protection on, runs Gemini Nano
 on a page that uses the keyboard lock, and Google says these sites live under 10 minutes on average (2025-05-08). Netskope lists full screen,
 a hidden cursor, the keyboard lock and sounds (2026-09-14); Eric Lawrence describes full screen, pointer lock and
-keyboard lock used together (2023-09-12, updated 2025-11-21). The collector now counts full screen, keyboard lock,
-pointer lock and notification requests, and `tech-support-scam` reads them with the scare words and a number to call.
+keyboard lock used together (2023-09-12, updated 2025-11-21). The collector now counts full screen, keyboard lock and
+pointer lock when the browser grants them (headless Chromium refuses full screen without a click), and notification
+requests, and `tech-support-scam` reads them with the scare words and a number to call.
 
 **Wallet drainers and EtherHiding: not built.** Drainers took $494 million in 2024, with Permit signatures 56.7 percent
 of the large losses (ScamSniffer, 2025-01-03), and $83.85 million from 106,106 victims in 2025, with EIP-7702
@@ -246,11 +247,13 @@ Malwarebytes, 2025-02-20, and Trend Micro on SocGholish, 2025-03-14). The crawle
 lead to, and judges what a page does, not who built it.
 
 **False listings.** Each new signal's lowest level is under the suspicious line or just at it, allowlisted hosts are
-skipped, decisive needs two tells together, and a listing still needs two runs at least 30 minutes apart
-(`docs/DETECTION.md` 8.2). The tests hold the negative cases: an install page, scripts copied whole with indents and
-comments of their own, carets in minified code, a how-to that names File Explorer, a help page that shows a device
-code, a year range in a footer, telemetry, a burst of calls on load and retried POSTs, an article that quotes the Azure
-CLI's ID, a game that asks for full screen, an article about scams, a page that only mentions the debugger.
+skipped, decisive needs two tells together, a listing still needs two runs at least 30 minutes apart
+(`docs/DETECTION.md` 8.2), and a visit that ends on another site cannot list the host it started from (8.1). The tests
+hold the negative cases: an install page, scripts copied whole with indents and comments of their own, carets in
+minified code, a how-to that names File Explorer, a help page that shows a device code, a year range in a footer,
+telemetry, a burst of calls on load and retried POSTs, an article that quotes the Azure CLI's ID, a game that asks for
+full screen, a scam page that asks for it without a click, an article about scams, a page that only mentions the
+debugger or has one after a timer.
 
 ## 7. The adblock crate stays on 0.12.1
 

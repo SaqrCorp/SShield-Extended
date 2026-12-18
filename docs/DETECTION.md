@@ -127,9 +127,9 @@ exercise them in CI):
 
 A script inside the page (`collector.mjs`) records, before any page script runs: clipboard writes, base64 decodes,
 canvas drawing, font measuring, WebAssembly instantiation, worker creation, WebRTC, audio and battery use, CPU-count
-reads, `window.open`, `document.write` and scripts added at run time; and, since 2026-12-18, requests for full screen,
-a keyboard lock or a pointer lock, requests to show notifications, and file pickers opened by script (sections 5.9 and
-5.15). It records calls; it changes no result a page sees.
+reads, `window.open`, `document.write` and scripts added at run time; and, since 2026-12-18, full screen, a keyboard
+lock or a pointer lock when the browser grants it, requests to show notifications, and file pickers opened by script
+(sections 5.9 and 5.15). It records calls; it changes no result a page sees.
 
 ## 5. Signals
 
@@ -234,10 +234,13 @@ Notes on the table:
   Edge saw notification requests behind a "not a robot" box, 2026-11-02): an article about these scams has both. Full
   screen, a keyboard lock or a pointer lock makes it strong (60): these are the calls Chrome and Edge start their own
   checks on (Chrome runs Gemini Nano on a keyboard lock, 2025-05-08; Eric Lawrence on the three together, 2023-09-12,
-  updated 2025-11-21). Full screen with a keyboard or pointer lock is decisive (85). The crawler counts those calls and
-  lets them go on. Numbers read: US toll-free and international numbers written with `+`; a local number without a
-  country code is not read. The Arabic scare words are an **inference**. Google says these sites live under 10 minutes
-  on average (2025-05-08), so the crawler will miss most; it catches the ones that stay up or come back on a new host.
+  updated 2025-11-21). Full screen with a keyboard or pointer lock is decisive (85). The crawler counts each one when
+  the browser grants it, not when the page asks, and lets every call go on: headless Chromium 149 refused full screen
+  without a click and granted it after one, granted a keyboard lock either way and refused a pointer lock either way
+  (2026-12-18). So a page reaches decisive only after one of the crawler's two clicks (section 4). Numbers read: US
+  toll-free and international numbers written with `+`; a local number without a country code is not read. The Arabic
+  scare words are an **inference**. Google says these sites live under 10 minutes on average (2025-05-08), so the
+  crawler will miss most; it catches the ones that stay up or come back on a new host.
   Tech support fraud cost $2.13 billion in 47,794 complaints to the FBI in 2025 (IC3, 2026-04-16).
 
 Designed and not built (each is a known gap, section 11):
@@ -355,7 +358,10 @@ signals, two of them strong: malicious with high confidence.
 - it is an IP address, a private address, or a local name.
 
 The crawler judges hosts, not URLs. That is deliberate: a rule must not be wider than the evidence. SShield's own
-dangerous lists also carry link hashes; the crawler does not.
+dangerous lists also carry link hashes; the crawler does not. For the same reason the evidence must come from the
+host's own site: a visit that ends on another registrable domain can be malicious but never high, so it cannot list
+the host it started from (`verdict.mjs`). The site it ended on is not queued for that; a feed, a report or the
+certificate logs have to name it.
 
 SShield's lists have their own allowlist (`allowlist.txt` in pull request 3, with "whole" and "shared" entries).
 The crawler's file is separate. They should become one file (section 12).
@@ -577,12 +583,14 @@ phishing pages, cloaked pages and anything behind a login. Run beside the list, 
   end-to-end run through a real headless Chromium with every address served from a fixture. Added on 2026-12-18:
   ClickFix's 2025 and 2026 forms (finger, nslookup, caret escapes, Win+X, FileFix, decoy comments, the macOS steps),
   the shell ladder against an ordinary install page, the lure words in Arabic, device codes and ConsentFix, tech
-  support scams against a game that asks for full screen, and the kits' anti-analysis habits (a debugger run from a
-  timer, as code or as a string) against a page that only mentions the debugger. The ordinary pages that look like them
-  are tests too: a script copied whole with indents and comments of its own, carets in minified code, a how-to that
-  names File Explorer, a year range in a footer, calls in a burst, to a tracker or by POST, and an article that quotes
-  the Azure CLI's ID. `test/lookalike.test.mjs` checks that the confusables table here and in `lib/lookalike.mjs`
-  agree.
+  support scams against a game that asks for full screen, full screen counted in Chromium only once it is granted (a
+  page that asks on load against one that asks after a click), a visit that ends on another site, which cannot list
+  the host it started from, and the kits' anti-analysis habits (a debugger run from a timer, as code or as a string)
+  against a page that only mentions the debugger or has one in code after the timer. The ordinary pages that look like
+  them are tests too: a script copied whole with indents and comments of its own, carets in minified code, a how-to
+  that names File Explorer, a year range in a footer, calls in a burst, to a tracker or by POST, and an article that
+  quotes the Azure CLI's ID. `test/lookalike.test.mjs` checks that the confusables table here and in
+  `lib/lookalike.mjs` agree.
 - `test/crawler.test.mjs`: the package is pinned and listed in `docs/DEPENDENCIES.md`, the crawl workflow cannot
   be scheduled or write, the data files are valid, and this document quotes the same numbers as the code.
 - `crawler-worker/test/` (Node's test runner and `node:sqlite` in place of D1): the browser-minute counter never
