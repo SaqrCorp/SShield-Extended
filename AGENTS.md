@@ -65,13 +65,14 @@ secured: `docs/SECURITY-BASELINE.md`.
   movement, no others. *Arrive*: a part fades in and rises `--rise` (1rem) once, in `--dur-slow` (500 ms) on
   `--ease-out` (Dust's measured `cubic-bezier(0.215, 0.61, 0.355, 1)`), the first time it comes into view; parts that
   belong together arrive `--stagger` (80 ms) apart in reading order (`data-reveal="1"` to `"4"`, marked `is-in` by
-  `page.js`, which then stops watching them). Nothing scrubs with the scroll: no `animation-timeline`. *Show the
-  product working*: the hero plays SShield's job once from the first paint, one beat at a time (`s1` to `s12`: the
-  two ad slots struck, the two trackers arriving and struck, each pin with its note), and rests by 3.9 s, so it needs
-  no pause control; it plays again only when it comes back into view. A section drawing plays its beats once as it
-  comes in (`b`, `w`, `t1` to `t8`, `--beat` apart), and the week's bars grow once from their line as their number
-  arrives (`wipe`, with `--wipe: 1 0`). Nothing floats, breathes or loops; the drawn window round the capture never
-  moves. *Respond*: a control answers a pointer or press in `--dur-fast` (150 ms); a menu opens from
+  `page.js`, which then stops watching them); the week's bars grow once from their line as their number arrives
+  (`wipe`, with `--wipe: 1 0`), so a measured number is drawn, never counted up. Nothing scrubs with the scroll: no
+  `animation-timeline`. *Show the product working*: the hero plays SShield's job once from the first paint, one beat
+  at a time (`s1` to `s12`: the two ad slots struck, the two trackers arriving and struck, each pin with its note),
+  and rests by 3.9 s, so it needs no pause control; it plays again only when it comes back into view. A section
+  drawing plays its beats once as it comes in (`b`, `w`, `t1` to `t8`, `--beat` apart). Nothing floats, breathes or
+  loops; the drawn window round the capture never moves. *Respond*: a control answers a pointer or press in
+  `--dur-fast` (150 ms); a menu opens from
   its button and closes at once. Opacity and transform only, never layout; all under `prefers-reduced-motion:
   no-preference`; a part waits hidden only under `.js`, so without script or with less motion the page is whole and
   still. Strikes wipe from the line's start (`--start`), directions turn with `--dir`, the mark never mirrors. The
@@ -88,7 +89,7 @@ secured: `docs/SECURITY-BASELINE.md`.
   section scale, at least 240 px tall at 1366 in the column beside or under the heading, their line scaling with
   them, and smaller beside the heading on a phone; icon-sized section drawings were rejected. No stock, generated or
   borrowed drawings.
-  The phone page stays at about four screens, 4.2 at most (4.10 and 4.16 on 2026-12-18), and the footer at under 0.6
+  The phone page stays at about four screens, 4.2 at most (4.12 and 4.17 on 2026-12-18), and the footer at under 0.6
   of a phone screen; the footer's about line is hidden on a phone.
 - **Licence header.** Every code file starts with the MPL-2.0 header. No packages at the root.
 - **Addresses.** Code reads hosts, the contact and the operator from `server.json` through `lib/hosts.mjs`;

@@ -118,14 +118,18 @@ export const content = {
         trackers: "Rules for trackers, from EasyPrivacy, uAssets privacy and SShield's own list.",
         phishing: "Phishing sites and links, from Phishing.Database.",
       },
+      // weekFirst while the publish workflow's first run, which loaded the
+      // lists and is not counted, falls in the week: the runs page lists it
+      // (site/numbers.json, week.first).
       sources: {
         week: "Publishing runs, {from} to {to}",
+        weekFirst: "Publishing runs, {from} to {to}, not counting the first, which loaded the lists",
         manifest: "Signed list manifest, {date}",
       },
       // The week's runs drawn in its cell (site/build.mjs weekChart): what a
       // screen reader reads for the drawing. {runs}, {added} and {removed}
       // are filled in from site/numbers.json.
-      chart: "Rules added above the line and removed below it, in each of this week's {runs} publishing runs. The most one run added: {added}. The most one run removed: {removed}.",
+      chart: "Rules added above the line and removed below it, in each of this week's {runs} publishing runs. The most any run added was {added}, and the most any run removed was {removed}.",
       link: "Every list and its licence",
     },
     danger: {
@@ -327,9 +331,10 @@ export const content = {
       },
       sources: {
         week: "عمليات النشر، من {from} إلى {to}",
+        weekFirst: "عمليات النشر، من {from} إلى {to}، عدا أولاها التي حمّلت القوائم",
         manifest: "ملف القوائم الموقّع، {date}",
       },
-      chart: "القواعد المضافة فوق الخط والمحذوفة تحته، في كل عملية من عمليات النشر هذا الأسبوع، وعددها {runs}. أكثر ما أضافته عملية واحدة: {added}، وأكثر ما حذفته عملية واحدة: {removed}.",
+      chart: "القواعد المضافة فوق الخط والمحذوفة تحته، في كل عملية من عمليات النشر هذا الأسبوع، وعددها {runs}. كان أكثر ما أضافته أي عملية {added}، وأكثر ما حذفته أي عملية {removed}.",
       link: "كل قائمة ورخصتها",
     },
     danger: {

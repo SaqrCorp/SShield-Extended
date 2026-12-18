@@ -481,7 +481,7 @@ function figures(t) {
   const to = new Date(MEASURED.week.to);
   const sameMonth = from.getUTCMonth() == to.getUTCMonth() && from.getUTCFullYear() == to.getUTCFullYear();
   const start = sameMonth ? formatNumber(from.getUTCDate(), t.lang) : day(MEASURED.week.from);
-  const source = n => (n.id == "week" ? fill(l.sources.week, { from: start, to: day(n.at) }) : fill(l.sources.manifest, { date: day(n.at) }));
+  const source = n => (n.id == "week" ? fill(MEASURED.week.first ? l.sources.weekFirst : l.sources.week, { from: start, to: day(n.at) }) : fill(l.sources.manifest, { date: day(n.at) }));
   const cells = NUMBERS.map(
     (n, i) => `<li class="figure" data-reveal="${i + 1}">
         <p class="figure-n"><data value="${n.value}">${formatNumber(n.value, t.lang)}</data></p>

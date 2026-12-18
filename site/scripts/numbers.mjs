@@ -7,8 +7,10 @@
 // key), and the rules each list update added and removed in the seven days to
 // the manifest's issue time, from the logs of the publish workflow's
 // successful runs. The workflow's first run loaded the lists for the first
-// time and is not an update, so it is left out. Run by hand, look at the
-// diff, and commit it with the page; the page writes each number's date.
+// time and is not an update, so it is left out; while it falls in the week,
+// week.first names it and the page's source line says it is not counted, as
+// the runs page lists it. Run by hand, look at the diff, and commit it with
+// the page; the page writes each number's date.
 //
 //   node site/scripts/numbers.mjs        # needs gh, signed in
 //
@@ -54,10 +56,11 @@ async function main() {
   const all = JSON.parse(
     gh(["run", "list", "-R", slug, "--workflow", workflow, "--status", "success", "--limit", "200", "--json", "databaseId,createdAt"])
   ).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-  const first = all[0]?.databaseId;
+  const first = all[0];
+  const inWeek = run => run.createdAt >= from && run.createdAt <= to;
   const runs = [];
   for (const run of all) {
-    if (run.databaseId == first || run.createdAt < from || run.createdAt > to) continue;
+    if (run == first || !inWeek(run)) continue;
     const log = gh(["run", "view", "-R", slug, String(run.databaseId), "--log"]);
     runs.push({ id: run.databaseId, at: run.createdAt, ...changesIn(log) });
   }
@@ -70,7 +73,7 @@ async function main() {
       issued: manifest.issued,
       lists: manifest.lists.map(({ id, category, rules }) => ({ id, category, rules })),
     },
-    week: { repo, workflow, from, to, runs },
+    week: { repo, workflow, from, to, ...(first && inWeek(first) ? { first: { id: first.databaseId, at: first.createdAt } } : {}), runs },
   };
   writeFileSync(file, `${JSON.stringify(next, null, 2)}\n`);
   console.log(`site/numbers.json: ${next.manifest.lists.length} lists, ${runs.length} updates in the week to ${to}`);

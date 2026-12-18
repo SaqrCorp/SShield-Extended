@@ -1,19 +1,19 @@
 {
-  "comment": "The measured numbers the SShield page shows (site/numbers.mjs), each with its source. lists: every list in the live signed manifest (server.json's server, manifest.json, checked against the pinned key), with its category and rule count, as served at manifest.issued. week: the rules each list update added and removed in the seven days to week.to, read from the log of each successful run of the bundle's publish workflow (repo, workflow) in that window: tools/build.mjs prints a line '<list>: +<added> -<removed>' per list. The workflow's first run, which loaded the lists for the first time, is not an update and is left out. Refresh with node site/scripts/numbers.mjs (needs gh, signed in); a page shows the dates, so a figure is never older than it says.",
-  "measured": "2026-12-17",
+  "comment": "The measured numbers the SShield page shows (site/numbers.mjs), each with its source. lists: every list in the live signed manifest (server.json's server, manifest.json, checked against the pinned key), with its category and rule count, as served at manifest.issued. week: the rules each list update added and removed in the seven days to week.to, read from the log of each successful run of the bundle's publish workflow (repo, workflow) in that window: tools/build.mjs prints a line '<list>: +<added> -<removed>' per list. The workflow's first run, which loaded the lists for the first time, is not an update and is left out; while it falls in the window, week.first names it (id, at) and the page's source line says it is not counted. Refresh with node site/scripts/numbers.mjs (needs gh, signed in); a page shows the dates, so a figure is never older than it says.",
+  "measured": "2026-12-18",
   "manifest": {
-    "serial": 1797513006,
-    "issued": "2026-12-17T13:10:07.056Z",
+    "serial": 1797598207,
+    "issued": "2026-12-18T12:50:08.041Z",
     "lists": [
       {
         "id": "easylist",
         "category": "ads",
-        "rules": 82382
+        "rules": 82760
       },
       {
         "id": "easyprivacy",
         "category": "trackers",
-        "rules": 57093
+        "rules": 57096
       },
       {
         "id": "liste-ar",
@@ -23,17 +23,17 @@
       {
         "id": "ubo-filters",
         "category": "ads",
-        "rules": 24006
+        "rules": 24016
       },
       {
         "id": "ubo-privacy",
         "category": "trackers",
-        "rules": 1883
+        "rules": 1884
       },
       {
         "id": "ubo-badware",
         "category": "harmful",
-        "rules": 4742
+        "rules": 4743
       },
       {
         "id": "ubo-resource-abuse",
@@ -48,7 +48,7 @@
       {
         "id": "ubo-quick-fixes",
         "category": "fixes",
-        "rules": 499
+        "rules": 501
       },
       {
         "id": "ubo-cookies",
@@ -58,7 +58,7 @@
       {
         "id": "ubo-annoyances",
         "category": "annoyances",
-        "rules": 3518
+        "rules": 3519
       },
       {
         "id": "sshield-params",
@@ -68,20 +68,24 @@
       {
         "id": "phishing-domains",
         "category": "dangerous",
-        "rules": 378235
+        "rules": 378354
       },
       {
         "id": "phishing-links",
         "category": "dangerous",
-        "rules": 557631
+        "rules": 557634
       }
     ]
   },
   "week": {
     "repo": "SadimBrowser",
     "workflow": "shield-publish.yml",
-    "from": "2026-12-10T13:10:07.056Z",
-    "to": "2026-12-17T13:10:07.056Z",
+    "from": "2026-12-11T12:50:08.041Z",
+    "to": "2026-12-18T12:50:08.041Z",
+    "first": {
+      "id": 48904064590,
+      "at": "2026-12-12T00:13:04Z"
+    },
     "runs": [
       {
         "id": 48987811643,
@@ -142,6 +146,24 @@
         "at": "2026-12-17T13:09:30Z",
         "added": 136,
         "removed": 6
+      },
+      {
+        "id": 50169336897,
+        "at": "2026-12-17T22:07:46Z",
+        "added": 171,
+        "removed": 11
+      },
+      {
+        "id": 50232312046,
+        "at": "2026-12-18T05:26:59Z",
+        "added": 250,
+        "removed": 20
+      },
+      {
+        "id": 50298724783,
+        "at": "2026-12-18T12:49:41Z",
+        "added": 132,
+        "removed": 4
       }
     ]
   }

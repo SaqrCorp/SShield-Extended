@@ -3,8 +3,9 @@
 The owner, Karim, asked for the sites of 16 security products to be studied one at a time, captured and recorded,
 and for the SShield page to reach their level in motion, drawings and real pictures of the product. This note
 records what each site does, measured, and what the page took from it in the same pull request. It is internal and
-names other products; the page never does. It holds text and numbers only: no capture, wording, logo or asset of
-theirs is committed.
+names other products; the page never does. No capture, logo or asset of theirs is committed. A few of their
+headlines and button labels are quoted below, in quotation marks, as evidence of what a site shows; none of that
+wording is used on the page.
 
 ## How
 
@@ -261,9 +262,9 @@ Measured the same way, on the same machine, the same day.
 
 | | Before (main) | After |
 | --- | --- | --- |
-| Phone height, English / Arabic | 3,495 / 3,556 px (4.14 / 4.21 screens) | 3,457 / 3,512 px (4.10 / 4.16) |
-| Desktop height, English / Arabic | 4,053 / 4,148 px | 4,068 / 4,164 px |
-| Bytes for the home page, English / Arabic | 149,540 / 152,206 | 150,955 / 153,641 (budget 180,000) |
+| Phone height, English / Arabic | 3,495 / 3,556 px (4.14 / 4.21 screens) | 3,481 / 3,520 px (4.12 / 4.17) |
+| Desktop height, English / Arabic | 4,053 / 4,148 px | 4,043 / 4,170 px |
+| Bytes for the home page, English / Arabic | 149,540 / 152,206 | 151,032 / 153,700 (budget 180,000) |
 | Layout shift | 0 | 0 |
 | Footer on a phone, English / Arabic | 376 / 355 px | 376 / 355 px |
 | Keyframes; looping; following the scroll | 3; none; none | 3; none; none |
