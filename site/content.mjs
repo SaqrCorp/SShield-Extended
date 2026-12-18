@@ -126,6 +126,8 @@ export const content = {
       sources: {
         week: "Publishing runs, {from} to {to}",
         manifest: "Signed list manifest, {date}",
+        // A week counted across a publishing cutover: the earlier publisher's runs.
+        before: "Publishing runs before the move",
       },
       link: "Every list and its licence",
     },
@@ -338,6 +340,7 @@ export const content = {
       sources: {
         week: "عمليات النشر، من {from} إلى {to}",
         manifest: "ملف القوائم الموقّع، {date}",
+        before: "عمليات النشر قبل النقل",
       },
       link: "كل قائمة ورخصتها",
     },

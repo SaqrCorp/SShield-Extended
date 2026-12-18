@@ -9,6 +9,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { otherPublishers } from "../site/numbers.mjs";
 import { lineage, nothingPublished, readRun } from "../site/scripts/numbers.mjs";
 
 // A publish run's log as gh prints it: job, step, time, line.
@@ -71,4 +72,10 @@ test("a run that only said there was nothing to publish is left out; any other r
   assert.equal(nothingPublished([job("Nothing to publish", "success"), job("Crawler list", "skipped"), job("Fetch and build", "skipped"), job("Sign and deploy", "skipped")]), true);
   assert.equal(nothingPublished([job("Nothing to publish", "skipped"), job("Crawler list", "success"), job("Fetch and build", "success"), job("Sign and deploy", "success")]), false);
   assert.equal(nothingPublished([]), false);
+});
+
+test("a week counted across a cutover links every publisher it counts", () => {
+  const week = { repo: "SShield-Extended", workflow: "shield-publish.yml", runs: [{ repo: "SadimBrowser" }, { repo: "SadimBrowser" }, {}] };
+  assert.deepEqual(otherPublishers(week).map(url => new URL(url).pathname.split("/").slice(2).join("/")), ["SadimBrowser/actions/workflows/shield-publish.yml"]);
+  assert.deepEqual(otherPublishers({ ...week, runs: [{}] }), []);
 });
