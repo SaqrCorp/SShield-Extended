@@ -51,6 +51,12 @@ test("the 2025 kits' habits are named: invisible fillers, debugger traps, blocke
   assert.equal(analyzeScript('setInterval("debugger", 50);').score, 10);
   assert.equal(analyzeScript("setTimeout('debugger;', 100);").score, 10);
   assert.equal(analyzeScript("setTimeout(\"console.log('debugger')\", 0);").score, 0);
+  // Timer calls inside a string or a comment are not code.
+  assert.equal(analyzeScript('const message = "setTimeout(()=>{debugger},0)";').score, 0);
+  assert.equal(analyzeScript("// setInterval(()=>{debugger},50)\ntick();").score, 0);
+  assert.equal(analyzeScript("/* setTimeout(function(){debugger},0) */ tick();").score, 0);
+  assert.equal(analyzeScript("const m = 'setInterval(\"debugger\", 50)';").score, 0);
+  assert.equal(analyzeScript("var t=`it's`;setTimeout(()=>{debugger},0);").score, 10);
   // Tycoon 2FA's mix is enough for the signal, which needs 25.
   assert.ok(analyzeScript(`var c="${"\u3164".repeat(40)}";setInterval(()=>{debugger},50);${keys}`).score >= 25);
 });

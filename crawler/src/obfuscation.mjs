@@ -26,25 +26,66 @@ export function shannon(text) {
   return h;
 }
 
+// What a string that holds only a debugger statement becomes in blankLiterals.
+const DEBUGGER_STRING = '"\u0000"';
+
+/**
+ * Script text with every comment removed and every string literal emptied to
+ * "", except one holding only a debugger statement, which becomes
+ * DEBUGGER_STRING. One pass, so a long script with stray quotes stays linear.
+ */
+export function blankLiterals(text) {
+  let out = "";
+  let i = 0;
+  while (i < text.length) {
+    const ch = text[i];
+    if (ch === "/" && text[i + 1] === "/") {
+      const end = text.indexOf("\n", i);
+      i = end < 0 ? text.length : end;
+    } else if (ch === "/" && text[i + 1] === "*") {
+      const end = text.indexOf("*/", i + 2);
+      i = end < 0 ? text.length : end + 2;
+      out += " ";
+    } else if (ch === '"' || ch === "'" || ch === "`") {
+      const begin = ++i;
+      while (i < text.length && text[i] !== ch) {
+        i += text[i] === "\\" ? 2 : 1;
+      }
+      const body = text.slice(begin, Math.min(i, begin + 40));
+      out += i - begin < 40 && /^\s*(?:debugger|\\x64ebugger)\s*;?\s*$/.test(body) ? DEBUGGER_STRING : '""';
+      i++;
+    } else {
+      out += ch;
+      i++;
+    }
+  }
+  return out;
+}
+
 /**
  * Whether a setInterval or setTimeout callback holds a debugger statement, or
  * the timer is handed the statement as a string to run: setInterval("debugger",
- * 50). Otherwise strings and comments are blanked first, so a message that says
- * "debugger" does not count, and the search runs from the callback's opening
- * brace to its first closing one. An arrow without braces holds no statement,
- * so the code after its timer call is not read.
+ * 50). Strings and comments are blanked before the timer calls are found, so a
+ * message that says "debugger" or quotes a timer call does not count, and the
+ * search runs from the callback's opening brace to its first closing one. An
+ * arrow without braces holds no statement, so the code after its timer call is
+ * not read.
  */
 export function timerDebugger(text) {
+  if (!text.includes("ebugger")) {
+    return false;
+  }
+  const code = blankLiterals(text);
   let calls = 0;
-  for (const m of text.matchAll(/\bset(?:Interval|Timeout)\s*\(/g)) {
+  for (const m of code.matchAll(/\bset(?:Interval|Timeout)\s*\(/g)) {
     if (++calls > 50) {
       break;
     }
     const start = m.index + m[0].length;
-    if (/^\s*(["'`])\s*(?:debugger|\\x64ebugger)\s*;?\s*\1/.test(text.slice(start, start + 300))) {
+    const head = code.slice(start, start + 300);
+    if (head.trimStart().startsWith(DEBUGGER_STRING)) {
       return true;
     }
-    const head = text.slice(start, start + 300).replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|(["'`])(?:\\[\s\S]|(?!\1)[^\\])*\1/g, '""');
     if (/^\s*(?:(?:async\s+)?function\b[^{]{0,80}\{|(?:\([^)]{0,80}\)|[\w$]+)\s*=>\s*\{)[^}]{0,200}?\bdebugger\b/.test(head)) {
       return true;
     }
