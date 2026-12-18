@@ -58,6 +58,22 @@ test("the week is the live bundle's own updates, across a publisher handoff, nev
   // A link inside the window with no run stops the count; the live bundle must have one.
   assert.throws(() => lineage(runs.filter(r => r.serial != 4), 6, from), /bundle 4, .* has no successful run/);
   assert.throws(() => lineage(runs, 99, from), /live bundle 99/);
+  // A run outside the chain never stops it: a refused log with or without a
+  // bundle line (another job name, a branch, a different log), or a serial
+  // another publisher's run also printed.
+  const noise = [
+    { repo: "new", id: 70, at: "2026-12-15T06:00:00Z", error: '0 "bundle <serial>: <n> lists" lines, want 1' },
+    { repo: "old", id: 71, at: "2026-12-15T18:00:00Z", serial: 51, error: "13 change lines for 14 lists" },
+    run("old", 52, "2026-12-16T00:00:00Z", 50),
+    { ...run("new", 52, "2026-12-16T01:00:00Z", 5), id: 72 },
+  ];
+  assert.deepEqual(lineage([...runs, ...noise], 6, from).map(r => r.serial), [6, 5, 4, 3]);
+  // Every ancestor is still read whole: a refused log, or a serial published twice, on the chain stops it.
+  const broken = runs.map(r => (r.serial == 4 ? { repo: r.repo, id: r.id, at: r.at, serial: 4, error: "13 change lines for 14 lists" } : r));
+  assert.throws(() => lineage(broken, 6, from), /old run 4: 13 change lines/);
+  assert.throws(() => lineage([...runs, { ...run("new", 4, "2026-12-14T01:00:00Z", 3), id: 73 }], 6, from), /bundle 4 was published twice/);
+  // A missing ancestor names the refused logs that could have been it.
+  assert.throws(() => lineage([...runs.filter(r => r.serial != 4), noise[0]], 6, from), /bundle 4, .* has no successful run \(refused: new run 70/);
   // A run started before the window whose bundle was issued inside it counts;
   // one whose bundle was issued before the window does not.
   const edge = [

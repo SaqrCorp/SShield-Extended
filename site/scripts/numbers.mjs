@@ -65,24 +65,34 @@ export function readRun(log) {
 /**
  * The updates the bundle `serial` is built on, newest first, from the runs of
  * every candidate publisher (each {repo, id, at, serial, previous, added,
- * removed}). An update is in the window when the bundle it built was issued
- * at or after `from`; the live bundle is issued at the window's end. Throws
- * when a link inside the window has no run.
+ * removed}, or {repo, id, at, error} for a log readRun refused, with the
+ * serial when its bundle line could be read). An update is in the window when
+ * the bundle it built was issued at or after `from`; the live bundle is
+ * issued at the window's end. Only the chain is checked: a refused log, or a
+ * serial published twice, stops the count when the chain reaches it, and a
+ * run outside the chain never does. Throws when a link inside the window has
+ * no run, naming the refused logs that could have been it.
  */
 export function lineage(runs, serial, from) {
   const bySerial = new Map();
-  for (const run of runs) {
-    if (bySerial.has(run.serial)) throw new Error(`bundle ${run.serial} was published twice (${bySerial.get(run.serial).repo}, ${run.repo})`);
-    bySerial.set(run.serial, run);
-  }
-  if (!bySerial.has(serial)) throw new Error(`no successful run published the live bundle ${serial}`);
+  for (const run of runs) if (run.serial !== undefined) bySerial.set(run.serial, [...(bySerial.get(run.serial) ?? []), run]);
+  const unread = runs.filter(run => run.serial === undefined);
+  const at = (wanted, what) => {
+    const found = bySerial.get(wanted);
+    if (!found) {
+      const why = unread.map(run => `${run.repo} run ${run.id}: ${run.error}`).join("; ");
+      throw new Error(`${what} has no successful run${why ? ` (refused: ${why})` : ""}`);
+    }
+    if (found.length > 1) throw new Error(`bundle ${wanted} was published twice (${found.map(run => `${run.repo} run ${run.id}`).join(", ")})`);
+    if (found[0].error) throw new Error(`${found[0].repo} run ${found[0].id}: ${found[0].error}; no partial total is written`);
+    return found[0];
+  };
   const chain = [];
-  for (let run = bySerial.get(serial); run.previous; ) {
+  for (let run = at(serial, `the live bundle ${serial}`); run.previous; ) {
     chain.push(run);
     const before = run.previous;
     if (Date.parse(before.issued) < Date.parse(from)) break;
-    run = bySerial.get(before.serial);
-    if (!run) throw new Error(`bundle ${before.serial}, issued ${before.issued} inside the window, has no successful run`);
+    run = at(before.serial, `bundle ${before.serial}, issued ${before.issued} inside the window,`);
   }
   return chain;
 }
@@ -90,7 +100,9 @@ export function lineage(runs, serial, from) {
 /**
  * A successful run that published nothing: only the workflow's "Nothing to
  * publish" job ran (publishing off, or not main). Its log has no bundle line,
- * so it is left out before its log is read; every other run must read whole.
+ * so it is left out before its log is read, which saves a download; any
+ * other run that published nothing is refused by readRun and so can only
+ * stop the count if the chain needs it.
  */
 export function nothingPublished(jobs) {
   const ran = jobs.filter(job => job.conclusion != "skipped");
@@ -130,13 +142,14 @@ async function main() {
       if (Date.parse(run.createdAt) > Date.parse(to)) continue;
       if (nothingPublished(JSON.parse(gh(["run", "view", "-R", slug, String(run.databaseId), "--json", "jobs"])).jobs)) continue;
       const log = gh(["run", "view", "-R", slug, String(run.databaseId), "--log"]);
-      let read;
+      const seen = { repo, id: run.databaseId, at: run.createdAt };
       try {
-        read = readRun(log);
+        runs.push({ ...seen, ...readRun(log) });
       } catch (e) {
-        throw new Error(`${slug} run ${run.databaseId}: ${e.message}; no partial total is written`);
+        // Kept, refused: lineage stops on it only if the live bundle is built on it.
+        const bundles = [...log.matchAll(/ bundle (\d+): \d+ lists$/gm)];
+        runs.push({ ...seen, ...(bundles.length == 1 ? { serial: Number(bundles[0][1]) } : {}), error: e.message });
       }
-      runs.push({ repo, id: run.databaseId, at: run.createdAt, ...read });
     }
   }
   const chain = lineage(runs, manifest.serial, from);
