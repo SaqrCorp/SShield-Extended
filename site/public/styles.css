@@ -5,11 +5,10 @@
  * takes the page's own colour (owner, 2026-12-17). An inner page opens on the
  * same ink and goes on in the page's colour, its controls in soft fills.
  * Logical properties only, so the Arabic page mirrors without a second sheet.
- * The product is shown in cropped captures of Sadim, and nothing else is
- * decoration. Controls are filled, never outlined; the focus ring is for the
- * keyboard (owner, 2026-12-16). Two things move, each from where it came
- * from: the hero's picture on scroll, and a menu from its button (the end of
- * this file). */
+ * The product is shown in cropped captures of Sadim, with original drawings
+ * (site/art.mjs) and the measured numbers. Controls are filled, never
+ * outlined; the focus ring is for the keyboard (owner, 2026-12-16). Motion is
+ * one system, at the end of this file. */
 
 @font-face {
   font-family: "Inter";
@@ -75,7 +74,9 @@
   --font: "Inter", "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: ui-monospace, "SFMono-Regular", "Cascadia Code", Menlo, Consolas, monospace;
 
-  --max: 74rem;
+  /* 1200 px of content at 1280 and wider, so the hero's window shows the
+   * panel near its own size (2026-12-18). */
+  --max: 80rem;
   --gutter: clamp(1.25rem, 4vw, 2.5rem);
   --section: clamp(4rem, 9vw, 7rem);
   --top: 4rem;
@@ -280,6 +281,17 @@ main:focus {
 
 .art .f {
   fill: var(--art-fill, var(--fill));
+}
+
+/* A second fill, lighter, for a part's head or what lists show; and
+ * SShield's gold, faint, under what SShield does. Both are mixed with the
+ * ground, so they cover what is drawn behind them. */
+.art .o {
+  fill: color-mix(in srgb, var(--text-muted) 24%, var(--bg));
+}
+
+.art .h {
+  fill: color-mix(in srgb, var(--gold) 18%, var(--bg));
 }
 
 .art .g {
@@ -643,17 +655,17 @@ main:focus {
 
 /* Hero (owner, 2026-12-16 and 2026-12-17): on SShield's ink, the one
  * headline, the line and the gold button, and beside them SShield at work:
- * the real panel filling its column on a drawn page, the ad and tracker it
- * stopped drawn in front, three pins on its parts and three notes under it.
- * Under each other on a narrow screen. */
+ * the real panel docked in a drawn Sadim window, the page it covers round
+ * it, three pins on its parts and three notes under it (2026-12-18). Under
+ * each other on a narrow screen. */
 
 .hero {
-  padding-block: clamp(2rem, 5vw, 4rem) clamp(2.5rem, 6vw, 4.5rem);
+  padding-block: clamp(2rem, 4vw, 2.5rem) clamp(2.5rem, 5vw, 3.5rem);
 }
 
 .hero-grid {
   display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);
   gap: clamp(2rem, 5vw, 4rem);
   align-items: center;
 }
@@ -705,61 +717,97 @@ main:focus {
   min-inline-size: 0;
 }
 
-/* The stage: the drawn page behind, tilted, its top and its side of empty
- * ad slots showing past the capture; the capture; the two drawn chips in
- * front, over its edges. The drawn page mirrors with the page. */
+/* The stage (2026-12-18): Sadim's window drawn straight in the reader's
+ * theme (site/art.mjs, window), in the colours of the captures' own toolbar
+ * and panel, so the capture docks into it: its top strip, the real toolbar
+ * with SShield's mark and count, joins the window's toolbar under the tab
+ * strip, and the panel opens over the page, casting its shadow; the strip
+ * casts none. Positions are the drawing's: the capture is 512 of its 640
+ * across, 12 from its end and 34 from its top (the tab strip). The window
+ * mirrors with the page; the Arabic capture is Sadim's own mirror. */
 .stage {
+  --sadim-bar: #e3e1eb;
+  --sadim-tabs: #d6d4e0;
+  --sadim-page: #ffffff;
+  --sadim-soft: #f1f0f5;
+  --sadim-line: #8e8b9b;
+  --sadim-edge: #c9c6d3;
+  /* What SShield strikes, on the light page: 4.8:1 on white. */
+  --danger: #d92d20;
   position: relative;
-  padding-block-start: 7.5%;
-  padding-inline-start: 11%;
+  counter-reset: pin;
+}
+
+@media (prefers-color-scheme: dark) {
+  .stage {
+    --sadim-bar: #0c0d16;
+    --sadim-tabs: #050509;
+    --sadim-page: #18191d;
+    --sadim-soft: #26272d;
+    --sadim-line: #5d5f6b;
+    --sadim-edge: #2e2f36;
+    --danger: #f97066;
+  }
 }
 
 .stage-back {
-  --art-fill: #1a1e25;
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: 0;
-  inline-size: 92%;
+  --art-fill: var(--sadim-soft);
+  inline-size: 100%;
   block-size: auto;
-  transform: rotate(-3deg);
+  color: var(--sadim-line);
+  filter: drop-shadow(0 24px 40px rgb(0 0 0 / 0.45));
 }
 
 .stage-back:dir(rtl) {
-  transform: rotate(3deg) scaleX(-1);
+  transform: scaleX(-1);
+}
+
+.art-window .p {
+  fill: var(--sadim-page);
+  stroke: none;
+}
+
+.art-window .k {
+  fill: var(--sadim-tabs);
+  stroke: none;
+}
+
+.art-window .r {
+  fill: var(--sadim-bar);
+  stroke: none;
+}
+
+.art-window .e {
+  stroke: var(--sadim-edge);
 }
 
 .stage-shot {
+  position: absolute;
+  inset-block-start: 6.91%;
+  inset-inline-end: 1.875%;
+  inline-size: 80%;
+}
+
+/* The panel's shadow, from under the strip down. */
+.stage-shot::before {
+  content: "";
+  position: absolute;
+  inset: 9.2% 0 -1px;
+  border-radius: 0 0 0.6rem 0.6rem;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.12), 0 22px 40px -14px rgb(0 0 0 / 0.4);
+}
+
+.stage-shot .shot {
   position: relative;
-  counter-reset: pin;
 }
 
 .stage-shot .shot img {
   inline-size: 100%;
   block-size: auto;
-  box-shadow: var(--shadow);
+  border-radius: 0 0 0.6rem 0.6rem;
 }
 
-.chip {
-  position: absolute;
-  inline-size: clamp(3rem, 5vw, 4.5rem);
-  block-size: auto;
-  color: var(--text);
-  filter: drop-shadow(0 12px 18px rgb(0 0 0 / 0.45));
-}
-
-.chip-ad {
-  inset-inline-start: 1%;
-  inset-block-start: 64%;
-  transform: rotate(-8deg);
-}
-
-.chip-track {
-  inset-inline-end: -3%;
-  inset-block-start: 36%;
-  transform: rotate(7deg);
-}
-
-/* A pin on the part of the capture a note names, and the note's own
+/* A pin on the part of the window a note names, and the note's own
  * numeral, both counted in CSS (in Arabic-Indic digits in Arabic). */
 .pin,
 .notes li::before {
@@ -801,19 +849,21 @@ main:focus {
   content: counter(pin, arabic-indic);
 }
 
+/* On the struck ad slot under the panel, beside the count on the mark, on
+ * the panel's rows of ads and trackers. */
 .pin-1 {
-  inset-inline-start: 41.5%;
-  inset-block-start: 16.4%;
+  inset-inline-start: 23.4%;
+  inset-block-start: 92.3%;
 }
 
 .pin-2 {
-  inset-inline-start: 86%;
-  inset-block-start: 4.6%;
+  inset-inline-start: 86.8%;
+  inset-block-start: 10.7%;
 }
 
 .pin-3 {
-  inset-inline-start: 50%;
-  inset-block-start: 52.5%;
+  inset-inline-start: 58%;
+  inset-block-start: 49.6%;
 }
 
 .notes {
@@ -821,8 +871,7 @@ main:focus {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.6rem 1.25rem;
   margin: 1.5rem 0 0;
-  padding: 0 0 0 0;
-  padding-inline-start: 11%;
+  padding: 0;
   list-style: none;
   counter-reset: pin;
   color: var(--text-muted);
@@ -845,36 +894,27 @@ main:focus {
   }
 }
 
-/* On a phone the capture takes the width, the drawn page peeks over its top,
- * the chips sit on its corners, and the notes are one short list. */
+/* On a phone the window runs off the screen's start, so the capture takes
+ * the column's width and the page shows under it, without the column beside
+ * the panel, and the notes are one short list. */
 @media (max-width: 40rem) {
+  .hero {
+    overflow-x: clip;
+  }
+  .hero-grid {
+    row-gap: 1.5rem;
+  }
   .stage {
-    padding: 1.25rem 0 0;
+    inline-size: 122%;
+    margin-inline-start: -22%;
   }
-  .stage-back {
-    inline-size: 100%;
-    transform: rotate(-2deg);
-  }
-  .stage-back:dir(rtl) {
-    transform: rotate(2deg) scaleX(-1);
-  }
-  .chip {
-    inline-size: 2.75rem;
-  }
-  .chip-ad {
-    inset-inline-start: -0.35rem;
-    inset-block-start: -0.25rem;
-  }
-  .chip-track {
-    inset-inline-end: -0.35rem;
-    inset-block-start: auto;
-    inset-block-end: -0.9rem;
+  .art-window .col {
+    display: none;
   }
   .notes {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.4rem;
-    margin-block-start: 1.25rem;
-    padding: 0;
+    margin-block-start: 1rem;
   }
   .pin,
   .notes li::before {
@@ -1015,6 +1055,51 @@ main:focus {
 
 .figure-source:hover {
   color: var(--text);
+}
+
+/* The week's runs under this week's number (site/build.mjs weekChart): what
+ * each run added in gold above the line, what it removed below, a hairline
+ * at each midnight. It turns with the page in Arabic. */
+.chart {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  margin-block-start: 0.75rem;
+  overflow: visible;
+}
+
+.chart path {
+  fill: none;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart .day {
+  stroke: var(--line);
+}
+
+.chart .base {
+  stroke: var(--text-muted);
+}
+
+/* A bar grows once from the line ("Motion", at the end). */
+.chart :is(.up, .down) {
+  --wipe: 1 0;
+  transform-box: fill-box;
+}
+
+.chart .up {
+  fill: var(--gold);
+  transform-origin: center bottom;
+}
+
+.chart .down {
+  fill: var(--text-muted);
+  transform-origin: center top;
+}
+
+.chart:dir(rtl) {
+  transform: scaleX(-1);
 }
 
 @media (max-width: 56rem) {
@@ -1220,14 +1305,11 @@ main:focus {
 /* On a phone the page stays about four screens long (owner, 2026-12-16):
  * tighter sections, the pictures without their margin, the links in rows. */
 @media (max-width: 40rem) {
-  .section {
-    padding-block: 2.25rem;
-  }
   .hero {
-    padding-block: 1.75rem 2rem;
+    padding-block: 1.25rem;
   }
   .hero-line {
-    margin-block: 0.85rem 1.25rem;
+    margin-block: 0.75rem 1rem;
   }
   .lead {
     font-size: 1rem;
@@ -1244,14 +1326,14 @@ main:focus {
     padding: 0.85rem;
   }
   .section {
-    padding-block: 1.5rem;
+    padding-block: 1.25rem;
   }
   .section h2,
   :lang(ar) .section h2 {
     font-size: 1.375rem;
   }
   .section-head {
-    margin-block-end: 1.25rem;
+    margin-block-end: 1rem;
   }
   /* A step's numeral sits beside its heading, so its words take the width. */
   .step {
@@ -1281,9 +1363,13 @@ main:focus {
     margin-block-start: 0;
     font-size: 0.75rem;
   }
+  /* The week's chart waits for a wider screen; its number and source stay. */
+  .chart {
+    display: none;
+  }
   .part + .part {
-    margin-block-start: 1.25rem;
-    padding-block-start: 1.25rem;
+    margin-block-start: 1rem;
+    padding-block-start: 1rem;
   }
   .part-shot {
     margin-block-start: 1rem;
@@ -1309,9 +1395,6 @@ main:focus {
   }
   :lang(ar) .hero h1 {
     font-size: 1.75rem;
-  }
-  .hero {
-    padding-block-end: 1.5rem;
   }
   .row {
     padding-block: 0.6rem;
@@ -1853,6 +1936,9 @@ main:focus {
  *   after another, --stagger apart, in reading order (data-reveal="1", "2",
  *   ...; page.js marks it is-in and stops watching it). Nothing scrubs with the
  *   scroll.
+ *   A chart's bars grow once from their line as it arrives (wipe, with
+ *   --wipe: 1 0 and the line as their origin), so a measured number is drawn,
+ *   never counted up (2026-12-18).
  * - Show the product working: a picture plays its task once, one beat at a
  *   time, each beat an arrival (or a strike wiped in from the line's start),
  *   and rests on its last frame within five seconds, so it needs no pause
@@ -1873,9 +1959,10 @@ main:focus {
   }
 }
 
+/* A strike wipes in along its line; a bar sets --wipe: 1 0 to grow up. */
 @keyframes wipe {
   from {
-    scale: 0 1;
+    scale: var(--wipe, 0 1);
   }
 }
 
@@ -1920,6 +2007,8 @@ main:focus {
 .t4 { --t: 4; }
 .t5 { --t: 5; }
 .t6 { --t: 6; }
+.t7 { --t: 7; }
+.t8 { --t: 8; }
 
 /* Inside a picture a beat rises half as far, and a strike is wiped in from
  * the line's start; in a drawing that mirrors, its own left is that start. */
@@ -1953,6 +2042,9 @@ main:focus {
   }
   .js [data-reveal="4"] {
     transition-delay: calc(3 * var(--stagger));
+  }
+  .js .figure.is-in :is(.up, .down) {
+    animation: wipe var(--dur-slow) var(--ease-out) var(--stagger) both;
   }
 
   /* Show the product working: the hero's story. */

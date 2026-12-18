@@ -38,7 +38,10 @@ Graph and Twitter tags, heading outline, footer), and what each pattern means fo
    no timing from `docs/SHIELD.md` section 9 is shown. Below it, the home page shows four measured numbers, each with
    its source and date: the rules list updates added or removed this week, read from the publish workflow's run logs,
    and the ad, tracker and phishing rules in the live signed manifest. They are a committed snapshot,
-   `site/numbers.json`, which `node site/scripts/numbers.mjs` measures again; the page never fetches them.
+   `site/numbers.json`, which `node site/scripts/numbers.mjs` measures again; the page never fetches them. Since
+   2026-12-18 this week's number carries its publishing runs as bars (`weekChart` in `site/build.mjs`): what each
+   run added above a line, what it removed below it, a hairline at each midnight, and a label that says the same in
+   words. On a phone the bars are left out.
 4. **The product as the picture.** Each section shows one real capture of Sadim, cropped to the part it talks
    about so the words stay readable on a phone (owner, 2026-12-17), in the page's language and in each theme
    (`SHOTS` in `site/build.mjs`). The hero shows the site panel under SShield's mark, from one page state, so every
@@ -50,16 +53,22 @@ Graph and Twitter tags, heading outline, footer), and what each pattern means fo
    bar; the Standard or Strict section shows SShield's group in Settings. No caption names the build. A Sadim
    release that changes one of these needs that picture again. The page for products (the licence, the badge, the
    contract and the waitlist) is its own page at `/products/`, linked from one line on the home page (owner,
-   2026-12-17). Since 2026-12-17 the steps section is folded into the hero: the capture is drawn larger on a drawn window,
-   with three pins on the page, the count on the mark and the panel, and the three notes beside it (a short list under
-   it on a phone). Each other section, the page heads, the waitlist's answer pages and the 404 carry one original line
-   drawing from `site/art.mjs`, built from the SShield mark in the Saqr Icons line, so the page explains by showing
-   without more captures to keep current. The section drawings fill their part of the layout and tell the idea alone:
-   list sheets passing a signature seal into a browser; a hook holding a fake sign-in page, stopped by the shield
-   beside the real warning; the pages Standard and Strict leave, beside the Settings capture; a laptop the lists reach
-   whole while the addresses stay in, its arrow to a server struck out. Ideas read that day: real UI with notes and floating cards (Flighty), tilted
-   items (Partiful), floating pictures (Cosmos), a drawn frame and line drawings (Notion), a lit stage (Stripe Press),
-   a mark over cards (Construct); none of their drawings or words are used.
+   2026-12-17). Since 2026-12-17 the steps section is folded into the hero, with three pins on the page, the count on
+   the mark and the panel, and the three notes under it (a short list on a phone). Since 2026-12-18 the capture
+   docks into a drawn Sadim window, straight and in the reader's theme: the capture's own strip, with SShield's mark
+   and its count, joins the window's toolbar under a drawn tab strip, and the panel opens over a drawn page that shows
+   what the panel counts, two ad slots and two trackers, struck in turn. Each other section, the page heads, the
+   waitlist's answer pages and the 404 carry one original line drawing from `site/art.mjs`, built from the SShield
+   mark in the Saqr Icons line, so the page explains by showing without more captures to keep current. The section
+   drawings fill their part of the layout and tell the idea alone: the ad, tracker and phishing lists, each marked by
+   what it lists, gaining and losing rules, passing a signature seal into a browser where an ad's slot is struck; a
+   hook holding a fake sign-in page (a borrowed logo, a name, a password), stopped by the shield beside the real
+   warning; the pages Standard and Strict leave, the chosen one in SShield's faint gold, beside the Settings capture;
+   a laptop the lists reach whole, each address checked inside it, its arrow to a server struck out. Ideas read on
+   2026-12-17: real UI with notes and floating cards (Flighty), tilted items (Partiful), floating pictures (Cosmos), a
+   drawn frame and line drawings (Notion), a lit stage (Stripe Press), a mark over cards (Construct); on 2026-12-18,
+   16 security sites (`docs/research/2026-12-18-security-site-references.md`). None of their drawings or words are
+   used.
 5. **Grouped footer that links the family.** Columns for SShield and for Saqr Tech: the company site, Wasl, Nour,
    Sadim and Saqr Icons, all read from `server.json` through `lib/hosts.mjs`. Saqr Tech has no social accounts, so
    the footer links none (owner, 2026-12-15).

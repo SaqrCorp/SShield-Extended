@@ -122,6 +122,10 @@ export const content = {
         week: "Publishing runs, {from} to {to}",
         manifest: "Signed list manifest, {date}",
       },
+      // The week's runs drawn in its cell (site/build.mjs weekChart): what a
+      // screen reader reads for the drawing. {runs}, {added} and {removed}
+      // are filled in from site/numbers.json.
+      chart: "Rules added above the line and removed below it, in each of this week's {runs} publishing runs. The most one run added: {added}. The most one run removed: {removed}.",
       link: "Every list and its licence",
     },
     danger: {
@@ -325,6 +329,7 @@ export const content = {
         week: "عمليات النشر، من {from} إلى {to}",
         manifest: "ملف القوائم الموقّع، {date}",
       },
+      chart: "القواعد المضافة فوق الخط والمحذوفة تحته، في كل عملية من عمليات النشر هذا الأسبوع، وعددها {runs}. أكثر ما أضافته عملية واحدة: {added}، وأكثر ما حذفته عملية واحدة: {removed}.",
       link: "كل قائمة ورخصتها",
     },
     danger: {
