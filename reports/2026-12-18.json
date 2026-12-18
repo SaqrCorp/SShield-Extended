@@ -1,0 +1,161 @@
+{
+ "format": 1,
+ "generated": "2026-12-18T11:28:17.992Z",
+ "sites": [
+  "company",
+  "wasl",
+  "saqr-id",
+  "sadim",
+  "icons",
+  "community",
+  "nour",
+  "nour-about",
+  "sshield",
+  "sshield-lists"
+ ],
+ "findings": [
+  {
+   "key": "community:status:/ar",
+   "site": "community",
+   "check": "status",
+   "severity": "high",
+   "message": "/ar answers HTTP 403"
+  },
+  {
+   "key": "community:status:/en",
+   "site": "community",
+   "check": "status",
+   "severity": "high",
+   "message": "/en answers HTTP 403"
+  },
+  {
+   "key": "company:status:/ar/",
+   "site": "company",
+   "check": "status",
+   "severity": "high",
+   "message": "/ar/ answers HTTP 403"
+  },
+  {
+   "key": "company:status:/en/",
+   "site": "company",
+   "check": "status",
+   "severity": "high",
+   "message": "/en/ answers HTTP 403"
+  },
+  {
+   "key": "icons:status:/",
+   "site": "icons",
+   "check": "status",
+   "severity": "high",
+   "message": "/ answers HTTP 403"
+  },
+  {
+   "key": "nour:status:/",
+   "site": "nour",
+   "check": "status",
+   "severity": "high",
+   "message": "/ answers HTTP 403"
+  },
+  {
+   "key": "sadim:status:/",
+   "site": "sadim",
+   "check": "status",
+   "severity": "high",
+   "message": "/ answers HTTP 403"
+  },
+  {
+   "key": "saqr-id:status:/",
+   "site": "saqr-id",
+   "check": "status",
+   "severity": "high",
+   "message": "/ answers HTTP 403"
+  },
+  {
+   "key": "sshield:status:/",
+   "site": "sshield",
+   "check": "status",
+   "severity": "high",
+   "message": "/ answers HTTP 403"
+  },
+  {
+   "key": "sshield:status:/ar/",
+   "site": "sshield",
+   "check": "status",
+   "severity": "high",
+   "message": "/ar/ answers HTTP 403"
+  },
+  {
+   "key": "wasl:status:/",
+   "site": "wasl",
+   "check": "status",
+   "severity": "high",
+   "message": "/ answers HTTP 403"
+  },
+  {
+   "key": "wasl:status:/admin",
+   "site": "wasl",
+   "check": "status",
+   "severity": "high",
+   "message": "/admin answers HTTP 403"
+  },
+  {
+   "key": "nour-about:header:content-security-policy",
+   "site": "nour-about",
+   "check": "headers",
+   "severity": "medium",
+   "message": "/ sends no content-security-policy"
+  },
+  {
+   "key": "nour-about:header:framing",
+   "site": "nour-about",
+   "check": "headers",
+   "severity": "medium",
+   "message": "/ can be framed by any site (no frame-ancestors, no X-Frame-Options)"
+  },
+  {
+   "key": "nour-about:header:cross-origin-opener-policy",
+   "site": "nour-about",
+   "check": "headers",
+   "severity": "low",
+   "message": "/ sends no cross-origin-opener-policy"
+  },
+  {
+   "key": "nour-about:header:permissions-policy",
+   "site": "nour-about",
+   "check": "headers",
+   "severity": "low",
+   "message": "/ sends no permissions-policy"
+  },
+  {
+   "key": "nour-about:header:referrer-policy",
+   "site": "nour-about",
+   "check": "headers",
+   "severity": "low",
+   "message": "/ sends no referrer-policy"
+  },
+  {
+   "key": "nour-about:header:x-content-type-options",
+   "site": "nour-about",
+   "check": "headers",
+   "severity": "low",
+   "message": "/ sends no x-content-type-options"
+  },
+  {
+   "key": "sshield-lists:header:x-content-type-options",
+   "site": "sshield-lists",
+   "check": "headers",
+   "severity": "low",
+   "message": "/manifest.json sends no x-content-type-options"
+  }
+ ],
+ "errors": [
+  "crt.sh saqrid: https://crt.sh/?q=%25saqrid%25&output=json&exclude=expired: HTTP 502",
+  "crt.sh sadimbrowser: https://crt.sh/?q=%25sadimbrowser%25&output=json&exclude=expired: HTTP 502",
+  "crt.sh sadimshield: https://crt.sh/?q=%25sadimshield%25&output=json&exclude=expired: HTTP 502",
+  "crt.sh noursearch: https://crt.sh/?q=%25noursearch%25&output=json&exclude=expired: HTTP 502",
+  "crt.sh nourengine: https://crt.sh/?q=%25nourengine%25&output=json&exclude=expired: HTTP 502",
+  "crt.sh sshield: https://crt.sh/?q=%25sshield%25&output=json&exclude=expired: HTTP 502",
+  "crt.sh saqricons: https://crt.sh/?q=%25saqricons%25&output=json&exclude=expired: HTTP 502",
+  "crt.sh waslai: https://crt.sh/?q=%25waslai%25&output=json&exclude=expired: HTTP 502"
+ ]
+}

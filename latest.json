@@ -1,6 +1,6 @@
 {
  "format": 1,
- "generated": "2026-12-17T11:47:06.203Z",
+ "generated": "2026-12-18T11:28:17.992Z",
  "sites": [
   "company",
   "wasl",
@@ -146,18 +146,9 @@
    "check": "headers",
    "severity": "low",
    "message": "/manifest.json sends no x-content-type-options"
-  },
-  {
-   "key": "mail:dmarc-none",
-   "site": "saqrcorp.tech",
-   "check": "mail",
-   "severity": "info",
-   "message": "saqrcorp.tech DMARC is p=none (reports only); raise it per docs/SECURITY-BASELINE.md once reports are clean"
   }
  ],
  "errors": [
-  "crt.sh saqrtech: The operation was aborted due to timeout",
-  "crt.sh saqrcorp: https://crt.sh/?q=%25saqrcorp%25&output=json&exclude=expired: HTTP 502",
   "crt.sh saqrid: https://crt.sh/?q=%25saqrid%25&output=json&exclude=expired: HTTP 502",
   "crt.sh sadimbrowser: https://crt.sh/?q=%25sadimbrowser%25&output=json&exclude=expired: HTTP 502",
   "crt.sh sadimshield: https://crt.sh/?q=%25sadimshield%25&output=json&exclude=expired: HTTP 502",
@@ -165,7 +156,6 @@
   "crt.sh nourengine: https://crt.sh/?q=%25nourengine%25&output=json&exclude=expired: HTTP 502",
   "crt.sh sshield: https://crt.sh/?q=%25sshield%25&output=json&exclude=expired: HTTP 502",
   "crt.sh saqricons: https://crt.sh/?q=%25saqricons%25&output=json&exclude=expired: HTTP 502",
-  "crt.sh waslai: https://crt.sh/?q=%25waslai%25&output=json&exclude=expired: HTTP 502",
-  "crt.sh waslapp: https://crt.sh/?q=%25waslapp%25&output=json&exclude=expired: HTTP 502"
+  "crt.sh waslai: https://crt.sh/?q=%25waslai%25&output=json&exclude=expired: HTTP 502"
  ]
 }
