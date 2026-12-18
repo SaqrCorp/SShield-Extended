@@ -27,9 +27,11 @@ export function shannon(text) {
 }
 
 /**
- * Whether a setInterval or setTimeout callback holds a debugger statement.
- * Strings and comments are blanked first, so a message that says "debugger"
- * does not count, and the search stops at the callback's first closing brace.
+ * Whether a setInterval or setTimeout callback holds a debugger statement, or
+ * the timer is handed the statement as a string to run: setInterval("debugger",
+ * 50). Otherwise strings and comments are blanked first, so a message that says
+ * "debugger" does not count, and the search stops at the callback's first
+ * closing brace.
  */
 export function timerDebugger(text) {
   let calls = 0;
@@ -38,6 +40,9 @@ export function timerDebugger(text) {
       break;
     }
     const start = m.index + m[0].length;
+    if (/^\s*(["'`])\s*(?:debugger|\\x64ebugger)\s*;?\s*\1/.test(text.slice(start, start + 300))) {
+      return true;
+    }
     const head = text.slice(start, start + 300).replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|(["'`])(?:\\[\s\S]|(?!\1)[^\\])*\1/g, '""');
     if (/^\s*(?:(?:async\s+)?function\b[^{]{0,80}\{|(?:\([^)]{0,80}\)|[\w$]+)\s*=>\s*\{?)[^}]{0,200}?\bdebugger\b/.test(head)) {
       return true;

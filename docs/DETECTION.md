@@ -184,8 +184,8 @@ Notes on the table:
   alone is not used as a verdict: Veracode notes that obfuscated strings are not alone indicative, and benign pages
   reach 5 to 6 bits (Zscaler). It is one feature among several, on a long literal only (800 characters or more, at
   least 5.2 bits). The 2025 kits' habits are three more features: 20 or more Hangul filler characters (15), a debugger
-  statement built with `constructor("debugger")` or run from a timer (10), and both F12 and Ctrl or Cmd with I, J, C or
-  U blocked (5, the least, because sites that only want to stop copying do it too).
+  statement built with `constructor("debugger")` or run from a timer, as code or as a string (10), and both F12 and Ctrl
+  or Cmd with I, J, C or U blocked (5, the least, because sites that only want to stop copying do it too).
 - **5.9** A ladder, in `clipboardLure`:
   - A copied Windows command is decisive (90) with the lure's words (keys to press, "verify you are human"), a file
     picker opened by script (FileFix opens one to bring up File Explorer), or a decoy comment after the command (a
@@ -195,9 +195,17 @@ Notes on the table:
     "open the terminal and paste" too. With those words alone it is strong; with none, weak (10).
   - Lure words with a copy of harmless text are medium (35).
 
+  The Run box and the address bar take one line, so a decoy counts only in a payload with no line break: a non-space,
+  then 20 or more spaces and `#`, or a comment with a check word. A script copied whole has indents and comments of its
+  own. File Explorer is not a lure word: a how-to tip says "open File Explorer and click the address bar" too, and
+  FileFix gives itself away by its decoy and its file picker. cmd's caret escapes (`p^o^w^e^r^s^h^e^l^l`) count between
+  letters only, and in copied and decoded text only, not in a script read whole: sums and minified code chain carets
+  too (`2^3^4^5`, `n^r^i^o`).
+
   The binaries and the words come from Microsoft's write-up and its hunting query (2025-08-21: msiexec, bitsadmin,
-  forfiles; the macOS steps `System Password:`, `dscl . -authonly` and `xattr -c`), the `finger` and `nslookup` forms
-  from the reports in the table, and FileFix's "Webpage, Complete" save from BleepingComputer (2025-07-01). The exact
+  forfiles; the macOS steps `System Password:`, `dscl . -authonly` and `xattr -c`), and the `finger` and `nslookup`
+  forms from the reports in the table. FileFix's second form, which has the visitor save the page as "Webpage,
+  Complete" (BleepingComputer, 2025-07-01), copies no command, so this signal does not read it. The exact
   Unix pipelines are my own (**inference**). So are the Arabic words (**inference**): no Arabic ClickFix page was found
   in the reports, though Microsoft's query looks for Arabic beside the command and Proofpoint saw ClickFix sent to 39
   or more organisations in the Middle East (TA450, 2025-04-17). ClickFix was 47 percent of initial access in Microsoft's
@@ -211,13 +219,17 @@ Notes on the table:
   not a dangerous site.
 - **5.14** A device code is not a password, so no credential field shows and 5.2 does not fire. What gives the page
   away is the device sign-in address of Microsoft, Google or GitHub beside a code in their shape (eight or nine capitals
-  and digits, or `XXXX-XXXX`). That alone is medium (30), under the suspicious line: help pages show both. It is
-  strong (60) when the page copies the code, opens the sign-in page by script, or asks its server for the same address
-  twice or more while the code shows (the kits make a fresh code on each visit, which lives 15 minutes, and wait for
-  the sign-in: Volexity). ConsentFix: a link to sign in to the Azure CLI's application
-  (`04b07795-8ddb-461a-bbee-02f9e1bf7b46`) with a localhost return address is 30; words asking to paste that localhost
-  address beside a field are 60. Allowlisted hosts (Microsoft's, Google's and GitHub's own) are skipped. A listing
-  still needs a second signal or a decisive one (section 7).
+  and digits with at least one of each, or `XXXX-XXXX` with at least one letter; a year range such as `2024-2026` is
+  not a code). That alone is medium (30), under the suspicious line: help pages show both. It is strong (60) when the
+  page copies the code, opens the sign-in page by script, or polls while the code shows: it fetches the same address
+  with GET three times or more, each at least a second after the last (the kits make a fresh code on each visit, which
+  lives 15 minutes, and wait for the sign-in: Volexity). A burst of calls on load counts once. Trackers and allowlisted
+  hosts are not counted, since telemetry repeats too, and neither are POSTs: the crawler answers each with an empty 204
+  (section 4), which an app may retry. ConsentFix: the Azure CLI's application (`04b07795-8ddb-461a-bbee-02f9e1bf7b46`)
+  in a link, a page opened by script or a script, with a localhost return address, is 30; with words asking to paste
+  that localhost address beside a field, 60. The page's text is not read for the ID: an article about ConsentFix
+  quotes it. Allowlisted hosts (Microsoft's, Google's and GitHub's own) are skipped. A listing still needs a second
+  signal or a decisive one (section 7).
 - **5.15** Scare words and a number to call are medium (25, or 35 with two dialogs or a request to show notifications;
   Edge saw notification requests behind a "not a robot" box, 2026-11-02): an article about these scams has both. Full
   screen, a keyboard lock or a pointer lock makes it strong (60): these are the calls Chrome and Edge start their own
@@ -565,8 +577,11 @@ phishing pages, cloaked pages and anything behind a login. Run beside the list, 
   end-to-end run through a real headless Chromium with every address served from a fixture. Added on 2026-12-18:
   ClickFix's 2025 and 2026 forms (finger, nslookup, caret escapes, Win+X, FileFix, decoy comments, the macOS steps),
   the shell ladder against an ordinary install page, the lure words in Arabic, device codes and ConsentFix, tech
-  support scams against a game that asks for full screen, and the kits' anti-analysis habits against a page that only
-  mentions the debugger. `test/lookalike.test.mjs` checks that the confusables table here and in `lib/lookalike.mjs`
+  support scams against a game that asks for full screen, and the kits' anti-analysis habits (a debugger run from a
+  timer, as code or as a string) against a page that only mentions the debugger. The ordinary pages that look like them
+  are tests too: a script copied whole with indents and comments of its own, carets in minified code, a how-to that
+  names File Explorer, a year range in a footer, calls in a burst, to a tracker or by POST, and an article that quotes
+  the Azure CLI's ID. `test/lookalike.test.mjs` checks that the confusables table here and in `lib/lookalike.mjs`
   agree.
 - `test/crawler.test.mjs`: the package is pinned and listed in `docs/DEPENDENCIES.md`, the crawl workflow cannot
   be scheduled or write, the data files are valid, and this document quotes the same numbers as the code.

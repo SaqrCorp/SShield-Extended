@@ -201,15 +201,20 @@ percent of the attacks it blocked (H1 2025, 2025-06-26); Proofpoint saw ClickFix
 What was built: the patterns above, a decoy check (a comment after the command that shows a check mark, a
 verification ID or a file path), a file picker opened by script as FileFix's tell, and the lure words in Arabic, on a
 ladder. A Windows command with any of the tells is decisive; alone it is strong. A shell command is decisive only with
-the "verify you are human" words or a decoy, because real install pages say "open the terminal and paste" too. No
-Arabic ClickFix page was found in the reports, so the Arabic words are an **inference**.
+the "verify you are human" words or a decoy, because real install pages say "open the terminal and paste" too. The
+decoy is read only in a payload of one line: the Run box and the address bar take one line, and a script copied whole
+has indents and comments of its own. FileFix's second form copies no command, so this signal does not read it, and
+"File Explorer" is not a lure word, since how-to tips name it too. No Arabic ClickFix page was found in the reports, so
+the Arabic words are an **inference**.
 
 **Device codes and consent.** Storm-2372 sent device codes dressed as meeting invitations (Microsoft, 2025-02-13);
 the codes last 15 minutes, so kits make a fresh one on each visit and poll for the sign-in (Volexity, 2025-02-13).
 ConsentFix has the visitor sign in to the Azure CLI's application and paste back the localhost address that carries
 the code (Push Security, 2025-12-11). EvilTokens shows a "Verify identity" button that leads to
 microsoft.com/devicelogin (Microsoft, 2026-04-06). No password field shows, so the brand check of 5.2 does not fire;
-`device-code-lure` reads the address and the code, and the copy, the scripted open or the polling. The crawler's
+`device-code-lure` reads the address and the code, and the copy, the scripted open or the polling. Polling is the
+same address fetched with GET three times or more, a second or more apart, from a host that is neither a tracker nor
+allowlisted: telemetry repeats too, and an app may retry the empty 204 the crawler gives every POST. The crawler's
 click on "verify your identity" lets it see the code appear.
 
 **The kits' evasion.** Tycoon 2FA was 89 percent of the phishing-as-a-service incidents Barracuda saw in January 2025,
@@ -242,8 +247,10 @@ lead to, and judges what a page does, not who built it.
 
 **False listings.** Each new signal's lowest level is under the suspicious line or just at it, allowlisted hosts are
 skipped, decisive needs two tells together, and a listing still needs two runs at least 30 minutes apart
-(`docs/DETECTION.md` 8.2). The tests hold the negative cases: an install page, a help page that shows a device code, a
-game that asks for full screen, an article about scams, a page that only mentions the debugger.
+(`docs/DETECTION.md` 8.2). The tests hold the negative cases: an install page, scripts copied whole with indents and
+comments of their own, carets in minified code, a how-to that names File Explorer, a help page that shows a device
+code, a year range in a footer, telemetry, a burst of calls on load and retried POSTs, an article that quotes the Azure
+CLI's ID, a game that asks for full screen, an article about scams, a page that only mentions the debugger.
 
 ## 7. The adblock crate stays on 0.12.1
 
