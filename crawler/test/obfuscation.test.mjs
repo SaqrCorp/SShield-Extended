@@ -30,6 +30,20 @@ test("generated identifiers, a packer and decode-then-run are each named", () =>
   assert.ok(run.features[0].includes("decoded and run"));
 });
 
+test("the 2025 kits' habits are named: invisible fillers, debugger traps, blocked developer keys", () => {
+  const hidden = analyzeScript(`var c="${"\u3164\uFFA0".repeat(30)}";new Proxy({},{get:(t,k)=>k});`);
+  assert.equal(hidden.score, 15);
+  assert.match(hidden.features[0], /60 invisible Hangul filler characters/);
+  assert.equal(analyzeScript("setInterval(()=>{debugger},50);").score, 10);
+  assert.equal(analyzeScript('(function(){}).constructor("debugger").call("action");').score, 10);
+  const keys = "document.onkeydown=function(e){if(e.keyCode==123)return false;if(e.ctrlKey&&e.shiftKey&&e.keyCode==73)return false;};";
+  assert.equal(analyzeScript(keys).score, 5);
+  // One filler in Korean text, the word in a message, F12 alone: nothing.
+  assert.equal(analyzeScript('var s="\u3164";console.log("open the debugger");if(e.keyCode==123){help()}').score, 0);
+  // Tycoon 2FA's mix is enough for the signal, which needs 25.
+  assert.ok(analyzeScript(`var c="${"\u3164".repeat(40)}";setInterval(()=>{debugger},50);${keys}`).score >= 25);
+});
+
 test("a long random-looking string is an encoded blob, a long sentence is not", () => {
   const blob = analyzeScript(`var x="${randomBytes(900).toString("base64")}";`);
   assert.ok(blob.features.some(f => /encoded blob/.test(f)));

@@ -27,6 +27,11 @@ export function installHooks() {
     writes: [],
     dynamicScripts: [],
     submitsBlocked: 0,
+    fullscreen: 0,
+    keyboardLock: 0,
+    pointerLock: 0,
+    notifications: 0,
+    filePicker: 0,
   };
   Object.defineProperty(window, "__sshield", { value: S, enumerable: false });
 
@@ -258,6 +263,45 @@ export function installHooks() {
       return orig.apply(this, a);
     }
   );
+
+  // Holding the screen: full screen, keyboard and pointer lock, the calls a
+  // scareware page makes so the visitor cannot leave, and a request to show
+  // notifications. A file picker opened by script is how FileFix brings up
+  // File Explorer. Counted only; each call goes on as the page asked.
+  const count = (target, name, key) =>
+    hook(target, name, orig =>
+      function (...a) {
+        S[key]++;
+        return orig.apply(this, a);
+      }
+    );
+  if (typeof Element != "undefined") {
+    count(Element.prototype, "requestFullscreen", "fullscreen");
+    count(Element.prototype, "webkitRequestFullscreen", "fullscreen");
+    count(Element.prototype, "requestPointerLock", "pointerLock");
+  }
+  if (typeof Keyboard != "undefined") {
+    count(Keyboard.prototype, "lock", "keyboardLock");
+  }
+  if (typeof Notification != "undefined") {
+    count(Notification, "requestPermission", "notifications");
+  }
+  if (typeof HTMLInputElement != "undefined") {
+    for (const fn of ["click", "showPicker"]) {
+      hook(HTMLInputElement.prototype, fn, orig =>
+        function (...a) {
+          try {
+            if (String(this.type).toLowerCase() == "file") {
+              S.filePicker++;
+            }
+          } catch {
+            // Skip.
+          }
+          return orig.apply(this, a);
+        }
+      );
+    }
+  }
 
   // Pop-ups, document.write and scripts the page adds to itself.
   hook(window, "open", orig =>

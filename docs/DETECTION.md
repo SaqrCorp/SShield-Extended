@@ -120,14 +120,16 @@ exercise them in CI):
 - The user agent is the browser's own with "Headless" removed, the language is English, the clock is UTC. After the
   first visit comes a second one as "SShieldBot" (`BOT_USER_AGENT`), which names itself and links to this repository.
   The difference between the two is the cloaking signal (section 5.8).
-- At most two clicks, only on a button whose words ask for it ("I'm not a robot", "Verify") on a page whose own text
-  asks for a verification step. At most one marker typed into one field, never submitted, with a watch on where it goes
-  (section 5.3).
+- At most two clicks, only on a button whose words ask for it ("I'm not a robot", "Verify", or the same in Arabic) on a
+  page whose own text asks for a verification step, for Win+R or Win+X, or to "verify your identity" (the button of
+  the device-code kits, section 5.14). At most one marker typed into one field, never submitted, with a watch on where
+  it goes (section 5.3).
 
 A script inside the page (`collector.mjs`) records, before any page script runs: clipboard writes, base64 decodes,
 canvas drawing, font measuring, WebAssembly instantiation, worker creation, WebRTC, audio and battery use, CPU-count
-reads, `window.open`, `document.write` and scripts added at run time. It records calls; it changes no result a page
-sees.
+reads, `window.open`, `document.write` and scripts added at run time; and, since 2026-12-18, requests for full screen,
+a keyboard lock or a pointer lock, requests to show notifications, and file pickers opened by script (sections 5.9 and
+5.15). It records calls; it changes no result a page sees.
 
 ## 5. Signals
 
@@ -142,20 +144,25 @@ Status in the table: **built** means the code and a test exist. **Designed** mea
 | 5.2 | Brand impersonation | A page that asks for a password or card under a brand's name on a site that is not the brand's (Phishpedia, USENIX Security 2021: logo plus domain consistency) | `brand-impersonation` | strong or medium | built, text and image names only; logo matching designed |
 | 5.3 | Where credentials go | Kits send them to a Telegram bot, a webhook or another site (KnowBe4 and StalkPhish write-ups of Telegram exfiltration) | `credential-exfiltration`, `input-leak` | strong; decisive when a typed marker leaves | built |
 | 5.4 | Browser in browser | A drawn window with a fake address bar (mrd0x, Kaspersky) | `browser-in-browser` | strong or medium | built |
-| 5.5 | Hidden code | Generated names, packed bodies, decode-then-run, encoded blobs (Veracode: base64 5.32 bits per character, RC4 6.107, URL-encoding 3.094, English about 4.18; Zscaler: benign whole pages 5 to 6) | `obfuscated-script` | weak or medium, capped at 30 | built |
+| 5.5 | Hidden code | Generated names, packed bodies, decode-then-run, encoded blobs (Veracode: base64 5.32 bits per character, RC4 6.107, URL-encoding 3.094, English about 4.18; Zscaler: benign whole pages 5 to 6); the 2025 kits' habits: code written in invisible Hangul filler characters (U+3164, U+FFA0), a debugger trap, the developer-tools keys blocked (Barracuda on Tycoon 2FA, 2025-01-22 and 2025-03-19; Juniper via BleepingComputer, 2025-02-19; ANY.RUN, 2025-05-13) | `obfuscated-script` | weak or medium, capped at 30 | built |
 | 5.6 | Injected scripts, skimmers | Scripts added at run time from odd hosts; card readers that send (Sansec SVG onload skimmer, Malwarebytes favicon loader) | `injected-script`, `skimmer-script` | medium, strong | built for scripts; SVG onload and favicon loaders designed |
 | 5.7 | Redirect chains | Traffic distribution systems and shorteners before the landing page (Avast on Parrot TDS, Proofpoint on SocGholish) | `redirect-chain` | weak or medium | built |
 | 5.8 | Cloaking | The page shows a crawler something else (CrawlPhish: 112,005 sites, 8 cloaking types; PhishFarm: cloaking cut blacklisting by more than 55 percent) | `cloaking` | weak or medium | built for the crawler-versus-visitor difference; other types designed |
-| 5.9 | Paste-a-command lures | ClickFix: the page copies a command, tells the visitor to press Win+R (Microsoft, 2025-08-21: `clipboard.writeText`, `execCommand`, powershell, mshta, rundll32, wscript, curl, wget, iex, irm, iwr) | `clipboard-lure` | decisive with the lure text, else strong | built |
+| 5.9 | Paste-a-command lures | ClickFix: the page copies a command, tells the visitor to press Win+R (Microsoft, 2025-08-21: `clipboard.writeText`, `execCommand`, powershell, mshta, rundll32, wscript, curl, wget, iex, irm, iwr), or since 2026 Win+X (Microsoft, 2026-03-05); `finger` and `nslookup` piped into cmd (BleepingComputer, 2025-11-15 and 2026-02-15; Microsoft on CrashFix, 2026-02-05); FileFix, pasted into File Explorer's address bar behind a file path (mr.d0x, 2025-06-23); the macOS stealers' steps (Microsoft, 2025-08-21 and 2026-05-06) | `clipboard-lure` | a ladder: decisive, strong, medium or weak (note) | built |
 | 5.10 | Fake updates and drive-by downloads | A program offered as an update (Rapid7 and SANS: `ChromeSetup.exe`, zip with `.js`, HTA) | `executable-download` | strong or medium | built |
 | 5.11 | Browser miners | Wasm, workers, stratum (MineSweeper, CCS 2018: Wasm crypto-op counts, workers, stratum; URL randomization defeats blacklists) | `cryptominer` | decisive with a pool host, else medium | built |
 | 5.12 | Heavy tracking, fingerprinting | Canvas, font, WebRTC heuristics (Englehardt and Narayanan: canvas at least 16 px, at least 2 colors or 10 characters, no save or restore; fonts at least 50; prevalence among the top 1,000: canvas 5.10 percent, canvas font 2.50 percent, WebRTC 0.60 percent) | `tracking-density` | never blocking | built |
 | 5.13 | New certificate | A site's certificate issued in the last 3 days | `fresh-certificate` | weak, only counted next to another signal | built |
+| 5.14 | Device-code and consent phishing | The page hands the visitor a code to type at Microsoft's, Google's or GitHub's device sign-in page, and the attacker's waiting sign-in gets the account; ConsentFix asks for the localhost address an Azure CLI sign-in returns to (Microsoft on Storm-2372, 2025-02-13; Volexity, 2025-02-13; Push Security, 2025-12-11; Microsoft on EvilTokens, 2026-04-06) | `device-code-lure` | medium; strong when the code is copied, the sign-in page is opened by script or the page polls | built |
+| 5.15 | Tech support scams | The page says the computer is infected or locked, shows a number to call, and holds the screen with full screen, a keyboard lock or a pointer lock (Microsoft Edge, 2025-01-27; Google on Chrome 137, 2025-05-08; Netskope, 2026-09-14) | `tech-support-scam` | medium; strong when it holds the screen; decisive with full screen and a lock | built |
 
 Notes on the table:
 
-- **5.1** compares each label of a host with each brand's tokens after folding look-alike letters (`skeleton`: Cyrillic
-  and Greek letters, `1 i l`, `0 o`, `rn m`, `vv w` and so on, after UTS #39's idea of a confusable skeleton). A mixed
+- **5.1** compares each label of a host with each brand's tokens after folding look-alike letters (`skeleton`, after
+  UTS #39's idea of a confusable skeleton: Cyrillic and Greek letters picked by hand, then the letters of eight
+  scripts and the decimal digits that Unicode's confusables data (UTS #39 18.0.0) reads as one Latin small letter or
+  digit, such as Armenian `օ`, Devanagari `०` and Arabic-Indic `١`, a table `tools/confusables.mjs` writes; then
+  `1 i l`, `0 o`, `rn m`, `vv w` and so on). A mixed
   Latin and Cyrillic or Greek label adds 10, a cheap and much abused suffix adds 5. A short brand word (four letters or
   fewer, such as `nbe`) matches only as a whole word, so `unbelievable.com` is not a look-alike of the National Bank of
   Egypt. Chromium (`docs/idn.md`) and Firefox (IDN display algorithm) apply their own rules to how an address is shown;
@@ -176,16 +183,50 @@ Notes on the table:
   `shift`, wrap a body in `eval(function(p,a,c,k,e,d)`, or decode and run in one step. Those are the features. Entropy
   alone is not used as a verdict: Veracode notes that obfuscated strings are not alone indicative, and benign pages
   reach 5 to 6 bits (Zscaler). It is one feature among several, on a long literal only (800 characters or more, at
-  least 5.2 bits).
-- **5.9** The lure text, the copied command and the page's own words are all required for a decisive result. A command
-  with no lure is strong. A lure with a copy of harmless text is medium. The lists of words and binaries come from the
-  Microsoft write-up; the exact Unix pipelines are my own (**inference**).
+  least 5.2 bits). The 2025 kits' habits are three more features: 20 or more Hangul filler characters (15), a debugger
+  statement built with `constructor("debugger")` or run from a timer (10), and both F12 and Ctrl or Cmd with I, J, C or
+  U blocked (5, the least, because sites that only want to stop copying do it too).
+- **5.9** A ladder, in `clipboardLure`:
+  - A copied Windows command is decisive (90) with the lure's words (keys to press, "verify you are human"), a file
+    picker opened by script (FileFix opens one to bring up File Explorer), or a decoy comment after the command (a
+    check mark, "reCAPTCHA Verification ID", or a file path after a run of spaces, so the box it is pasted into shows
+    only harmless words). Alone it is strong (60).
+  - A copied shell command is decisive only with the "verify you are human" words or a decoy: real install pages say
+    "open the terminal and paste" too. With those words alone it is strong; with none, weak (10).
+  - Lure words with a copy of harmless text are medium (35).
+
+  The binaries and the words come from Microsoft's write-up and its hunting query (2025-08-21: msiexec, bitsadmin,
+  forfiles; the macOS steps `System Password:`, `dscl . -authonly` and `xattr -c`), the `finger` and `nslookup` forms
+  from the reports in the table, and FileFix's "Webpage, Complete" save from BleepingComputer (2025-07-01). The exact
+  Unix pipelines are my own (**inference**). So are the Arabic words (**inference**): no Arabic ClickFix page was found
+  in the reports, though Microsoft's query looks for Arabic beside the command and Proofpoint saw ClickFix sent to 39
+  or more organisations in the Middle East (TA450, 2025-04-17). ClickFix was 47 percent of initial access in Microsoft's
+  Digital Defense Report 2025 (2025-10-16, July 2024 to June 2025), and fake CAPTCHA pages rose 517 percent in ESET's
+  H1 2025 report (2025-06-26).
 - **5.11** The pool and miner words are in `data/miners.json`. The list is short on purpose; SShield's harmful lists
   carry the long tail. Not sourced: the particular words, which are the well-known browser miners' names (**inference**).
 - **5.12** is reported separately in every result as `privacy` with a level (`normal`, `elevated` at 15 tracker domains,
   `heavy` at 30) and a list of techniques. Tracker domains come from the lists SShield already ships
   (`sources.json`). The score is capped at 30 and the signal is never blocking: a site that tracks you heavily is
   not a dangerous site.
+- **5.14** A device code is not a password, so no credential field shows and 5.2 does not fire. What gives the page
+  away is the device sign-in address of Microsoft, Google or GitHub beside a code in their shape (eight or nine capitals
+  and digits, or `XXXX-XXXX`). That alone is medium (30), under the suspicious line: help pages show both. It is
+  strong (60) when the page copies the code, opens the sign-in page by script, or asks its server for the same address
+  twice or more while the code shows (the kits make a fresh code on each visit, which lives 15 minutes, and wait for
+  the sign-in: Volexity). ConsentFix: a link to sign in to the Azure CLI's application
+  (`04b07795-8ddb-461a-bbee-02f9e1bf7b46`) with a localhost return address is 30; words asking to paste that localhost
+  address beside a field are 60. Allowlisted hosts (Microsoft's, Google's and GitHub's own) are skipped. A listing
+  still needs a second signal or a decisive one (section 7).
+- **5.15** Scare words and a number to call are medium (25, or 35 with two dialogs or a request to show notifications;
+  Edge saw notification requests behind a "not a robot" box, 2026-11-02): an article about these scams has both. Full
+  screen, a keyboard lock or a pointer lock makes it strong (60): these are the calls Chrome and Edge start their own
+  checks on (Chrome runs Gemini Nano on a keyboard lock, 2025-05-08; Eric Lawrence on the three together, 2023-09-12,
+  updated 2025-11-21). Full screen with a keyboard or pointer lock is decisive (85). The crawler counts those calls and
+  lets them go on. Numbers read: US toll-free and international numbers written with `+`; a local number without a
+  country code is not read. The Arabic scare words are an **inference**. Google says these sites live under 10 minutes
+  on average (2025-05-08), so the crawler will miss most; it catches the ones that stay up or come back on a new host.
+  Tech support fraud cost $2.13 billion in 47,794 complaints to the FBI in 2025 (IC3, 2026-04-16).
 
 Designed and not built (each is a known gap, section 11):
 
@@ -195,6 +236,14 @@ Designed and not built (each is a known gap, section 11):
   who arrived from an ad or a mail link). **inference**: this is the cloaking a single runner cannot see.
 - CAPTCHA gating as a cloak (**inference**, not sourced), and Keitaro specifics (not sourced).
 - Exploit kits and scripted attacks on the browser itself. The crawler does not look for them.
+- Wallet drainers and EtherHiding. A drainer needs a wallet in the page before it asks for a signature (ScamSniffer:
+  $494 million taken in 2024, Permit signatures 56.7 percent of the large losses, 2025-01-03; $83.85 million from
+  106,106 victims in 2025, with EIP-7702 signatures, 2026-01-03). EtherHiding reads its next stage from a smart
+  contract with an `eth_call` POST to a public node (Check Point on Inferno Drainer, 2025-05-07; Google's GTIG on
+  UNC5142, 2025-10-16: about 14,000 WordPress pages). The crawler answers every POST with an empty 204 (section 4), so
+  neither payload loads. The design: a wallet that is not one, an EIP-1193 provider announced as EIP-6963 says, which
+  records what the page asks for and signs nothing; and a record of the JSON-RPC methods and contract addresses in POST
+  bodies. Cost: a few hours of work and the tests, and a page could tell the fake wallet from a real one.
 
 ## 6. Finding sites to visit
 
@@ -513,7 +562,12 @@ phishing pages, cloaked pages and anything behind a login. Run beside the list, 
 - `crawler/test/` (Node's test runner, no package): domain and look-alike logic, the certificate reader on a
   throwaway certificate, log selection and paging with a fake server, feeds and reports, obfuscation features, every
   signal with a positive and a negative case, verdicts, the whole list lifecycle, the published files, and an
-  end-to-end run through a real headless Chromium with every address served from a fixture.
+  end-to-end run through a real headless Chromium with every address served from a fixture. Added on 2026-12-18:
+  ClickFix's 2025 and 2026 forms (finger, nslookup, caret escapes, Win+X, FileFix, decoy comments, the macOS steps),
+  the shell ladder against an ordinary install page, the lure words in Arabic, device codes and ConsentFix, tech
+  support scams against a game that asks for full screen, and the kits' anti-analysis habits against a page that only
+  mentions the debugger. `test/lookalike.test.mjs` checks that the confusables table here and in `lib/lookalike.mjs`
+  agree.
 - `test/crawler.test.mjs`: the package is pinned and listed in `docs/DEPENDENCIES.md`, the crawl workflow cannot
   be scheduled or write, the data files are valid, and this document quotes the same numbers as the code.
 - `crawler-worker/test/` (Node's test runner and `node:sqlite` in place of D1): the browser-minute counter never
@@ -534,7 +588,8 @@ phishing pages, cloaked pages and anything behind a login. Run beside the list, 
 
 ## Sources
 
-All opened on or before 2026-12-11.
+All opened on or before 2026-12-11, except the last group, read on 2026-12-18
+(`docs/research/2026-12-18-sshield-hardening.md` section 6 and its sources).
 
 - Safe Browsing: developers.google.com/safe-browsing (v4 update API, local databases, URL hashing, Lookup API; v5
   reference, Local Database, Real Time Mode, OHTTP; terms); cloud.google.com/web-risk/pricing and
@@ -554,3 +609,15 @@ All opened on or before 2026-12-11.
   the Workers binding and its `script()` method, FAQ and request headers, Turnstile server-side validation; read
   2026-12-11); cloudflare.com/terms; docs.github.com (Additional Products terms, Acceptable Use Policies, Actions limits).
 - Lists: github.com/Phishing-Database/Phishing.Database (MIT); PhishTank and OpenPhish terms; `docs/SHIELD.md` 4.3.
+- Read on 2026-12-18, the 2025 and 2026 attacks: Microsoft Security blog on ClickFix (2025-08-21), CrashFix
+  (2026-02-05), EvilTokens (2026-04-06) and macOS lures (2026-05-06), Microsoft Threat Intelligence on X about Win+X
+  (2026-03-05), the Microsoft Digital Defense Report 2025 (2025-10-16) and Storm-2372 (2025-02-13); ESET Threat Report
+  H1 2025 (2025-06-26); Proofpoint on state actors trying ClickFix (2025-04-17); BleepingComputer on finger
+  (2025-11-15), nslookup (2026-02-15), FileFix part 2 (2025-07-01) and Juniper's Hangul filler finding (2025-02-19);
+  mr.d0x on FileFix (2025-06-23); Volexity on device code phishing (2025-02-13); Push Security on ConsentFix
+  (2025-12-11); Barracuda on Tycoon 2FA (2025-01-22 and 2025-03-19); ANY.RUN on Tycoon 2FA (2025-05-13); Microsoft Edge
+  on its scareware blocker (2025-01-27, 2025-10-31 and 2026-11-02); Google on Chrome's scam checks (2025-05-08);
+  Netskope on tech support scams (2026-09-14); Eric Lawrence on full screen and lock APIs (2023-09-12, updated
+  2025-11-21); FBI IC3 2025 report (2026-04-16); ScamSniffer's 2024 and 2025 reports (2025-01-03 and 2026-01-03); Check
+  Point on Inferno Drainer (2025-05-07); Google Threat Intelligence on UNC5142 (2025-10-16); EIP-1193 and EIP-6963; Unicode
+  UTS #39 18.0.0 and its `confusables.txt`.

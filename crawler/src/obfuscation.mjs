@@ -59,6 +59,22 @@ export function analyzeScript(text) {
   if (escapes >= 150 && escapes * 20 > text.length) {
     add(8, `${escapes} hex or unicode escapes in the source`);
   }
+  // The anti-analysis habits of the 2025 adversary-in-the-middle kits (Tycoon
+  // 2FA: Barracuda, 2025-01-22 and 2025-03-19; ANY.RUN, 2025-05-13; Juniper,
+  // via BleepingComputer, 2025-02-19): code written in invisible Hangul filler
+  // characters, a debugger statement that traps open developer tools, and the
+  // keys that open them blocked. The last is also done by sites that only want
+  // to stop copying, so it weighs least.
+  const fillers = (text.match(/[\u3164\uFFA0]/g) ?? []).length;
+  if (fillers >= 20) {
+    add(15, `${fillers} invisible Hangul filler characters, a way to write code that cannot be read`);
+  }
+  if (/(?:constructor|Function)\s*\(\s*["'`](?:debugger|\\x64ebugger)["'`]|set(?:Interval|Timeout)\s*\([\s\S]{0,200}?\bdebugger\b/.test(text)) {
+    add(10, "a debugger trap, which stops the page when developer tools are open");
+  }
+  if (/keyCode\s*={2,3}\s*123\b|key\s*={2,3}\s*["']F12["']/.test(text) && /(?:ctrlKey|metaKey)[^;]{0,120}(?:keyCode\s*={2,3}\s*(?:73|74|67|85)\b|key\s*={2,3}\s*["'][IJCUijcu]["'])/.test(text)) {
+    add(5, "the keys that open developer tools or the page's source (F12, Ctrl+Shift+I, Ctrl+U) are blocked");
+  }
   let blobs = 0;
   for (const m of text.matchAll(/["'`]([A-Za-z0-9+/=_-]{800,})["'`]/g)) {
     if (++blobs > 6) {

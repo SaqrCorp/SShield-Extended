@@ -10,13 +10,15 @@ move is `docs/LAUNCH-RUNBOOK.md`.
 All run on GitHub-hosted `ubuntu-24.04` runners (free for a public repository), with no permission by default
 (`permissions: {}`), each job asking for what it needs, every action pinned to a commit, and no checkout that keeps
 the token (`persist-credentials: false`). The jobs that hold a secret run in the `shield` environment, which only
-`main` may use.
+`main` may use. In the publish workflow the signing key and the Cloudflare token are in different jobs: `sign` names
+the key and runs only this repository's Node scripts, `deploy` names the token and runs Wrangler (`docs/SHIELD.md`
+6.1). `test/workflows.test.mjs` keeps all of this true.
 
 | Workflow | When | What it changes | Time, measured | If it stops halfway |
 | --- | --- | --- | --- | --- |
 | SShield tests (`shield-tests.yml`) | Every pull request, every push to `main` | Nothing | 27 to 51 s | Nothing to undo |
 | SShield crawler tests (`shield-crawler-tests.yml`) | Pull requests that touch the crawler, every push to `main` | Nothing | 50 to 93 s | Nothing to undo |
-| Publish SShield bundle (`shield-publish.yml`) | 00:17, 06:17, 12:17, 18:17 UTC, and by hand | The Worker `sadim-shield` (the signed lists) | 43 to 60 s when it stops at signing | Nothing is deployed before the last step. Cloudflare uploads the files, then makes a version, then switches to it, as separate steps, so a deploy that fails leaves the bundle before it in place |
+| Publish SShield bundle (`shield-publish.yml`) | 00:17, 06:17, 12:17, 18:17 UTC, and by hand | The Worker `sadim-shield` (the signed lists) | 43 to 60 s when it stopped at signing, measured before the build job ran the canaries, which add a release build of the engine (not yet measured) | Nothing is deployed before the last step. Cloudflare uploads the files, then makes a version, then switches to it, as separate steps, so a deploy that fails leaves the bundle before it in place |
 | Deploy the SShield page (`shield-site-deploy.yml`) | A push that changes the page, 07:41 UTC daily, and by hand | The Worker `secure` and the D1 database `sshield-waitlist` | 25 to 60 s | The database migrations run before the deploy. If the deploy then fails, the old code runs on the new tables, so a migration only ever adds (section 4) |
 | Deploy SShield crawler (`shield-crawler-deploy.yml`) | A push that changes the crawler, and by hand | The Worker `sadim-shield-crawler`, its D1 database and its secrets | 30 to 171 s | The secrets are set after the deploy. If that step fails, the Worker runs with the secrets it had |
 | SShield crawler feed (`shield-crawler-feed.yml`) | Every 3 hours at :37, and by hand | The crawler's queue | 226 to 580 s | The next run continues from the saved log positions |
@@ -109,7 +111,9 @@ decision (section 6).
 of the crawler's `playwright-core`, one grouped pull request each, and only for releases at least 7 days old. The
 engine's crates stay with the copies Firefox ESR vendors (`docs/SHIELD.md` section 4), so Dependabot only raises
 security alerts for them. Two pins it cannot read are bumped by hand: `wrangler@4.173.1` in the workflows and
-`RUST_VERSION` in `shield-tests.yml`. `npx` fetches Wrangler's own dependencies fresh on every run, unlocked.
+`RUST_VERSION` in `shield-tests.yml` and `shield-publish.yml`, which `test/workflows.test.mjs` keeps equal. `npx`
+fetches Wrangler's own dependencies fresh on every run, unlocked, so it runs only in jobs that do not hold the signing
+key.
 
 ## 6. Open decisions
 
@@ -129,3 +133,10 @@ security alerts for them. Two pins it cannot read are bumped by hand: `wrangler@
    workflow on any branch can read those. Keeping the signing key and the Cloudflare token only in the `shield`
    environment limits them to `main`.
 7. **A lockfile for Wrangler**, so a deploy runs the same Wrangler dependencies every time.
+8. **The signing key in its own environment**, `shield-sign`, used by the `sign` job only, so no other job could name
+   it. It changes the rule that the key lives only in the `shield` environment (`AGENTS.md`), so it is the owner's
+   call (`docs/research/2026-12-18-sshield-hardening.md` section 8, with the other proposals and their costs).
+9. **A lockfile for the actions**: GitHub's `gh actions-lock` (generally available 2026-10-28, on the Free plan) pins
+   the actions an action calls as well. Whether Dependabot updates it is not verified.
+10. **The Cloudflare token's life.** Tokens do not expire by default; an end date and only the permissions each deploy
+    needs are dashboard steps for the owner, with a reminder to renew.
