@@ -27,7 +27,16 @@ import {
   verifyEnvelope,
 } from "../lib/rules.mjs";
 import { rawPublicKey, signPayload, testPrivateKey, verifyFile } from "../tools/sign.mjs";
-import { buildManifest, diffRules, refuseListUrl, resourcesOrigin, ruleDomain, ruleLines } from "../tools/build.mjs";
+import {
+  DEFAULT_DAYS,
+  assertFollows,
+  buildManifest,
+  diffRules,
+  refuseListUrl,
+  resourcesOrigin,
+  ruleDomain,
+  ruleLines,
+} from "../tools/build.mjs";
 import { buildEmergency } from "../tools/emergency.mjs";
 import { buildFeed } from "../tools/feed.mjs";
 import { fetchList, readLocalList, refusedHost } from "../tools/fetch.mjs";
@@ -213,6 +222,22 @@ test("the drop guard refuses a list that lost over 30% of its rules", () => {
   assert.equal(bundle({ previous: before }).manifest.serial, 2);
 });
 
+test("a bundle lives 7 days by default and only ever follows the published one", () => {
+  const first = bundle({ serial: 1797598207 });
+  assert.equal(DEFAULT_DAYS, 7);
+  assert.equal(Date.parse(first.manifest.expires) - Date.parse(first.manifest.issued), 7 * DAY);
+  assert.ok(DEFAULT_DAYS <= LIMITS.maxAgeDays, "inside what Sadim accepts");
+  const previous = { manifest: first.manifest, texts: texts() };
+  // The job's serial is the time in seconds; a clock that went back gives a
+  // lower one, which every client would ignore.
+  for (const serial of [1797598207, 1797598206, 1]) {
+    assert.throws(() => bundle({ previous, serial }), /is not above the published bundle's 1797598207/, String(serial));
+  }
+  assert.equal(bundle({ previous, serial: 1797598208 }).manifest.serial, 1797598208);
+  assert.throws(() => bundle({ previous, serial: 1797598208, now: NOW - 60e3 }), /before the published bundle's/);
+  assert.doesNotThrow(() => assertFollows(null, first.manifest), "the first publish has nothing to follow");
+});
+
 test("the bundle names files by hash and counts changes", async () => {
   const first = bundle();
   const list = first.manifest.lists[0];
@@ -394,4 +419,28 @@ test("the shipped sources and canaries are well formed", () => {
   for (const c of [...canaries.block, ...canaries.allow]) {
     assert.ok(!c.list || ids.has(c.list), c.url);
   }
+});
+
+test("sign-in pages of banks, mail and government stay open: a list that blocks one is refused", () => {
+  // A poisoned or broken dangerous or harmful list that names one of these
+  // pages fails the build's canary step and every browser's canary check, so
+  // nobody is locked out of their bank by a list update (docs/SHIELD.md 6.6).
+  const canaries = JSON.parse(readFileSync(new URL("../canaries.json", import.meta.url)));
+  const brands = JSON.parse(readFileSync(new URL("../crawler/data/brands.json", import.meta.url))).brands;
+  const verified = new Set(brands.flatMap(b => (b.verified ?? []).map(v => v.domain)));
+  const pages = canaries.allow.filter(c => c.type == "document" && c.url == c.source && new URL(c.url).pathname != "/search");
+  const covered = new Set();
+  for (const page of pages) {
+    const host = new URL(page.url).hostname;
+    const domain = [...verified].find(d => host == d || host.endsWith(`.${d}`));
+    if (domain) {
+      covered.add(brands.find(b => b.verified?.some(v => v.domain == domain)).category);
+    } else {
+      assert.ok(["example.com"].includes(host), `${host}: an allow canary names a brand domain verified in crawler/data/brands.json`);
+    }
+  }
+  for (const category of ["bank", "government", "payments", "service", "social"]) {
+    assert.ok(covered.has(category), category);
+  }
+  assert.ok(canaries.block.length + canaries.allow.length <= LIMITS.canaries);
 });
