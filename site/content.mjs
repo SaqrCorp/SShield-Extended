@@ -123,7 +123,7 @@ export const content = {
       // (site/numbers.json, week.first).
       sources: {
         week: "Publishing runs, {from} to {to}",
-        weekFirst: "Publishing runs, {from} to {to}, not counting the first, which loaded the lists",
+        weekFirst: "Publishing runs, {from} to {to}, leaving out the run that loaded the lists",
         manifest: "Signed list manifest, {date}",
       },
       // The week's runs drawn in its cell (site/build.mjs weekChart): what a
