@@ -20,7 +20,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { brotliCompressSync, constants } from "node:zlib";
-import { INDEXNOW_KEY_FILE, SHOTS, build, indexedAddresses, indexedOrigin, indexedUrls, isWorkersDev, lastmods, shotFile, shotFiles, sitemap, sourceDay } from "../site/build.mjs";
+import { INDEXNOW_KEY_FILE, PRODUCT_NAMES, SHOTS, build, companyPage, indexedAddresses, indexedOrigin, indexedUrls, isWorkersDev, lastmods, shotFile, shotFiles, sitemap, sourceDay } from "../site/build.mjs";
 import { CARD, CARDS, ICON_FILES, cardLines } from "../site/cards.mjs";
 import { GITHUB_ORG, ICONS_SITE, INDEXNOW_KEY, NOUR, SECURITY_CONTACT, SETTINGS, WASL } from "../lib/hosts.mjs";
 import { indexNowBody, sitemapEntries } from "../site/indexnow.mjs";
@@ -227,10 +227,13 @@ test("no page links or names a social account: Saqr Tech has none (owner, 2026-1
     assert.doesNotMatch(html, /(?<![\w.+-])@SaqrCorp\b|(x|twitter)\.com\/SaqrCorp/i, path);
     assert.deepEqual(meta(html, "twitter:site"), [], path);
     assert.deepEqual(meta(html, "twitter:creator"), [], path);
-    // The company's one sameAs is its GitHub organisation; no other node has one.
+    // The company's one sameAs is its GitHub organisation; SShield's is Saqr
+    // Tech's page for it, in both languages; no other node has one.
     for (const node of jsonLd(html)) {
       if (node["@type"] == "Organization") assert.deepEqual(node.sameAs, [GITHUB_ORG], path);
-      else assert.ok(!("sameAs" in node), `${path}: ${node["@type"]} has no sameAs`);
+      else if (node["@type"] == "SoftwareApplication") {
+        assert.deepEqual([...node.sameAs].sort(), [companyPage("ar"), companyPage("en")], path);
+      } else assert.ok(!("sameAs" in node), `${path}: ${node["@type"]} has no sameAs`);
     }
   }
 });
@@ -275,7 +278,63 @@ test("the words keep the house rules", () => {
   // مصرف (a bank) is not مصر.
   assert.doesNotMatch(copy, /\bEgypt|\bCairo\b|مصر(?!ف)|القاهرة/i, "no nationality lead");
   assert.match(content.en.meta.description, /open source/i);
-  assert.match(content.ar.meta.description, /مفتوح المصدر/);
+  assert.match(content.ar.meta.description, /مفتوحة? المصدر/);
+});
+
+// What a search engine and an AI overview quote (owner, 2026-12-18): the home
+// page's title leads with the words people search for and stays under about
+// 60 characters; its description, and the first line the page shows under the
+// headline, define SShield in one plain sentence, about 150 to 160 characters.
+test("the home page's title and description name SShield the way people search for it, in each language", () => {
+  const lead = { en: "SShield ad and tracker blocker", ar: "SShield لحظر الإعلانات والمتتبعات" };
+  const defines = { en: "SShield is an ad and tracker blocker", ar: "SShield أداةٌ" };
+  const company = { en: "Saqr Tech", ar: "صقر تك" };
+  for (const lang of ["en", "ar"]) {
+    const { meta: m, hero } = content[lang];
+    assert.ok(m.title.startsWith(lead[lang]), `${lang}: ${m.title}`);
+    assert.ok(m.title.endsWith(`| ${company[lang]}`), `${lang}: ${m.title}`);
+    assert.ok([...m.title].length <= 60, `${lang}: ${[...m.title].length} characters`);
+    assert.ok(m.description.startsWith(defines[lang]), `${lang}: ${m.description}`);
+    assert.ok(m.description.includes(company[lang]) && m.description.includes(lang == "en" ? "Sadim" : "سديم"), lang);
+    const length = [...m.description].length;
+    assert.ok(length >= 140 && length <= 160, `${lang}: ${length} characters`);
+    assert.ok(hero.line.startsWith(defines[lang]), `${lang}: ${hero.line}`);
+    for (const text of [m.title, m.description, hero.line]) assert.doesNotMatch(text, /\b(best|first|only|leading|free)\b|مجان|الأفضل|الأول/i, lang);
+  }
+});
+
+// Google picks a country from links and searches; the pages target languages
+// and never a country (owner, 2026-12-18): hreflang is a bare language,
+// og:locale the umbrella form, and nothing ties SShield to a place.
+test("the pages target a language, never a country or region", () => {
+  const files = ["index.html", "ar/index.html", "products/index.html", "ar/products/index.html", "waitlist/index.html", "ar/waitlist/index.html", "sitemap.xml"];
+  for (const file of files) {
+    const text = read(file);
+    for (const [, lang] of text.matchAll(/hreflang="([^"]+)"/g)) assert.ok(["en", "ar", "x-default"].includes(lang), `${file}: ${lang}`);
+    assert.doesNotMatch(text, /name="(geo\.[a-z]+|ICBM)"|areaServed|addressCountry|"address"|"PostalAddress"|"Country"/i, file);
+    for (const [, locale] of text.matchAll(/property="og:locale(?::alternate)?" content="([^"]+)"/g)) assert.ok(["en_US", "ar_AR"].includes(locale), `${file}: ${locale}`);
+    for (const [, lang] of text.matchAll(/<html lang="([^"]+)"/g)) assert.match(lang, /^(en|ar)$/, file);
+  }
+  assert.doesNotMatch(read("llms.txt"), /Egypt|مصر(?!ف)/);
+});
+
+test("/llms.txt says what SShield is, its pages and Saqr Tech's page for it, on the canonical host", () => {
+  const text = read("llms.txt");
+  assert.ok(text.startsWith(`# ${content.en.meta.title}\n\n> ${content.en.meta.description}\n`));
+  assert.equal((text.match(/^# /gm) ?? []).length, 1, "one title");
+  for (const lang of ["en", "ar"]) {
+    const t = content[lang];
+    assert.ok(text.includes(`> ${t.meta.description}\n`), lang);
+    assert.ok(text.includes(t.llms.about), lang);
+    for (const path of [t.path, t.use.path, t.waitlist.path]) assert.ok(text.includes(`](${abs(path)})`), `${lang}: ${path}`);
+    assert.ok(text.includes(`[${t.llms.company}](${companyPage(lang)})`), lang);
+  }
+  for (const name of PRODUCT_NAMES) assert.ok(text.includes(name), name);
+  const allowed = [new URL(SITE).origin, new URL(SETTINGS.company).origin, new URL(SETTINGS.github).origin];
+  for (const [, url] of text.matchAll(/\]\((https:[^)]+)\)/g)) assert.ok(allowed.includes(new URL(url).origin), url);
+  assert.doesNotMatch(text, /workers\.dev/);
+  // Crawlers, AI ones included, may read every public page.
+  assert.equal(read("robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${abs("/sitemap.xml")}\n`);
 });
 
 // A WebP's width and height, from its VP8, VP8L or VP8X chunk.
@@ -800,16 +859,24 @@ test("each page has its own link preview, in its language", () => {
       "@type": "Organization",
       "@id": "https://saqrcorp.tech/#organization",
       name: "Saqr Tech",
-      alternateName: "صقر تك",
+      alternateName: ["صقر تك", "Saqr Corp", "SaqrCorp"],
       url: "https://saqrcorp.tech/",
       logo: { "@type": "ImageObject", url: "https://saqrcorp.tech/brand/icon-512.png", width: 512, height: 512 },
       email: SETTINGS.contact,
       sameAs: ["https://github.com/SaqrCorp"],
     }, path);
-    for (const node of graph.filter(n => "publisher" in n)) assert.deepEqual(node.publisher, { "@id": "https://saqrcorp.tech/#organization" }, path);
+    const publisher = { "@id": "https://saqrcorp.tech/#organization", name: "Saqr Tech", url: "https://saqrcorp.tech/" };
+    for (const node of graph.filter(n => "publisher" in n)) assert.deepEqual(node.publisher, publisher, path);
+    assert.deepEqual(graph.find(n => n["@type"] == "WebSite").alternateName, ["SShield ad blocker", "SShield Extended"], path);
     if (!inner) {
       const app = graph.find(n => n["@type"] == "SoftwareApplication");
       assert.equal(app.name, "SShield", path);
+      assert.deepEqual(app.alternateName, ["SShield ad blocker", "SShield Extended"], path);
+      assert.equal(app.description, content[lang].meta.description, path);
+      assert.equal(app.url, abs(path), path);
+      assert.equal(app.applicationCategory, "SecurityApplication", path);
+      assert.deepEqual(app.sameAs, [`https://saqrcorp.tech/${lang}/products/sshield/`, `https://saqrcorp.tech/${other}/products/sshield/`], path);
+      assert.deepEqual(app.publisher, publisher, path);
       // No price, so no search result calls SShield free (owner, 2026-12-16).
       assert.equal(app.offers, undefined, path);
       assert.doesNotMatch(JSON.stringify(graph), /"price"|isAccessibleForFree/, path);

@@ -73,10 +73,15 @@ export const content = {
     lang: "en",
     dir: "ltr",
     path: "/",
+    // The home page's search title leads with the words people search for and
+    // ends with the company's name; its description defines SShield in one
+    // plain sentence, the one search snippets and AI overviews quote (owner,
+    // 2026-12-18). Titles under about 60 characters, descriptions about 150 to
+    // 160 (test/site.test.mjs).
     meta: {
-      title: "SShield blocks ads, trackers and phishing pages in Sadim",
+      title: "SShield ad and tracker blocker in Sadim | Saqr Tech",
       description:
-        "SShield blocks ads, trackers and phishing pages in the Sadim browser. Every check runs on your device, and no address you visit leaves it. Open source.",
+        "SShield is an ad and tracker blocker from Saqr Tech, built into the Sadim browser. It also stops phishing pages, and checks run on your device. Open source.",
       imageAlt:
         "SShield's gold shield mark and name on a dark ground, with the lines: Blocks ads and trackers, and stops phishing pages before they open. Checks run on the device. Open source. Saqr Tech.",
     },
@@ -86,7 +91,7 @@ export const content = {
     hero: {
       // The one headline (owner, 2026-12-16): what the person gets.
       title: "Pages load without ads, and phishing pages never open.",
-      line: "SShield blocks ads and trackers in the Sadim browser, and puts a warning in place of a phishing page.",
+      line: "SShield is an ad and tracker blocker in the Sadim browser. It puts a warning in place of a phishing page.",
       // SShield comes built into Sadim; its download page names each platform.
       primary: "Get SShield in Sadim",
       primaryHref: `${SADIM}en/download/`,
@@ -288,6 +293,15 @@ export const content = {
       copyright: "© 2026 Saqr Tech",
     },
     notFound: { title: "Page not found", text: "There is no page at this address.", back: "Go to the SShield page" },
+    // /llms.txt (site/build.mjs llmsTxt): what SShield is, for a reader that
+    // is a language model, with its pages and Saqr Tech's page for it.
+    llms: {
+      about:
+        "SShield blocks ads, trackers and dangerous sites with signed lists built from public sources, and puts a warning in place of a phishing page. Sadim downloads the lists whole and checks every address on the device. The code is open source under MPL-2.0.",
+      names: "Also searched as",
+      pages: "Pages",
+      company: "Saqr Tech's page for SShield",
+    },
   },
 
   ar: {
@@ -295,9 +309,9 @@ export const content = {
     dir: "rtl",
     path: "/ar/",
     meta: {
-      title: "SShield يحظر الإعلانات والمتتبعات وصفحات التصيّد في سديم",
+      title: "SShield لحظر الإعلانات والمتتبعات في سديم | صقر تك",
       description:
-        "يحظر SShield الإعلانات والمتتبعات وصفحات التصيّد في متصفح سديم. يجري كل فحص على جهازك، ولا يغادره أي عنوان تزوره. مفتوح المصدر.",
+        "SShield أداةٌ من صقر تك لحظر الإعلانات والمتتبعات، مدمجةٌ في متصفح سديم. وتوقف صفحات التصيّد أيضًا بقوائم موقّعة، ويجري كل فحص على جهازك. مفتوحة المصدر.",
       imageAlt:
         "علامة SShield، الدرع الذهبي واسمه، على خلفية داكنة، ومعها السطور: يحظر الإعلانات والمتتبعات، ويوقف صفحات التصيّد قبل أن تُفتح. يجري الفحص على الجهاز. مفتوح المصدر. صقر تك.",
     },
@@ -306,7 +320,7 @@ export const content = {
     language: "اللغة",
     hero: {
       title: "تُحمَّل الصفحات بلا إعلانات، وتبقى صفحات التصيّد مغلقة.",
-      line: "يحظر SShield الإعلانات والمتتبعات في متصفح سديم، ويضع تحذيرًا مكان صفحة التصيّد.",
+      line: "SShield أداةٌ لحظر الإعلانات والمتتبعات في متصفح سديم، وتضع تحذيرًا مكان صفحة التصيّد.",
       primary: "احصل على SShield في سديم",
       primaryHref: `${SADIM}ar/download/`,
     },
@@ -482,5 +496,12 @@ export const content = {
       copyright: "© ٢٠٢٦ صقر تك",
     },
     notFound: { title: "الصفحة غير موجودة", text: "لا توجد صفحة بهذا العنوان.", back: "اذهب إلى صفحة SShield" },
+    llms: {
+      about:
+        "يحظر SShield الإعلانات والمتتبعات والمواقع الخطرة بقوائم موقّعة تُبنى من مصادر عامة، ويضع تحذيرًا مكان صفحة التصيّد. يُنزّل سديم القوائم كاملةً ويفحص كل عنوان على الجهاز. وشيفرته مفتوحة المصدر برخصة MPL-2.0.",
+      names: "يُبحث عنه أيضًا باسم",
+      pages: "الصفحات",
+      company: "صفحة SShield على موقع صقر تك",
+    },
   },
 };

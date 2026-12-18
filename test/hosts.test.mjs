@@ -108,7 +108,7 @@ test("each canonical address has its route, and the old workers.dev host stays o
   // waitlist, never for a file.
   assert.match(read("forwarder/wrangler.toml"), new RegExp(`^TARGET = "${new URL(SETTINGS.site).origin}"$`, "m"));
   assert.match(read(CONFIGS.site), /^run_worker_first = \["\/\*", "!\/styles\.css",/m);
-  for (const file of ["badge/*", "fonts/*", "robots.txt", "sitemap.xml", ".well-known/*", "manifest.webmanifest"]) {
+  for (const file of ["badge/*", "fonts/*", "robots.txt", "sitemap.xml", "llms.txt", ".well-known/*", "manifest.webmanifest"]) {
     assert.ok(read(CONFIGS.site).includes(`"!/${file}"`), `${file} is served without the script`);
   }
   assert.match(read("site/worker/moved.mjs"), /viaForwarder\(request\)/);

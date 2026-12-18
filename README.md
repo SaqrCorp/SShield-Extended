@@ -1,7 +1,7 @@
 # SShield
 
-SShield blocks ads, trackers and dangerous sites. It is open source software by Saqr Tech, under the Mozilla Public
-License 2.0. This repository holds the parts any product can use: the list engine, the format and signatures of the
+SShield is an ad and tracker blocker from Saqr Tech (صقر تك), built into the Sadim browser. It blocks ads, trackers
+and dangerous sites with signed lists, and it is open source under the Mozilla Public License 2.0. This repository holds the parts any product can use: the list engine, the format and signatures of the
 list bundles, the tools that build and publish them, a crawler that finds new dangerous sites, and the product page.
 The Sadim browser is the first client.
 
