@@ -453,12 +453,18 @@ function weekChart(t) {
   const scale = (height - 2) / (most("added") + most("removed"));
   const base = 1 + most("added") * scale;
   const x = time => +(((time - start) / span) * (width - bar)).toFixed(1);
-  // A run of a handful of rules still shows as a sliver.
+  // A run of a handful of rules still shows as a sliver; a side with no rules
+  // draws no bar.
   const tall = n => Math.max(1, n * scale);
   const days = [];
   for (let day = Math.ceil(start / 86_400_000) * 86_400_000; day < start + span; day += 86_400_000) days.push(`M${+(x(day) + bar / 2).toFixed(1)} 0V${height}`);
   const bars = runs
-    .map(run => `<rect class="up" x="${x(Date.parse(run.at))}" y="${+(base - tall(run.added)).toFixed(1)}" width="${bar}" height="${+tall(run.added).toFixed(1)}"/><rect class="down" x="${x(Date.parse(run.at))}" y="${+base.toFixed(1)}" width="${bar}" height="${+tall(run.removed).toFixed(1)}"/>`)
+    .map(run => {
+      const at = x(Date.parse(run.at));
+      const up = run.added > 0 ? `<rect class="up" x="${at}" y="${+(base - tall(run.added)).toFixed(1)}" width="${bar}" height="${+tall(run.added).toFixed(1)}"/>` : "";
+      const down = run.removed > 0 ? `<rect class="down" x="${at}" y="${+base.toFixed(1)}" width="${bar}" height="${+tall(run.removed).toFixed(1)}"/>` : "";
+      return up + down;
+    })
     .join("");
   const label = fill(t.lists.chart, { runs: formatNumber(runs.length, t.lang), added: formatNumber(most("added"), t.lang), removed: formatNumber(most("removed"), t.lang) });
   return `<svg class="chart" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${esc(label)}" focusable="false"><path class="day" d="${days.join("")}"/><path class="base" d="M0 ${+base.toFixed(1)}H${width}"/>${bars}</svg>`;
