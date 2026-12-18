@@ -9,7 +9,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { lineage, readRun } from "../site/scripts/numbers.mjs";
+import { lineage, nothingPublished, readRun } from "../site/scripts/numbers.mjs";
 
 // A publish run's log as gh prints it: job, step, time, line.
 const log = ({ serial, previous = null, changes = { easylist: [3, 1], easyprivacy: [2, 0] }, lists = Object.keys(changes).length }) =>
@@ -57,4 +57,18 @@ test("the week is the live bundle's own updates, across a publisher handoff, nev
   // A link inside the window with no run stops the count; the live bundle must have one.
   assert.throws(() => lineage(runs.filter(r => r.serial != 4), 6, from), /bundle 4, .* has no successful run/);
   assert.throws(() => lineage(runs, 99, from), /live bundle 99/);
+  // A run started before the window whose bundle was issued inside it counts;
+  // one whose bundle was issued before the window does not.
+  const edge = [
+    run("new", 8, "2026-12-10T23:59:00Z", 7, "2026-12-10T23:30:00Z"),
+    run("new", 9, "2026-12-12T00:00:00Z", 8, "2026-12-11T00:01:00Z"),
+  ];
+  assert.deepEqual(lineage(edge, 9, from).map(r => r.serial), [9, 8]);
+});
+
+test("a run that only said there was nothing to publish is left out; any other run is read", () => {
+  const job = (name, conclusion) => ({ name, conclusion });
+  assert.equal(nothingPublished([job("Nothing to publish", "success"), job("Crawler list", "skipped"), job("Fetch and build", "skipped"), job("Sign and deploy", "skipped")]), true);
+  assert.equal(nothingPublished([job("Nothing to publish", "skipped"), job("Crawler list", "success"), job("Fetch and build", "success"), job("Sign and deploy", "success")]), false);
+  assert.equal(nothingPublished([]), false);
 });

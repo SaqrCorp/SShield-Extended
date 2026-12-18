@@ -65,7 +65,9 @@ export function readRun(log) {
 /**
  * The updates the bundle `serial` is built on, newest first, from the runs of
  * every candidate publisher (each {repo, id, at, serial, previous, added,
- * removed}), back to `from`. Throws when a link inside the window has no run.
+ * removed}). An update is in the window when the bundle it built was issued
+ * at or after `from`; the live bundle is issued at the window's end. Throws
+ * when a link inside the window has no run.
  */
 export function lineage(runs, serial, from) {
   const bySerial = new Map();
@@ -75,15 +77,24 @@ export function lineage(runs, serial, from) {
   }
   if (!bySerial.has(serial)) throw new Error(`no successful run published the live bundle ${serial}`);
   const chain = [];
-  for (let run = bySerial.get(serial); run; ) {
-    if (!run.previous) break;
+  for (let run = bySerial.get(serial); run.previous; ) {
     chain.push(run);
     const before = run.previous;
+    if (Date.parse(before.issued) < Date.parse(from)) break;
     run = bySerial.get(before.serial);
-    if (!run && Date.parse(before.issued) >= Date.parse(from)) throw new Error(`bundle ${before.serial}, issued ${before.issued} inside the window, has no successful run`);
-    if (run && Date.parse(run.at) < Date.parse(from)) break;
+    if (!run) throw new Error(`bundle ${before.serial}, issued ${before.issued} inside the window, has no successful run`);
   }
   return chain;
+}
+
+/**
+ * A successful run that published nothing: only the workflow's "Nothing to
+ * publish" job ran (publishing off, or not main). Its log has no bundle line,
+ * so it is left out before its log is read; every other run must read whole.
+ */
+export function nothingPublished(jobs) {
+  const ran = jobs.filter(job => job.conclusion != "skipped");
+  return ran.length > 0 && ran.every(job => job.name == "Nothing to publish");
 }
 
 const LIMIT = 1000;
@@ -102,15 +113,22 @@ async function main() {
   const here = gh(["repo", "view", "--json", "name", "--jq", ".name"]).trim();
   const to = manifest.issued;
   const from = new Date(Date.parse(to) - 7 * DAY).toISOString();
+  // A run that built a bundle issued just after `from` may have started just
+  // before it, so the runs are listed from a day earlier.
+  const since = new Date(Date.parse(from) - DAY).toISOString().slice(0, 10);
+  // A publisher a counted run names stays a candidate while its runs are in
+  // the window, so a handoff week is still followed after the first refresh.
+  const repos = new Set([old.week.repo, here, ...old.week.runs.map(run => run.repo).filter(Boolean)]);
   const runs = [];
-  for (const repo of new Set([old.week.repo, here])) {
+  for (const repo of repos) {
     const slug = `${org}/${repo}`;
     const listed = JSON.parse(
-      gh(["run", "list", "-R", slug, "--workflow", workflow, "--status", "success", "--created", `>=${from.slice(0, 10)}`, "--limit", String(LIMIT), "--json", "databaseId,createdAt"])
+      gh(["run", "list", "-R", slug, "--workflow", workflow, "--status", "success", "--created", `>=${since}`, "--limit", String(LIMIT), "--json", "databaseId,createdAt"])
     );
-    if (listed.length >= LIMIT) throw new Error(`${slug}: ${LIMIT} or more runs since ${from.slice(0, 10)}, so the list may be cut short`);
+    if (listed.length >= LIMIT) throw new Error(`${slug}: ${LIMIT} or more runs since ${since}, so the list may be cut short`);
     for (const run of listed) {
       if (Date.parse(run.createdAt) > Date.parse(to)) continue;
+      if (nothingPublished(JSON.parse(gh(["run", "view", "-R", slug, String(run.databaseId), "--json", "jobs"])).jobs)) continue;
       const log = gh(["run", "view", "-R", slug, String(run.databaseId), "--log"]);
       let read;
       try {
