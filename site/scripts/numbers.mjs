@@ -6,9 +6,17 @@
 // count of every list in the live signed manifest (checked against the pinned
 // key), and the rules each list update added and removed in the seven days to
 // the manifest's issue time, from the logs of the publish workflow's
-// successful runs. The workflow's first run loaded the lists for the first
-// time and is not an update, so it is left out. Run by hand, look at the
-// diff, and commit it with the page; the page writes each number's date.
+// successful runs. Only the updates the live bundle is built on count: from
+// the run that printed the live serial, each run names the bundle it started
+// from ("previous bundle <serial>, issued <time>"), and the chain is followed
+// back to the window's start across every publisher that may have published
+// it (the one the last snapshot counted and this repository), so a publishing
+// cutover neither keeps counting the old publisher nor drops the handoff. The
+// first publish ("no bundle published yet") loaded the lists and is not an
+// update. A run log without one change line per list, a link missing inside
+// the window or a run list cut short stops the script: it never writes a
+// partial total. Run by hand, look at the diff, and commit it with the page;
+// the page writes each number's date.
 //
 //   node site/scripts/numbers.mjs        # needs gh, signed in
 //
@@ -27,16 +35,58 @@ const DAY = 86_400_000;
 
 const gh = args => execFileSync("gh", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 
-/** A run log's per-list lines, "<list>: +<added> -<removed>", summed. */
-export function changesIn(log) {
+/**
+ * What a publish run's log says: the bundle it built (its serial), the bundle
+ * it started from (null on the first publish, which is not an update), and
+ * the rules its lists added and removed. tools/build.mjs prints one change
+ * line "<list>: +<added> -<removed>" per list, then "bundle <serial>: <n>
+ * lists"; tools/previous.mjs prints the bundle it started from. A log that
+ * does not say all of it is refused, never counted as zero or as part.
+ */
+export function readRun(log) {
+  const bundles = [...log.matchAll(/ bundle (\d+): (\d+) lists$/gm)];
+  if (bundles.length != 1) throw new Error(`${bundles.length} "bundle <serial>: <n> lists" lines, want 1`);
+  const [, serial, count] = bundles[0];
+  const lists = new Set();
   let added = 0;
   let removed = 0;
-  for (const [, plus, minus] of log.matchAll(/ [a-z0-9-]+: \+(\d+) -(\d+)$/gm)) {
+  for (const [, list, plus, minus] of log.matchAll(/ ([a-z0-9-]+): \+(\d+) -(\d+)$/gm)) {
+    if (lists.has(list)) throw new Error(`two change lines for ${list}`);
+    lists.add(list);
     added += Number(plus);
     removed += Number(minus);
   }
-  return { added, removed };
+  if (lists.size != Number(count)) throw new Error(`${lists.size} change lines for ${count} lists`);
+  const from = log.match(/ previous bundle (\d+), issued (\S+)$/m);
+  if (!from && !/ no bundle published yet$/m.test(log)) throw new Error("no line naming the bundle it started from");
+  return { serial: Number(serial), previous: from ? { serial: Number(from[1]), issued: from[2] } : null, added, removed };
 }
+
+/**
+ * The updates the bundle `serial` is built on, newest first, from the runs of
+ * every candidate publisher (each {repo, id, at, serial, previous, added,
+ * removed}), back to `from`. Throws when a link inside the window has no run.
+ */
+export function lineage(runs, serial, from) {
+  const bySerial = new Map();
+  for (const run of runs) {
+    if (bySerial.has(run.serial)) throw new Error(`bundle ${run.serial} was published twice (${bySerial.get(run.serial).repo}, ${run.repo})`);
+    bySerial.set(run.serial, run);
+  }
+  if (!bySerial.has(serial)) throw new Error(`no successful run published the live bundle ${serial}`);
+  const chain = [];
+  for (let run = bySerial.get(serial); run; ) {
+    if (!run.previous) break;
+    chain.push(run);
+    const before = run.previous;
+    run = bySerial.get(before.serial);
+    if (!run && Date.parse(before.issued) >= Date.parse(from)) throw new Error(`bundle ${before.serial}, issued ${before.issued} inside the window, has no successful run`);
+    if (run && Date.parse(run.at) < Date.parse(from)) break;
+  }
+  return chain;
+}
+
+const LIMIT = 1000;
 
 async function main() {
   const old = JSON.parse(readFileSync(file, "utf8"));
@@ -47,20 +97,37 @@ async function main() {
   const manifest = verified.payload;
   parseManifest(manifest, { now: Date.parse(manifest.issued) });
 
-  const { repo, workflow } = old.week;
-  const slug = `${new URL(GITHUB_ORG).pathname.slice(1)}/${repo}`;
+  const { workflow } = old.week;
+  const org = new URL(GITHUB_ORG).pathname.slice(1);
+  const here = gh(["repo", "view", "--json", "name", "--jq", ".name"]).trim();
   const to = manifest.issued;
   const from = new Date(Date.parse(to) - 7 * DAY).toISOString();
-  const all = JSON.parse(
-    gh(["run", "list", "-R", slug, "--workflow", workflow, "--status", "success", "--limit", "200", "--json", "databaseId,createdAt"])
-  ).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-  const first = all[0]?.databaseId;
   const runs = [];
-  for (const run of all) {
-    if (run.databaseId == first || run.createdAt < from || run.createdAt > to) continue;
-    const log = gh(["run", "view", "-R", slug, String(run.databaseId), "--log"]);
-    runs.push({ id: run.databaseId, at: run.createdAt, ...changesIn(log) });
+  for (const repo of new Set([old.week.repo, here])) {
+    const slug = `${org}/${repo}`;
+    const listed = JSON.parse(
+      gh(["run", "list", "-R", slug, "--workflow", workflow, "--status", "success", "--created", `>=${from.slice(0, 10)}`, "--limit", String(LIMIT), "--json", "databaseId,createdAt"])
+    );
+    if (listed.length >= LIMIT) throw new Error(`${slug}: ${LIMIT} or more runs since ${from.slice(0, 10)}, so the list may be cut short`);
+    for (const run of listed) {
+      if (Date.parse(run.createdAt) > Date.parse(to)) continue;
+      const log = gh(["run", "view", "-R", slug, String(run.databaseId), "--log"]);
+      let read;
+      try {
+        read = readRun(log);
+      } catch (e) {
+        throw new Error(`${slug} run ${run.databaseId}: ${e.message}; no partial total is written`);
+      }
+      runs.push({ repo, id: run.databaseId, at: run.createdAt, ...read });
+    }
   }
+  const chain = lineage(runs, manifest.serial, from);
+  // The figure links to the publisher of the live bundle; a run from another
+  // (a handoff inside the window) names its own.
+  const repo = runs.find(run => run.serial == manifest.serial).repo;
+  const week = chain
+    .reverse()
+    .map(run => ({ ...(run.repo == repo ? {} : { repo: run.repo }), id: run.id, at: run.at, added: run.added, removed: run.removed }));
 
   const next = {
     comment: old.comment,
@@ -70,10 +137,10 @@ async function main() {
       issued: manifest.issued,
       lists: manifest.lists.map(({ id, category, rules }) => ({ id, category, rules })),
     },
-    week: { repo, workflow, from, to, runs },
+    week: { repo, workflow, from, to, runs: week },
   };
   writeFileSync(file, `${JSON.stringify(next, null, 2)}\n`);
-  console.log(`site/numbers.json: ${next.manifest.lists.length} lists, ${runs.length} updates in the week to ${to}`);
+  console.log(`site/numbers.json: ${next.manifest.lists.length} lists, ${week.length} updates to bundle ${manifest.serial} (${repo}) in the week to ${to}`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
