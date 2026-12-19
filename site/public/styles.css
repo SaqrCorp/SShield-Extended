@@ -310,21 +310,56 @@ main:focus {
   stroke-dasharray: 4 5;
 }
 
-.art-leave:dir(rtl),
-.turn:dir(rtl) {
+.art-leave:dir(rtl) {
   transform: scaleX(-1);
 }
 
-/* A section drawing (owner, 2026-12-17): its 1.75 line scales with it, and in
- * a drawing that turns the mark turns back, so its S still reads. */
+/* A section drawing (owner, 2026-12-17): its 1.75 line scales with it. */
 .scene * {
   vector-effect: none;
 }
 
-.turn:dir(rtl) .mk {
-  transform: scaleX(-1);
-  transform-box: fill-box;
-  transform-origin: center;
+/* The scenes (site/scenes.mjs): filled shapes in their own colours
+ * (scenes-<lang>.css), drawn for each language and scheme, at 16:9. The two
+ * that move past five seconds have a button at their end corner that pauses,
+ * plays and plays again (page.js); it shows only with script and for a reader
+ * who has not asked for less motion, who sees the last frame. */
+.sn {
+  position: relative;
+  min-inline-size: 0;
+}
+
+.sn svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.sn-btn {
+  display: none;
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  min-block-size: 2rem;
+  padding: 0 0.8rem;
+  border: 0;
+  border-radius: 1rem;
+  background: var(--fill);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sn-btn:hover {
+  background: var(--fill-hover);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .js .sn-btn {
+    display: block;
+  }
 }
 
 .skip {
@@ -612,8 +647,8 @@ main:focus {
   margin-block-end: clamp(2rem, 4vw, 3rem);
 }
 
-/* A section head with its drawing at section scale in the column beside it;
- * on a phone, smaller, beside the heading. */
+/* A section head with its scene at section scale in the column beside it;
+ * on a phone, under its words. */
 .has-art {
   display: grid;
   grid-template: "h a" auto "l a" 1fr / minmax(0, 40rem) auto;
@@ -631,11 +666,22 @@ main:focus {
   grid-area: l;
 }
 
-.sec-art {
+.sec-sn {
   grid-area: a;
   align-self: center;
-  inline-size: clamp(9rem, 36vw, 30rem);
-  block-size: auto;
+  inline-size: clamp(16rem, 36vw, 33rem);
+}
+
+/* Narrower, the scene comes under the words at the width the parts' scenes
+ * have, so it stays large enough to read. */
+@media (max-width: 56rem) {
+  .has-art {
+    grid-template: "h" auto "l" auto "a" auto / minmax(0, 1fr);
+  }
+  .sec-sn {
+    inline-size: min(100%, 32rem);
+    margin-block-start: clamp(1.5rem, 3vw, 2.5rem);
+  }
 }
 
 /* One size for every section's heading: something the reader does or gets. */
@@ -1121,14 +1167,13 @@ main:focus {
 }
 
 /* The warning, then Settings, each a row with a hairline between: the
- * heading and words, then the hook beside the warning, one scene, or the two
- * pages under Settings' words beside its capture. On a phone the drawing sits
- * smaller beside the words and the capture takes the width. */
+ * heading, the words and the scene under them, and the capture beside. Under
+ * each other on a narrow screen, the scene before the capture. */
 
 .part {
   display: grid;
-  grid-template: "h a c" auto "l a c" 1fr / minmax(0, 1fr) auto auto;
-  column-gap: 1rem;
+  grid-template: "h c" auto "l c" auto "a c" 1fr / minmax(0, 1fr) auto;
+  column-gap: 3rem;
   min-inline-size: 0;
 }
 
@@ -1147,12 +1192,11 @@ main:focus {
   margin-block-start: 1rem;
 }
 
-.part-art {
+.part-sn {
   grid-area: a;
   align-self: end;
-  inline-size: clamp(5.5rem, 15vw, 12.75rem);
-  block-size: auto;
-  margin-inline-start: 2rem;
+  inline-size: min(100%, 32rem);
+  margin-block-start: clamp(1.5rem, 3vw, 2.5rem);
 }
 
 .part-shot {
@@ -1161,27 +1205,9 @@ main:focus {
   min-inline-size: 0;
 }
 
-.part-settings {
-  grid-template: "h c" auto "l c" auto "a c" 1fr / minmax(0, 1fr) auto;
-  column-gap: 3rem;
-}
-
-.part-settings .part-art {
-  align-self: start;
-  inline-size: clamp(7.5rem, 30vw, 25.5rem);
-  margin: clamp(1.5rem, 3vw, 2.5rem) 0 0;
-}
-
 @media (max-width: 56rem) {
-  .part,
-  .part-settings {
-    grid-template: "h h" auto "l a" auto "c c" auto / minmax(0, 1fr) auto;
-    column-gap: 1rem;
-  }
-  .part-art,
-  .part-settings .part-art {
-    align-self: center;
-    margin: 1rem 0 0;
+  .part {
+    grid-template: "h" auto "l" auto "a" auto "c" auto / minmax(0, 1fr);
   }
   .part-shot {
     margin-block-start: 1.5rem;
@@ -1380,21 +1406,13 @@ main:focus {
     margin-block-start: 1rem;
     padding-block-start: 1rem;
   }
+  /* The scene stands where the capture was: with both, the page would be
+   * about 4.8 screens (2026-12-19). The capture shows from 40rem up. */
   .part-shot {
+    display: none;
+  }
+  .part-sn {
     margin-block-start: 1rem;
-  }
-  .part-art {
-    margin-block-start: 0.75rem;
-  }
-  .part-settings {
-    grid-template-areas: "h a" "l l" "c c";
-  }
-  .part-art {
-    inline-size: 5rem;
-  }
-  .part-settings .part-art {
-    inline-size: 6.5rem;
-    margin: 0;
   }
   .privacy h2 {
     font-size: 2rem;
@@ -1425,12 +1443,12 @@ main:focus {
   :lang(ar) .row-name {
     font-size: 1.375rem;
   }
-  .has-art {
-    grid-template: "h a" auto "l l" auto / minmax(0, 1fr) auto;
-    column-gap: 1rem;
+  .sec-sn,
+  .part-sn {
+    inline-size: 100%;
   }
-  .sec-art {
-    inline-size: 9rem;
+  .sec-sn {
+    margin-block-start: 1rem;
   }
   .privacy-art {
     inline-size: 7.5rem;
@@ -2018,7 +2036,6 @@ main:focus {
 .t5 { --t: 5; }
 .t6 { --t: 6; }
 .t7 { --t: 7; }
-.t8 { --t: 8; }
 
 /* Inside a picture a beat rises half as far, and a strike is wiped in from
  * the line's start; in a drawing that mirrors, its own left is that start. */
@@ -2031,7 +2048,7 @@ main:focus {
   transform-origin: var(--start) center;
 }
 
-[dir="rtl"] :is(.turn, .stage-back) {
+[dir="rtl"] .stage-back {
   --start: left;
 }
 
