@@ -511,6 +511,13 @@ which stays as the by-hand tool.
   The job fails, so GitHub mails the repository's admins, when the Worker's last run is over 7 hours old or failed.
 - **Reports** (`POST /report`, section 12 decision 7). Turnstile and a same-origin check (`Sec-Fetch-Site` first, else `Origin`) guard it; it fails closed. Host
   only; 5 reports a day for an address (kept as a keyed hash for two days) and 300 for the form.
+- **A name is not a place** (`src/network.mjs`). Every host is resolved first — A and AAAA, over Cloudflare's
+  DNS-over-HTTPS, since a Worker has no resolver of its own — and one that answers with a private, loopback,
+  link-local, shared or reserved address is refused: the same rule the command line applies to every request
+  (`crawler/src/browser.mjs`, `isPrivateAddress`). A wildcard-DNS service is refused by its answer, not its name:
+  `127.0.0.1.nip.io`, `localtest.me` and `10.0.0.1.sslip.io` all answer `127.0.0.1`. A report for such a name is
+  answered 400 and queues nothing; a queued host leaves the queue unvisited. A name the resolver cannot answer for is
+  not public either (fail closed): the report is refused, and the queued host waits for a later run.
 - **Output.** `GET /verdicts.txt` and `/verdicts.json` with a bearer token (`SHIELD_CRAWLER_TOKEN`): only hosts that
   passed two checks from two runs at least 30 minutes apart and have not expired, still passing the guard. The export is
   built once a run and stored, so a request reads one row. The Worker never signs and holds no signing key.
