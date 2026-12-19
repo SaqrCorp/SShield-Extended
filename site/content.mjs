@@ -81,17 +81,18 @@ export const content = {
     meta: {
       title: "SShield ad and tracker blocker in Sadim | Saqr Tech",
       description:
-        "SShield is an ad and tracker blocker from Saqr Tech, built into the Sadim browser. It also stops phishing pages, and checks run on your device. Open source.",
+        "SShield is an ad and tracker blocker from Saqr Tech, built into the Sadim browser. It stops phishing pages on its lists. Checks run on your device. Open source.",
       imageAlt:
-        "SShield's gold shield mark and name on a dark ground, with the lines: Blocks ads and trackers, and stops phishing pages before they open. Checks run on the device. Open source. Saqr Tech.",
+        "SShield's gold shield mark and name on a dark ground, with the lines: Blocks the ads, trackers and phishing pages on its lists. Checks run on the device. Open source. Saqr Tech.",
     },
     skip: "Skip to content",
     nav: { label: "Sections", menu: "Menu", lists: "Lists", danger: "Phishing", privacy: "Privacy", use: "For products", get: "Get SShield" },
     language: "Language",
     hero: {
-      // The one headline (owner, 2026-12-16): what the person gets.
-      title: "Pages load without ads, and phishing pages never open.",
-      line: "SShield is an ad and tracker blocker in the Sadim browser. It puts a warning in place of a phishing page.",
+      // The one headline (owner, 2026-12-16): what the person gets, and only
+      // what the lists back: a site that is not on them yet opens as usual.
+      title: "No ad, tracker or phishing page on our lists loads.",
+      line: "SShield is an ad and tracker blocker in the Sadim browser. It puts a warning in place of a phishing page on its lists.",
       // SShield comes built into Sadim; its download page names each platform.
       primary: "Get SShield in Sadim",
       primaryHref: `${SADIM}en/download/`,
@@ -100,7 +101,7 @@ export const content = {
     // their own words, so a change to the page does not leave the PNGs stale.
     card: {
       foot: "Open source",
-      line: "Blocks ads and trackers, and stops phishing pages before they open.",
+      line: "Blocks the ads, trackers and phishing pages on its lists.",
       sub: "Checks run on the device.",
     },
     browser: {
@@ -109,7 +110,7 @@ export const content = {
       steps: ["The page loads without its ads.", "The count sits on SShield's mark.", "The panel names what it stopped."],
       // The hero's picture (site/build.mjs SHOTS.panel): its alt text.
       label:
-        "Sadim's site panel on timeanddate.com, open under SShield's mark, which shows 4. The panel is led by SShield: blocked on this page 4, 2 ads and 2 trackers, the four hosts it blocked, and SShield on for this site.",
+        "Sadim's site panel on timeanddate.com, open under SShield's mark, which shows 4. SShield's section is at the top of the panel: blocked on this page 4, 2 ads and 2 trackers, the four hosts it blocked, and SShield on for this site.",
     },
     // The measured numbers (site/numbers.mjs), one a cell, each with where it
     // was counted and when; the period of the first is this week (owner,
@@ -119,7 +120,7 @@ export const content = {
       lead: "SShield's lists come from public sources and are signed before Sadim downloads them.",
       items: {
         week: "Rules added or removed this week.",
-        ads: "Rules for ads, from EasyList, Liste AR and uAssets filters.",
+        ads: "Rules for ads, from EasyList, uAssets filters and one more public list.",
         trackers: "Rules for trackers, from EasyPrivacy, uAssets privacy and SShield's own list.",
         phishing: "Phishing sites and links, from Phishing.Database.",
       },
@@ -140,12 +141,12 @@ export const content = {
       link: "Every list and its licence",
     },
     danger: {
-      title: "Get a warning before a phishing page opens",
+      title: "Get a warning before a phishing page on our lists opens",
       // The picture's warning says the list can be wrong and has the report link,
       // so the words here do not say it again (owner, 2026-12-16: once).
       text: "Each page you open is checked on your device against public lists of phishing sites. A match shows this warning instead.",
       label:
-        "Sadim's red warning page: Dangerous site ahead. Sadim stopped this page because it was reported as a phishing site, a site that pretends to be a bank, a shop or an account you use, to take your passwords or card numbers. Go back, and See details.",
+        "Sadim's red warning page: Dangerous site ahead. Sadim stopped this page because it was reported as a phishing site, a site that pretends to be a bank, a shop or an account you use, to take your passwords or card numbers. The page has two buttons: Go back and See details.",
     },
     settings: {
       title: "Choose Standard or Strict",
@@ -156,7 +157,7 @@ export const content = {
     privacy: {
       title: "Keep the sites you visit to yourself",
       text: "Sadim downloads the lists whole and checks every address on your device. SShield receives no address you visit.",
-      note: "A report of a mistake keeps the host, its kind and the date. The sender's network address is kept only briefly, as a keyed hash.",
+      note: "A report of a mistake keeps the host, its kind and the date. We keep the sender's network address for about two days, as a keyed hash.",
     },
     // The page's last section: every way to get SShield as a full-width row,
     // each equal (owner, 2026-12-17: the products line became one of them).
@@ -299,7 +300,7 @@ export const content = {
     // is a language model, with its pages and Saqr Tech's page for it.
     llms: {
       about:
-        "SShield blocks ads, trackers and dangerous sites with signed lists built from public sources, and puts a warning in place of a phishing page. Sadim downloads the lists whole and checks every address on the device. The code is open source under MPL-2.0.",
+        "SShield blocks ads, trackers and dangerous sites with signed lists built from public sources, and puts a warning in place of a phishing page on those lists. Sadim downloads the lists whole and checks every address on the device. The code is open source under MPL-2.0.",
       names: "Also searched as",
       pages: "Pages",
       company: "Saqr Tech's page for SShield",
@@ -313,28 +314,28 @@ export const content = {
     meta: {
       title: "SShield لحظر الإعلانات والمتتبعات في سديم | صقر تك",
       description:
-        "SShield أداةٌ من صقر تك لحظر الإعلانات والمتتبعات، مدمجةٌ في متصفح سديم. وتوقف صفحات التصيّد أيضًا بقوائم موقّعة، ويجري كل فحص على جهازك. مفتوحة المصدر.",
+        "SShield أداةٌ من صقر تك لحظر الإعلانات والمتتبعات، مدمجةٌ في متصفح سديم. وتوقف أيضًا صفحات التصيّد التي في قوائمها، ويجري كل فحص على جهازك. مفتوحة المصدر.",
       imageAlt:
-        "علامة SShield، الدرع الذهبي واسمه، على خلفية داكنة، ومعها السطور: يحظر الإعلانات والمتتبعات، ويوقف صفحات التصيّد قبل أن تُفتح. يجري الفحص على الجهاز. مفتوح المصدر. صقر تك.",
+        "علامة SShield، الدرع الذهبي واسمه، على خلفية داكنة، ومعها السطور: يحظر ما في قوائمه من إعلانات ومتتبعات وصفحات تصيّد. يجري الفحص على الجهاز. مفتوح المصدر. صقر تك.",
     },
     skip: "انتقل إلى المحتوى",
     nav: { label: "أقسام الصفحة", menu: "القائمة", lists: "القوائم", danger: "التصيّد", privacy: "الخصوصية", use: "للمنتجات", get: "احصل على SShield" },
     language: "اللغة",
     hero: {
-      title: "تُحمَّل الصفحات بلا إعلانات، وتبقى صفحات التصيّد مغلقة.",
-      line: "SShield أداةٌ لحظر الإعلانات والمتتبعات في متصفح سديم، وتضع تحذيرًا مكان صفحة التصيّد.",
+      title: "لا يُحمَّل أي إعلان أو متتبع أو صفحة تصيّد في قوائمنا.",
+      line: "SShield أداةٌ لحظر الإعلانات والمتتبعات في متصفح سديم، وتضع تحذيرًا مكان صفحة التصيّد التي في قوائمها.",
       primary: "احصل على SShield في سديم",
       primaryHref: `${SADIM}ar/download/`,
     },
     card: {
       foot: "مفتوح المصدر",
-      line: "يحظر الإعلانات والمتتبعات، ويوقف صفحات التصيّد قبل أن تُفتح.",
+      line: "يحظر ما في قوائمه من إعلانات ومتتبعات وصفحات تصيّد.",
       sub: "يجري الفحص على الجهاز.",
     },
     browser: {
       steps: ["تُحمَّل الصفحة بلا إعلاناتها.", "العدد على علامة SShield.", "اللوحة تسمّي ما أوقفه."],
       label:
-        "لوحة الموقع في متصفح سديم على timeanddate.com، مفتوحة تحت علامة SShield التي تُظهر العدد ٤، وأولها SShield: المحظور في هذه الصفحة ٤، إعلانان ومتتبعان، والنطاقات الأربعة التي حظرها، ومفتاح SShield في هذا الموقع مفعّل.",
+        "لوحة الموقع في متصفح سديم على timeanddate.com، مفتوحة تحت علامة SShield التي تُظهر العدد ٤. وقسم SShield في أعلى اللوحة: المحظور في هذه الصفحة ٤، إعلانان ومتتبعان، والنطاقات الأربعة التي حظرها، ومفتاح SShield في هذا الموقع مفعّل.",
     },
     lists: {
       title: "احصل على قوائم تتغيّر على مدار الأسبوع",
@@ -347,7 +348,7 @@ export const content = {
       },
       sources: {
         week: "عمليات النشر، من {from} إلى {to}",
-        weekFirst: "عمليات النشر، من {from} إلى {to}، عدا أولاها التي حمّلت القوائم",
+        weekFirst: "عمليات النشر، من {from} إلى {to}، عدا العملية التي حمّلت القوائم",
         manifest: "ملف القوائم الموقّع، {date}",
         before: "عمليات النشر قبل النقل",
       },
@@ -355,10 +356,10 @@ export const content = {
       link: "كل قائمة ورخصتها",
     },
     danger: {
-      title: "احصل على تحذير قبل أن تُفتح صفحة التصيّد",
+      title: "احصل على تحذير قبل أن تُفتح صفحة تصيّد في قوائمنا",
       text: "تُفحص كل صفحة تفتحها على جهازك مقابل قوائم عامة لمواقع التصيّد، فإن طابقت إحداها ظهر هذا التحذير مكانها.",
       label:
-        "صفحة التحذير الحمراء في سديم: أمامك موقع خطِر. أوقف سديم هذه الصفحة لأن بلاغات وصفتها بأنها موقع تصيّد يتظاهر بأنه مصرف أو متجر أو حساب تستعمله، ليأخذ كلمات السر أو أرقام البطاقات. وزرّا عُد للسابق واعرض التفاصيل.",
+        "صفحة التحذير الحمراء في سديم: أمامك موقع خطِر. أوقف سديم هذه الصفحة لأن بلاغات وصفتها بأنها موقع تصيّد يتظاهر بأنه مصرف أو متجر أو حساب تستعمله، ليأخذ كلمات السر أو أرقام البطاقات. وفي الصفحة زرّان: «عُد للسابق» و«اعرض التفاصيل».",
     },
     settings: {
       title: "اختر بين القياسي والصارم",
@@ -369,14 +370,14 @@ export const content = {
     privacy: {
       title: "احتفظ بالمواقع التي تزورها لنفسك",
       text: "يُنزّل سديم القوائم كاملةً ويفحص كل عنوان على جهازك، ولا يصل إلى SShield أي عنوان تزوره.",
-      note: "يحفظ البلاغ عن خطأٍ النطاقَ ونوعه وتاريخه، ولا يُحفظ عنوان شبكة المُرسِل إلا بصمةً بمفتاح سري، ولمدة قصيرة.",
+      note: "يحفظ البلاغ عن خطأٍ النطاقَ ونوعه وتاريخه. ونحتفظ بعنوان شبكة المُرسِل بصمةً بمفتاح سري، نحو يومين.",
     },
     get: {
       title: "احصل على SShield في المتصفح أو في منتجك",
       rows: [
         { id: "sadim", name: "في سديم", text: "مدمج في المتصفح، بلا إضافةٍ تثبّتها." },
         { id: "products", name: "في منتجك", text: "استخدم القوائم المستضافة مع الشارة، أو بعقد." },
-        { id: "code", name: "شيفرةً مفتوحة", text: "اقرأها وعدّلها وانشرها برخصة MPL-2.0." },
+        { id: "code", name: "شيفرة مفتوحة", text: "اقرأها وعدّلها وانشرها برخصة MPL-2.0." },
       ],
     },
     use: {
@@ -501,7 +502,7 @@ export const content = {
     notFound: { title: "الصفحة غير موجودة", text: "لا توجد صفحة بهذا العنوان.", back: "اذهب إلى صفحة SShield" },
     llms: {
       about:
-        "يحظر SShield الإعلانات والمتتبعات والمواقع الخطرة بقوائم موقّعة تُبنى من مصادر عامة، ويضع تحذيرًا مكان صفحة التصيّد. يُنزّل سديم القوائم كاملةً ويفحص كل عنوان على الجهاز. وشيفرته مفتوحة المصدر برخصة MPL-2.0.",
+        "يحظر SShield الإعلانات والمتتبعات والمواقع الخطرة بقوائم موقّعة تُبنى من مصادر عامة، ويضع تحذيرًا مكان صفحة التصيّد المدرجة فيها. يُنزّل سديم القوائم كاملةً ويفحص كل عنوان على الجهاز. وشيفرته مفتوحة المصدر برخصة MPL-2.0.",
       names: "يُبحث عنه أيضًا باسم",
       pages: "الصفحات",
       company: "صفحة SShield على موقع صقر تك",
