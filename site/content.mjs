@@ -131,6 +131,8 @@ export const content = {
         week: "Publishing runs, {from} to {to}",
         weekFirst: "Publishing runs, {from} to {to}, leaving out the run that loaded the lists",
         manifest: "Signed list manifest, {date}",
+        // A week counted across a publishing cutover: the earlier publisher's runs.
+        before: "Publishing runs before the move",
       },
       // The week's runs drawn in its cell (site/build.mjs weekChart): what a
       // screen reader reads for the drawing. {runs}, {added} and {removed}
@@ -348,6 +350,7 @@ export const content = {
         week: "عمليات النشر، من {from} إلى {to}",
         weekFirst: "عمليات النشر، من {from} إلى {to}، عدا العملية التي حمّلت القوائم",
         manifest: "ملف القوائم الموقّع، {date}",
+        before: "عمليات النشر قبل النقل",
       },
       chart: "القواعد المضافة فوق الخط والمحذوفة تحته، في كل عملية من عمليات النشر هذا الأسبوع، وعددها {runs}. كان أكثر ما أضافته أي عملية {added}، وأكثر ما حذفته أي عملية {removed}.",
       link: "كل قائمة ورخصتها",

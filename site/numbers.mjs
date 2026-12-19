@@ -13,8 +13,18 @@ import { GITHUB_ORG, LIVE_MANIFEST } from "../lib/hosts.mjs";
 
 const rules = category => DATA.manifest.lists.filter(l => l.category == category).reduce((n, l) => n + l.rules, 0);
 
-/** Where the week's figures come from: the bundle's publish workflow and its runs. */
-export const PUBLISH_RUNS = `${GITHUB_ORG}/${DATA.week.repo}/actions/workflows/${DATA.week.workflow}`;
+const workflowRuns = (repo, workflow) => `${GITHUB_ORG}/${repo}/actions/workflows/${workflow}`;
+
+/** Where the week's figures come from: the live bundle's publish workflow and its runs. */
+export const PUBLISH_RUNS = workflowRuns(DATA.week.repo, DATA.week.workflow);
+
+/**
+ * The other publishers a week counts runs from (a run that names its repo:
+ * the publisher before a cutover), each its workflow's runs, so every part of
+ * the figure can be checked.
+ */
+export const otherPublishers = week =>
+  [...new Set(week.runs.map(run => run.repo).filter(repo => repo && repo != week.repo))].map(repo => workflowRuns(repo, week.workflow));
 
 // In the order the page shows them: this week first, then what the lists in
 // force hold. at: when the number was true. lists: the lists it counts, by id.
@@ -23,6 +33,7 @@ export const NUMBERS = [
     id: "week",
     value: DATA.week.runs.reduce((n, run) => n + run.added + run.removed, 0),
     source: PUBLISH_RUNS,
+    also: otherPublishers(DATA.week),
     at: DATA.week.to,
   },
   ...[

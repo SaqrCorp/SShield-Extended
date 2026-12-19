@@ -491,8 +491,9 @@ function weekChart(t) {
 
 // The measured numbers (site/numbers.mjs), one a cell in a grid of
 // hairlines: the number in large type, what it counts, the week's runs drawn
-// under this week's number, and where and when it was counted, as a link. A
-// number of zero is left out there.
+// under this week's number, and where and when it was counted, as a link (a
+// week counted across a publishing cutover links each earlier publisher's
+// runs too). A number of zero is left out there.
 function figures(t) {
   const l = t.lists;
   const day = iso => formatDay(iso, t.lang);
@@ -505,7 +506,7 @@ function figures(t) {
     (n, i) => `<li class="figure" data-reveal="${i + 1}">
         <p class="figure-n"><data value="${n.value}">${formatNumber(n.value, t.lang)}</data></p>
         <p class="figure-text">${esc(l.items[n.id])}</p>${n.id == "week" ? `\n        ${weekChart(t)}` : ""}
-        <a class="figure-source" href="${esc(n.source)}">${esc(source(n))}</a>
+        <a class="figure-source" href="${esc(n.source)}">${esc(source(n))}</a>${(n.also ?? []).map(href => `\n        <a class="figure-source" href="${esc(href)}">${esc(l.sources.before)}</a>`).join("")}
       </li>`
   ).join("\n      ");
   return `<section class="section" id="lists" aria-labelledby="lists-title">
