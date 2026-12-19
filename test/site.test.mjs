@@ -5,10 +5,12 @@
 // The SShield page (site/): both languages say the same things, the pages load
 // nothing from another origin and run only /page.js, the hero is one outcome
 // headline with the way to get SShield and a real capture of Sadim with pins
-// on its parts and the notes beside it, each section has one original drawing
-// (site/art.mjs), the page moves in one system (arrive, show the product
-// working once, respond) with opacity and transform only and never under
-// reduced motion, menus open in 150 ms, controls are filled, the
+// on its parts and the notes beside it, the lists, the warning and Settings
+// each play a scene (site/scenes.mjs) whose markup is its last frame and the
+// privacy section has its drawing (site/art.mjs), the page moves in one system
+// (arrive, show the product working once, respond) with opacity and transform
+// only and never under reduced motion, menus open in 150 ms, controls are
+// filled, the
 // numbers are measured and each names its source, other products are in the
 // footer only, the words follow the house rules and the Arabic glossary and
 // digits, focus rings are 2 px, and each page stays inside its budget (owner,
@@ -28,6 +30,7 @@ import { LANGUAGE_NAMES, LINKS, SITE, content } from "../site/content.mjs";
 import { MEASURED, NUMBERS, PUBLISH_RUNS, formatNumber } from "../site/numbers.mjs";
 import { ICONS } from "../site/icons.mjs";
 import { ART, art } from "../site/art.mjs";
+import { LONG, PALETTE, SCENES, sceneCss, sceneParts } from "../site/scenes.mjs";
 import { waitlistForm } from "../site/waitlist-form.mjs";
 
 function shape(value) {
@@ -91,20 +94,134 @@ test("every drawing in site/art.mjs is on a page, in the Saqr Icons line: 1.75 s
   assert.throws(() => art("nothing"));
 });
 
-test("the four section drawings are at section scale, their line scaling with them, and the ones that read a way turn in Arabic with the mark turned back (owner, 2026-12-17)", () => {
-  const css = cssRules();
-  assert.equal(css.find(r => r.head == ".scene *")?.decls["vector-effect"], "none");
-  assert.ok(css.some(r => r.selectors.includes(".turn:dir(rtl) .mk") && r.decls.transform == "scaleX(-1)"));
+test("the privacy drawing is at section scale, its line scaling with it, and does not turn in Arabic (owner, 2026-12-17)", () => {
+  assert.equal(cssRules().find(r => r.head == ".scene *")?.decls["vector-effect"], "none");
   for (const lang of ["en", "ar"]) {
-    for (const [name, where, turns] of [["lists", "lists", true], ["hook", "danger", true], ["levels", "settings", true], ["device", "privacy", false]]) {
-      const html = pages[lang];
-      const start = html.indexOf(`id="${where}"`);
-      const svg = html.slice(start).match(new RegExp(`<svg class="art art-${name} scene[^"]*"[^>]*>`))?.[0];
-      assert.ok(svg, `${lang} ${name}`);
-      assert.ok(Number(svg.match(/ height="(\d+)"/)[1]) >= 240, `${lang} ${name}`);
-      assert.equal(/\bturn\b/.test(svg), turns, `${lang} ${name}`);
+    const html = pages[lang];
+    const svg = html.slice(html.indexOf('id="privacy"')).match(/<svg class="art art-device scene[^"]*"[^>]*>/)?.[0];
+    assert.ok(svg, lang);
+    assert.ok(Number(svg.match(/ height="(\d+)"/)[1]) >= 240, lang);
+    assert.doesNotMatch(svg, /\bturn\b/, lang);
+  }
+});
+
+// The three scenes (docs/MOTION.md; Karim, 2026-12-19): Lists in the lists
+// section, Warning beside the warning and Levels under Settings, in both
+// languages, each drawn for its language and scheme, its markup the last frame.
+const sceneAt = { lists: "lists", warning: "danger", levels: "settings" };
+// A scene's markup: its <div>, which holds its <svg> and, for a long one, its button.
+const sceneIn = (html, name) => {
+  const start = html.indexOf(`<div class="sn sn-${name}`);
+  return start < 0 ? "" : html.slice(start, html.indexOf("</div>", start) + 6);
+};
+
+test("the scenes are in both languages, each in its section, read aloud as what they show, and only the two long ones have a pause button", () => {
+  assert.deepEqual(Object.keys(SCENES), ["lists", "warning", "levels"]);
+  assert.deepEqual(LONG, ["lists", "warning"]);
+  for (const lang of ["en", "ar"]) {
+    const t = content[lang];
+    const html = pages[lang];
+    // Each scene once, inside its section, where the drawing was.
+    for (const [name, where] of Object.entries(sceneAt)) {
+      assert.equal(html.split(`<div class="sn sn-${name}`).length - 1, 1, `${lang} ${name}`);
+      const section = html.indexOf(`id="${where}"`);
+      const at = html.indexOf(`<div class="sn sn-${name}`);
+      const end = html.indexOf(name == "lists" ? "</section>" : "</article>", section);
+      assert.ok(section > 0 && at > section && at < end, `${lang} ${name}`);
+      const scene = sceneIn(html, name);
+      assert.ok(scene.includes(`<svg viewBox="0 0 640 360" width="640" height="360" role="img" focusable="false"><title>${t.scenes[name]}</title>`), `${lang} ${name}`);
+      // A long scene has its button, its words in the page's language.
+      const button = `<button class="sn-btn" type="button" data-pause="${t.scenes.pause}" data-play="${t.scenes.play}" data-again="${t.scenes.again}">${t.scenes.pause}</button>`;
+      assert.equal(scene.includes(button), LONG.includes(name), `${lang} ${name}`);
+    }
+    assert.equal(html.split('class="sn-btn"').length - 1, LONG.length, lang);
+    // Only the home pages load the scenes' styles, in their language.
+    assert.ok(html.includes(`<link rel="stylesheet" href="/scenes-${lang}.css">`), lang);
+    // Every id on the page is its own.
+    const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
+    assert.equal(new Set(ids).size, ids.length, lang);
+  }
+  for (const html of [products.en, products.ar, read("waitlist/index.html"), pages.notFound]) assert.doesNotMatch(html, /class="sn |scenes-(en|ar)\.css/);
+  // What a scene says stays on our lists, as the page does (#80).
+  assert.match(content.en.scenes.warning, /our list/);
+  assert.match(content.en.scenes.levels, /on our lists/);
+  assert.match(content.ar.scenes.warning, /قائمتنا/);
+  assert.match(content.ar.scenes.levels, /قوائمنا/);
+  assert.doesNotMatch(JSON.stringify([content.en.scenes, content.ar.scenes]), /\b(all|every) (ads|trackers|phishing)|\bblocks? (all|everything)|كل الإعلانات|جميع/i);
+});
+
+test("each scene's markup is its last frame: every part ends where it is drawn, at the opacity it is drawn with, so less motion and no script show the whole story", () => {
+  for (const name of Object.keys(SCENES)) {
+    for (const lang of ["en", "ar"]) {
+      const scene = sceneIn(pages[lang], name);
+      for (const { id, ks, fin } of sceneParts(name, lang)) {
+        const [, end] = ks.at(-1);
+        assert.deepEqual({ x: end.x, y: end.y, sx: end.sx, sy: end.sy, r: end.r }, { x: 0, y: 0, sx: 1, sy: 1, r: 0 }, `${lang} ${name} ${id}`);
+        const tag = scene.match(new RegExp(`<g id="${SCENES[name].p}${id}"( opacity="([\\d.]+)")?>`));
+        assert.ok(tag, `${lang} ${name} ${id}`);
+        assert.equal(Number(tag[2] ?? 1), end.o, `${lang} ${name} ${id}`);
+        assert.equal(fin.o ?? 1, end.o, `${lang} ${name} ${id}`);
+      }
     }
   }
+});
+
+test("Arabic is drawn, not turned: every point placed from the other side and every move going the other way, with SShield's mark upright", () => {
+  for (const name of Object.keys(SCENES)) {
+    const en = sceneParts(name, "en");
+    const ar = sceneParts(name, "ar");
+    assert.deepEqual(ar.map(p => p.id), en.map(p => p.id), name);
+    en.forEach((part, i) => {
+      const other = ar[i];
+      if (part.o) assert.deepEqual(other.o, [640 - part.o[0], part.o[1]], `${name} ${part.id}`);
+      part.ks.forEach(([t, v], k) => {
+        const [ta, va] = other.ks[k];
+        assert.equal(ta, t, `${name} ${part.id}`);
+        assert.ok(Math.abs(va.x + v.x) < 1e-9 && Math.abs(va.r + v.r) < 1e-9 && va.y == v.y && va.sx == v.sx && va.o == v.o, `${name} ${part.id} ${t}`);
+      });
+    });
+    for (const lang of ["en", "ar"]) {
+      const scene = sceneIn(pages[lang], name);
+      assert.doesNotMatch(scene, /scale\(-1|scaleX\(-1|matrix\(-1/, `${lang} ${name}`);
+      // SShield's mark is placed as drawn, never mirrored or turned.
+      const uses = [...scene.matchAll(/<use [^>]*>/g)].map(m => m[0]);
+      assert.equal(uses.length > 0, name != "levels", `${lang} ${name}`);
+      for (const use of uses) assert.match(use, /^<use href="#[lwv]m" x="[\d.]+" y="[\d.]+" width="[\d.]+" height="[\d.]+"( class="[\w ]+"| fill="#\w+")?\/>$/, `${lang} ${name}: ${use}`);
+    }
+    assert.notEqual(sceneIn(pages.ar, name), sceneIn(pages.en, name), name);
+  }
+});
+
+test("the scenes move transform and opacity only, once, under .js for a reader who has not asked for less motion, and the light set is drawn apart from the dark one", () => {
+  for (const lang of ["en", "ar"]) {
+    const css = read(`scenes-${lang}.css`);
+    assert.equal(css, sceneCss(lang));
+    assert.doesNotMatch(css, /infinite|alternate|animation-iteration-count|animation-timeline|scroll\(|view\(/, lang);
+    // Colours first: the light set, then the dark one under the dark scheme.
+    const quiet = css.indexOf("@media (prefers-reduced-motion:no-preference){");
+    assert.ok(quiet > 0 && css.indexOf("@media (prefers-color-scheme:dark){") < quiet, lang);
+    assert.doesNotMatch(css.slice(0, quiet), /animation|@keyframes|transform/, lang);
+    const motion = css.slice(quiet);
+    // Every animated part is under .js, and waits until page.js says it is on.
+    assert.match(motion, /^@media \(prefers-reduced-motion:no-preference\)\{\.js \.sn:not\(\.is-on\) \*\{animation-play-state:paused!important\}/, lang);
+    for (const [, sel] of motion.matchAll(/\}([^{}@]+)\{(?:transform-origin:[^;]+;)?animation:/g)) assert.match(sel, /^\.js #[lwv]\w+$/, `${lang}: ${sel}`);
+    for (const [, name, body] of motion.matchAll(/@keyframes ([\w-]+)\{((?:[\d.]+%\{[^{}]*\})+)\}/g)) {
+      for (const [, prop] of body.matchAll(/([a-z-]+):/g)) assert.ok(["transform", "opacity", "animation-timing-function"].includes(prop), `${lang} ${name}: ${prop}`);
+    }
+  }
+  // A scene that is still before five seconds needs no pause button; a long
+  // one has one (WCAG 2.2.2). Its timeline ends just after it rests, so the
+  // button reads Play again, and the next scene starts, as it stops.
+  for (const [name, { T }] of Object.entries(SCENES)) {
+    const rest = Math.max(...sceneParts(name, "en").map(({ ks, fin }) => (fin.o == 0 ? ks.at(-2)[0] : ks.at(-1)[0])));
+    assert.equal(LONG.includes(name), rest > 5000, `${name} rests at ${rest} of ${T} ms`);
+    assert.ok(T - rest >= 100 && T - rest <= 200, `${name} rests at ${rest} of ${T} ms`);
+  }
+  // Each role has a colour in each set, chosen for that set.
+  assert.deepEqual(Object.keys(PALETTE.dark), Object.keys(PALETTE.light));
+  for (const role of Object.keys(PALETTE.light)) assert.notDeepEqual(PALETTE.light[role], PALETTE.dark[role], role);
+  // No style attribute or style element: the page's CSP allows only its own sheets.
+  for (const html of [pages.en, pages.ar]) assert.doesNotMatch(html, /\sstyle=|<style/);
 });
 
 test("the pages set their language and direction", () => {
@@ -158,6 +275,17 @@ test("no waitlist bar and no panel: the pages ask no other origin, and the scrip
   assert.match(js, /else \{\s*for \(const part of parts\) part\.classList\.add\("is-in"\);/);
   assert.match(js, /is-waiting/);
   assert.doesNotMatch(js, /setInterval|setTimeout|requestAnimationFrame|scroll/);
+  // A scene plays when nearly all in view, one at a time, stops off screen or
+  // in a hidden tab, and after its end goes back to its start only once wholly
+  // out of view, so it plays again when it comes back.
+  assert.match(js, /intersectionRatio >= \(short \? 0\.5 : 0\.85\)/);
+  assert.match(js, /intersectionRatio < 0\.5/);
+  assert.match(js, /if \(!isIntersecting && target\.classList\.contains\("is-done"\)\) restart\(target\)/);
+  assert.match(js, /document\.hidden \? null : scenes\.find\(/);
+  assert.match(js, /visibilitychange/);
+  assert.match(js, /getAnimations\(\{ subtree: true \}\)/);
+  assert.match(js, /animation\.currentTime = 0/);
+  assert.match(js, /is-held/);
 });
 
 test("the language menu: a globe and the language's name in the header's end and the footer, both languages each in its own (owner, 2026-12-16)", () => {
@@ -604,9 +732,9 @@ test("the hero shows SShield working once, beat by beat, and rests within 5 s, s
   assert.ok(80 + t * 160 + 500 <= 5000);
   for (const lang of ["en", "ar"]) {
     const html = pages[lang];
-    assert.doesNotMatch(html, /class="pause"|aria-pressed/, lang);
     const start = html.indexOf('<section class="hero ink"');
     const hero = html.slice(start, html.indexOf("</section>", start));
+    assert.doesNotMatch(hero, /class="pause"|class="sn-btn"|aria-pressed|<button/, lang);
     // Every beat is in the hero, once.
     for (let n = 1; n <= beats; n++) assert.equal((hero.match(new RegExp(`class="[^"]*\\bs${n}\\b`, "g")) ?? []).length, 1, `${lang} s${n}`);
     // The text column carries no beat and no arrival.
