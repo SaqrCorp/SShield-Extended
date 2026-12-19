@@ -14,17 +14,17 @@
 // cards and icons in site/public/ are drawn by site/scripts/og.mjs. Node 24, no packages; the pages run one
 // same-origin script, /page.js, which only closes an open menu, and work
 // whole without it. The home page is one ink surface, parted by space and
-// hairlines (owner, 2026-12-17): the hero, where the capture stands on a
-// drawn window with pins on its three parts and the notes beside it, the
-// measured numbers in a grid of hairlines (site/numbers.mjs),
-// the warning and Settings, each a row, the privacy line in large type, and
-// every way to get SShield as a full-width row. Each section, page head,
-// answer page and the 404 has one original drawing (site/art.mjs), the
-// sections' at section scale. The inner pages open on the
-// same ink, with their heading, then sit on the page's own colour. In CSS
-// only, the hero's picture grows to its full size as the page scrolls and a
-// menu opens from its button in 150 ms (styles.css, the end). The pictures
-// are cropped captures of SShield in Sadim (SHOTS, below).
+// hairlines (owner, 2026-12-17): the hero, where the capture is docked in a
+// drawn Sadim window with pins on its three parts and the notes under it, the
+// measured numbers in a grid of hairlines (site/numbers.mjs) with the week's
+// runs drawn as a chart, the warning and Settings, each a row, the privacy
+// line in large type, and every way to get SShield as a full-width row. Each
+// section, page head, answer page and the 404 has one original drawing
+// (site/art.mjs), the sections' at section scale. The inner pages open on the
+// same ink, with their heading, then sit on the page's own colour. Parts
+// arrive once as they come into view, the hero shows SShield working once,
+// and a menu opens from its button in 150 ms (styles.css, "Motion"). The
+// pictures are cropped captures of SShield in Sadim (SHOTS, below).
 // Run: node site/build.mjs [outDir]
 //
 // .github/workflows/shield-site-deploy.yml runs it, then
@@ -408,17 +408,18 @@ function shot(name, lang, alt, { priority = false } = {}) {
 // SShield is, then at once the gold button, with no line under it (task first,
 // AGENTS.md: nothing to read between the line and the button; its arrow says
 // it leaves the page for Sadim's download page). Beside them, on SShield's ink
-// (owner, 2026-12-17), SShield at work: the real panel, large, on a drawn
-// page whose ad slots are empty, with the ad and the tracker it stopped drawn
-// in front; three pins on the capture and three notes under it say what each
-// part is (the page, the count on the mark, the panel). The pins and notes
-// count in CSS, so the first screen holds no digits. No version, date or
-// count here. The text and the button never wait for motion (task first),
-// and the capture and the drawn window show at once. Around them SShield
-// does its job once, beat by beat (styles.css, "Motion"): the ad slots are
-// struck, the ad and the tracker arrive and are struck, and each pin arrives
-// with its note; it rests by 3.9 s and plays again only when the hero comes
-// back into view.
+// (owner, 2026-12-17), SShield at work: the real panel, large, docked in a
+// drawn Sadim window where it opens, its own toolbar strip and count joining
+// the window's toolbar, over the page it covers (2026-12-18); three pins on
+// the window and three notes under it say what each part is (the page, the
+// count on the mark, the panel). The pins and notes count in CSS, so the
+// first screen holds no digits. No version, date or count here. The text and
+// the button never wait for motion (task first), and the capture and the
+// drawn window show at once. Around them SShield does its job once, beat by
+// beat (styles.css, "Motion"): the page's two ad slots are struck, its two
+// trackers arrive and are struck, matching the counts in the panel, and each
+// pin arrives with its note; it rests by 3.9 s and plays again only when the
+// hero comes back into view.
 function hero(t) {
   const h = t.hero;
   return `<section class="hero ink" aria-labelledby="hero-title">
@@ -433,10 +434,8 @@ function hero(t) {
         ${art("window", "stage-back")}
         <div class="stage-shot">
           ${shot("panel", t.lang, t.browser.label, { priority: true })}
-          ${[3, 9, 11].map((n, i) => `<span class="pin pin-${i + 1} s${n}" aria-hidden="true"></span>`).join("")}
         </div>
-        ${art("chip-ad", "chip chip-ad s5")}
-        ${art("chip-track", "chip chip-track s7")}
+        ${[3, 9, 11].map((n, i) => `<span class="pin pin-${i + 1} s${n}" aria-hidden="true"></span>`).join("")}
       </div>
       <ol class="notes">
         ${t.browser.steps.map((step, i) => `<li class="s${[4, 10, 12][i]}">${esc(step)}</li>`).join("\n        ")}
@@ -459,9 +458,41 @@ const sectionHead = (id, title, lead, drawing, cls = "") => `<div class="section
       ${art(drawing, `sec-art${cls}`)}
     </div>`;
 
+// The week's publishing runs (site/numbers.json), drawn in the week's cell
+// (2026-12-18): each run a bar at its time in the week, the rules it added
+// above the line and the rules it removed below it, on one scale, over a
+// hairline at each midnight. It says nothing the label does not, and turns
+// with the page in Arabic (styles.css, .chart).
+function weekChart(t) {
+  const { from, to, runs } = MEASURED.week;
+  const [width, height, bar] = [280, 64, 5];
+  const start = Date.parse(from);
+  const span = Date.parse(to) - start;
+  const most = key => Math.max(...runs.map(run => run[key]));
+  const scale = (height - 2) / (most("added") + most("removed"));
+  const base = 1 + most("added") * scale;
+  const x = time => +(((time - start) / span) * (width - bar)).toFixed(1);
+  // A run of a handful of rules still shows as a sliver; a side with no rules
+  // draws no bar.
+  const tall = n => Math.max(1, n * scale);
+  const days = [];
+  for (let day = Math.ceil(start / 86_400_000) * 86_400_000; day < start + span; day += 86_400_000) days.push(`M${+(x(day) + bar / 2).toFixed(1)} 0V${height}`);
+  const bars = runs
+    .map(run => {
+      const at = x(Date.parse(run.at));
+      const up = run.added > 0 ? `<rect class="up" x="${at}" y="${+(base - tall(run.added)).toFixed(1)}" width="${bar}" height="${+tall(run.added).toFixed(1)}"/>` : "";
+      const down = run.removed > 0 ? `<rect class="down" x="${at}" y="${+base.toFixed(1)}" width="${bar}" height="${+tall(run.removed).toFixed(1)}"/>` : "";
+      return up + down;
+    })
+    .join("");
+  const label = fill(t.lists.chart, { runs: formatNumber(runs.length, t.lang), added: formatNumber(most("added"), t.lang), removed: formatNumber(most("removed"), t.lang) });
+  return `<svg class="chart" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${esc(label)}" focusable="false"><path class="day" d="${days.join("")}"/><path class="base" d="M0 ${+base.toFixed(1)}H${width}"/>${bars}</svg>`;
+}
+
 // The measured numbers (site/numbers.mjs), one a cell in a grid of
-// hairlines: the number in large type, what it counts, and where and when it
-// was counted, as a link. A number of zero is left out there.
+// hairlines: the number in large type, what it counts, the week's runs drawn
+// under this week's number, and where and when it was counted, as a link. A
+// number of zero is left out there.
 function figures(t) {
   const l = t.lists;
   const day = iso => formatDay(iso, t.lang);
@@ -469,11 +500,11 @@ function figures(t) {
   const to = new Date(MEASURED.week.to);
   const sameMonth = from.getUTCMonth() == to.getUTCMonth() && from.getUTCFullYear() == to.getUTCFullYear();
   const start = sameMonth ? formatNumber(from.getUTCDate(), t.lang) : day(MEASURED.week.from);
-  const source = n => (n.id == "week" ? fill(l.sources.week, { from: start, to: day(n.at) }) : fill(l.sources.manifest, { date: day(n.at) }));
+  const source = n => (n.id == "week" ? fill(MEASURED.week.first ? l.sources.weekFirst : l.sources.week, { from: start, to: day(n.at) }) : fill(l.sources.manifest, { date: day(n.at) }));
   const cells = NUMBERS.map(
     (n, i) => `<li class="figure" data-reveal="${i + 1}">
         <p class="figure-n"><data value="${n.value}">${formatNumber(n.value, t.lang)}</data></p>
-        <p class="figure-text">${esc(l.items[n.id])}</p>
+        <p class="figure-text">${esc(l.items[n.id])}</p>${n.id == "week" ? `\n        ${weekChart(t)}` : ""}
         <a class="figure-source" href="${esc(n.source)}">${esc(source(n))}</a>
       </li>`
   ).join("\n      ");
