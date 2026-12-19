@@ -11,6 +11,7 @@ import { readFileSync } from "node:fs";
 import { domainToASCII, domainToUnicode } from "node:url";
 import { BRANDS, ALLOWED } from "../lib/brands.mjs";
 import {
+  CONFUSABLES,
   distance,
   makeMatcher,
   punycodeDecode,
@@ -18,6 +19,7 @@ import {
   skeleton,
 } from "../lib/lookalike.mjs";
 import { EXCLUDED_TOKENS, build } from "../tools/brands.mjs";
+import { table as confusablesTable } from "../tools/confusables.mjs";
 
 const json = path => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), "utf8"));
 
@@ -180,6 +182,50 @@ test("it needs the brand's token whole, not a piece of a word", () => {
   // A short brand does not trigger the long-token rules.
   assert.equal(kind("paypals.com"), null);
   assert.equal(kind("paypalx.org"), null);
+});
+
+test("Unicode's confusables catch letters the hand-picked table missed", () => {
+  // Armenian oh, Devanagari zero and Armenian ayb read as o, o and w. None of
+  // these hosts was named before the UTS #39 table: "google" and "facebook"
+  // are too short for the typosquat rule.
+  const cases = {
+    "g\u0585\u0585gle.com": "google:homoglyph",
+    "faceb\u0585\u0585k.com": "facebook:homoglyph",
+    "g\u0966\u0966gle.com": "google:homoglyph",
+    "\u0561ellsfargo.com": "wellsfargo:homoglyph",
+  };
+  for (const [host, want] of Object.entries(cases)) {
+    const ascii = domainToASCII(host);
+    assert.match(ascii, /^xn--/, host);
+    assert.equal(kind(ascii), want, host);
+  }
+  // Arabic-Indic digits and Arabic letters that read as l and o.
+  assert.equal(skeleton("paypa\u0661"), skeleton("paypal"));
+  assert.equal(skeleton("g\u0665\u0665gle"), skeleton("google"));
+  // An Arabic, Hebrew or Russian name stays itself where its letters do not all read as Latin.
+  assert.equal(kind(domainToASCII("\u0645\u062b\u0627\u0644.com")), null);
+  assert.equal(kind(domainToASCII("\u043f\u0440\u0438\u043c\u0435\u0440.com")), null);
+});
+
+test("the browser and the crawler read the same letters as Latin, from tools/confusables.mjs", async () => {
+  const crawler = await import("../crawler/src/domain.mjs");
+  assert.deepEqual([...crawler.CONFUSABLES].sort(), [...CONFUSABLES].sort());
+  assert.ok(CONFUSABLES.size > 150);
+  for (const [ch, to] of CONFUSABLES) {
+    assert.match(to, /^[a-z0-9]$/, ch);
+    assert.ok(ch.codePointAt(0) >= 0x80, to);
+  }
+  const text = [
+    "0585 ;\t006F ;\tMA\t# ARMENIAN SMALL LETTER OH",
+    "0555 ;\t004F ;\tMA\t# ARMENIAN CAPITAL LETTER OH: an upper-case target",
+    "1D41A ;\t0061 ;\tMA\t# MATHEMATICAL BOLD SMALL A: NFKC already reads it",
+    "0966 ;\t006F ;\tMA\t# DEVANAGARI DIGIT ZERO",
+    "0D20 ;\t006F ;\tMA\t# MALAYALAM LETTER TTHA: a script left out",
+    "0445 ;\t0078 ;\tMA\t# CYRILLIC SMALL LETTER HA",
+    "01BD ;\t0035 ;\tMA\t# a digit target, kept only without a letter",
+    "05AD ;\t0596 ;\tMA\t# HEBREW ACCENT DEHI: not a Latin target",
+  ].join("\n");
+  assert.deepEqual(confusablesTable(text), { 5: "\u01bd", o: "\u0585\u0966", x: "\u0445" });
 });
 
 test("the matcher survives a suffix list that fails", () => {

@@ -11,6 +11,7 @@ secured: `docs/SECURITY-BASELINE.md`.
 | Tests (as CI) | `node --test test/*.test.mjs`; `node tools/brands.mjs --check`; `cargo test --locked` in `engine/` |
 | Crawler | `npm ci && npm test` in `crawler/` and `crawler-worker/` |
 | Brand list | edit `crawler/data/brands.json`, then `node tools/brands.mjs` (writes `lib/brands.mjs`) |
+| Look-alike table | `node tools/confusables.mjs confusables.txt` (Unicode's UTS #39 file; the tool says where), pasted into `lib/lookalike.mjs` and `crawler/src/domain.mjs` |
 | Page | `node site/build.mjs` (writes `site/dist/`); `node site/scripts/numbers.mjs` measures its numbers again |
 | Zone baseline | `node tools/zone-baseline.mjs` (plan), `--apply` (writes; owner only, needs `CLOUDFLARE_API_TOKEN`) |
 | Site audit | `node tools/site-audit.mjs [--out DIR]`; daily in `.github/workflows/site-audit.yml` |
@@ -103,6 +104,9 @@ secured: `docs/SECURITY-BASELINE.md`.
 - **Workers.** An entry exports only `default`. No `account_id` in any `wrangler.toml`. Wrangler is
   `npx wrangler@4.173.1`, never installed.
 - **Workflows.** `ubuntu-24.04`, actions pinned by commit, `permissions: {}` at the top and grants per job.
+  Checkouts keep no token, `npm ci` has `--ignore-scripts`, a `run:` script holds no `${{ }}` (values come through
+  `env:`), and only the publish workflow's `sign` job names the signing key; it runs no package
+  (`test/workflows.test.mjs`).
 - **Free plans only.** Every Cloudflare feature used must be on a free plan; say so with its source and date in
   `docs/SECURITY-BASELINE.md` or `docs/DEPENDENCIES.md`, and mark what the documentation did not settle as not
   verified.

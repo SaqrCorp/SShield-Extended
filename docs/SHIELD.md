@@ -301,7 +301,7 @@ decide as stated) and `changes` (per list, rules added and removed and up to fiv
 | `fetch.mjs <dir>` | Downloads every list with its last ETag, keeps the old file when a download fails; copies SShield's own lists from `filters/` |
 | `crawler-list.mjs <dir>` | Fetches SShield's own crawler list with `SHIELD_CRAWLER_TOKEN`, in the publish workflow's `crawler` job; writes an empty file when the crawler is down |
 | `resources.mjs <uBlock checkout> <out.json>` | Builds the stand-ins and scriptlets file (202 resources from uBlock Origin 1.77.4 at `107ff911`, 521,313 bytes, 35 needing trust; verified 2026-12-15) |
-| `build.mjs --lists <dir> --out <dir>` | Builds the manifest payload and `files/<sha256>.txt`, refuses what Sadim would refuse; `--resources` adds the resources file, `--resources-source`, `--resources-licence` and `--resources-licence-url` its origin |
+| `build.mjs --lists <dir> --out <dir>` | Builds the manifest payload and `files/<sha256>.txt`, refuses what Sadim would refuse; `--resources` adds the resources file, `--resources-source`, `--resources-licence` and `--resources-licence-url` its origin. A bundle lives 7 days (`DEFAULT_DAYS`) unless `--days` says otherwise; with `--previous` it refuses a serial that is not above the published bundle's, or an issue time before it (`assertFollows`, section 6.6) |
 | `previous.mjs <dir>` | Downloads the bundle the server serves now, checks its signature and hashes, for `build.mjs --previous` (the drop guard and the change counts); writes nothing on the first publish |
 | `emergency.mjs <entries.json> <out.json> --serial <n>` | Builds an emergency payload, 72 hours by default |
 | `sign.mjs keygen / sign / verify / test-key` | Ed25519 keys and envelopes, Node's own crypto |
@@ -310,12 +310,14 @@ decide as stated) and `changes` (per list, rules added and removed and up to fiv
 ### 6.1 Fetching and the server
 
 One server job fetches the upstream lists, never each browser: list hosts see one request per run, not one per user.
-`.github/workflows/shield-publish.yml` is scheduled every 6 hours on `main`, as often as the browser checks the bundle. GitHub starts scheduled runs late or skips them under load, so in practice a new bundle arrives about once a day (14 to 22 hours apart in December 2026). Its first job holds no secret: it runs
+`.github/workflows/shield-publish.yml` is scheduled every 6 hours on `main`, as often as the browser checks the bundle. GitHub starts scheduled runs late or skips them under load, so in practice a new bundle arrives about once a day (14 to 22 hours apart in December 2026). Its build job holds no secret: it runs
 `previous.mjs`, `fetch.mjs`, `resources.mjs` on uBlock Origin 1.77.4 (checked out at the tag's commit) and
-`build.mjs --previous --resources`, and keeps the bundle as an artifact. Its second job runs in
-the `shield` environment: it signs the manifest and the emergency file, checks the result with `sign.mjs verify` and
-`scripts/check-protection.mjs --manifest` (so a bundle that the browser or the release gate would refuse is never
-deployed), checks Cloudflare's free limits (25 MiB a file, 20,000 files), and deploys:
+`build.mjs --previous --resources`, then the bundle's canaries with the engine itself (section 6.6), and keeps the
+bundle as an artifact. The next two jobs run in the `shield` environment and each names one secret. `sign` holds the
+signing key and runs this repository's Node scripts and nothing else: it signs the manifest and the emergency file,
+checks the result with `sign.mjs verify` and `tools/check-live.mjs --manifest` (so a bundle that the browser or the
+release gate would refuse is never deployed) and checks Cloudflare's free limits (25 MiB a file, 20,000 files).
+`deploy` holds the Cloudflare token, verifies the signed files again and uploads them with Wrangler:
 
 ```
 <server>/manifest.json
@@ -325,7 +327,7 @@ deployed), checks Cloudflare's free limits (25 MiB a file, 20,000 files), and de
 
 The server is a Cloudflare Worker of its own, `sadim-shield` (`wrangler.toml`): static assets only, no script,
 so it needs no database and does not depend on the site Worker. Static assets are free and not counted against the
-100,000 Worker requests a day. `emergency.json` is signed in every deploy so the 30-minute check never meets a 404: a file still in force is carried over as it is, otherwise an empty one (no rules, 10 days) is signed, which withdraws nothing. A deploy replaces every file, so emergency rules are published by committing them to this job (open, section 11), not by uploading a file. `updates.json` is not published yet.
+100,000 Worker requests a day. `emergency.json` is signed in every deploy so the 30-minute check never meets a 404: a file still in force is carried over as it is, otherwise an empty one (no rules, 3 days, section 6.6) is signed, which withdraws nothing. A deploy replaces every file, so emergency rules are published by committing them to this job (open, section 11), not by uploading a file. `updates.json` is not published yet.
 
 `<server>` is `sadim.shield.server`, `https://sadim-shield.sqr.workers.dev/` by default. The browser accepts
 only an `https` server, sends no cookies (`credentials: "omit"`), revalidates with `If-None-Match`, gives up after 60
@@ -340,9 +342,11 @@ Schedule: the first check runs when the browser is idle after start-up; then eve
 
 `PINNED_KEYS` in `SadimShieldRules.sys.mjs` lists the Ed25519 public keys Sadim accepts. The production key, made
 with `sign.mjs keygen`, is pinned there and in `lib/rules.mjs`. The private half lives only in the `shield`
-environment of this repository (main only) as the secret `SADIM_SHIELD_SIGNING_KEY`, and only
-`shield-publish.yml` reads it: never a file in the repository, never another workflow, never the server that serves
-the bundles (the browser's `tests/security` checks the workflows).
+environment of this repository (main only) as the secret `SADIM_SHIELD_SIGNING_KEY`, and only the `sign` job of
+`shield-publish.yml` reads it, a job that runs no package, holds no other secret and uses only GitHub's own actions:
+never a file in the repository, never another workflow or job, never the server that serves the bundles
+(`test/workflows.test.mjs` here and the browser's `tests/security` check the workflows). Whoever steals the
+Cloudflare token can serve only files the key signed (section 6.6).
 
 The **TEST key** is public on purpose: its private half is SHA-256 of a seed written in the source, so anyone can sign
 test bundles (`sign.mjs sign --test`). Sadim accepts it only when `sadim.shield.testKey` is true, and a build on the `release` update channel
@@ -400,6 +404,47 @@ To undo a bundle that clients installed:
 
 Never sign an old payload again with its old serial: clients ignore it. Rolling back the page and the crawler, and
 restoring their databases, is in `docs/OPERATIONS.md`.
+
+### 6.6 Old bundles, frozen servers and canaries
+
+The Update Framework (TUF) names the two attacks on an update channel that a signature alone does not stop
+(`docs/research/2026-12-18-sshield-hardening.md`, section 3):
+
+- **Rollback**: an old signed bundle is served again, to undo a fix or a newly listed site. A client takes only a
+  newer serial (6.4, step 3), as TUF requires. The publish side keeps its half: `build.mjs` refuses a serial that is
+  not above the published bundle's, and an issue time before it (`assertFollows`), so a slow clock or a typed serial
+  fails the run instead of publishing a bundle every client ignores. The workflow's serial is the time, so it only
+  goes up; a serial far in the future would leave every later bundle ignored.
+- **Freeze**: the same old files are served for ever, so a client never learns of new rules. Each signed file carries
+  its own end. A bundle lives 7 days (`DEFAULT_DAYS` in `tools/build.mjs`; it was 30), what the release gate allows,
+  and 28 runs of the 6-hour job. An empty emergency file lives 3 days (it was 10), as long as one with rules does by
+  default. The example repository of python-tuf, TUF's reference implementation, signs its snapshot and targets for
+  7 days, and Sigstore signs its online metadata again at least every 3 days.
+
+What a client does with an expired file is Sadim's choice and is unchanged: an expired bundle still loads, with
+"These lists are old" in Settings, because old rules protect more than none; an expired emergency file is refused. A
+client that holds a file revalidates with `If-None-Match` and does not read it again, so the shorter lives change
+what a new install accepts from a stale or copied server: a bundle at most 7 days old, not 30, while Sadim's own
+limit stays 45 days.
+
+Whoever holds the Cloudflare token can serve any file, but only files the pinned key signed: old bundles, which
+clients with a newer one ignore and new installs take only while they live, or no file, which clients retry. Whoever
+holds the signing key can sign anything; it is read by the `sign` job only (6.2).
+
+**Canaries before signing.** Every client runs the manifest's canaries on the compiled engine and refuses a bundle
+that fails one (6.4, step 8), then keeps lists that only grow older. The build job runs the same canaries first
+(`engine/examples/canaries.rs` on the built bundle, each list with its category and trust), so a failure stops the
+publish and shows on the run page. A page load is stopped only by the emergency file, a dangerous list or a harmful
+list (5.3), so the `document` allow canaries guard against a poisoned or broken dangerous list that names a whole
+provider. They are sign-in pages people use every day, each on a domain verified in `crawler/data/brands.json`:
+Google, Microsoft, PayPal and WhatsApp, and Al Rajhi Bank, Emirates NBD, the National Bank of Egypt and Absher
+(`test/rules.test.mjs` keeps a bank, a government service, a payment service, a mail or sign-in service and a social
+network among them).
+
+When a canary fails, the run names the request, the rule and the list. Find the entry in that list's source. If a
+dangerous list names the whole site, add the host to `allowlist.txt`, which takes a site when "the build log shows it
+was listed whole": the failing canary is that log. If a harmful list's rule blocks it, pin or drop that list until
+upstream fixes it (6.5, step 1). Then run the job again. Do not remove a canary to make a run pass.
 
 ## 7. Interface
 
@@ -517,7 +562,8 @@ not committed.
 | Check | Where | Covers |
 | --- | --- | --- |
 | `cargo fmt --check`, `cargo test --locked`, `cargo build --examples` in `engine/` | CI (`shield-tests.yml`) and locally | Blocking, exceptions, emergency precedence, page loads, stand-ins, `$removeparam` types, SShield's tracking-parameter list, `urlskip=` steps and page loads, hiding, scriptlet scopes, bad input, dangerous hosts and links, URL expressions (the vectors in `test/vectors/`, shared with the Node suite), the link hash; the measurement tools build (`examples/danger.rs`, section 12.4) |
-| `node --test test/*.test.mjs` | Same | Envelopes and keys, every manifest and emergency check, limits, the drop guard, canaries, rollout, procedural selectors, the resources and publish tools, dangerous-site cleaning and link hashes equal to Rust's, refused hosts, the look-alike matcher and brand data, signing keys, the Cloudflare account check, the page and its waitlist |
+| `node --test test/*.test.mjs` | Same | Envelopes and keys, every manifest and emergency check, limits, the drop guard, canaries, rollout, procedural selectors, the resources and publish tools, the bundle's life and serial order, dangerous-site cleaning and link hashes equal to Rust's, refused hosts, the look-alike matcher with Unicode's confusables and brand data, signing keys, the Cloudflare account check, the page and its waitlist; every workflow's permissions, pins, scripts and checkouts, and the one job that names the signing key (`test/workflows.test.mjs`) |
+| `engine/examples/canaries.rs` on the built bundle | The publish workflow's build job | Every canary is decided as stated by the engine, with each list's category, before the bundle is signed (section 6.6) |
 | `node tools/brands.mjs --check` | Same | `lib/brands.mjs` is in step with `crawler/data/brands.json` |
 | `npm test` in `crawler/` and `crawler-worker/` | CI (`shield-crawler-tests.yml`) | The crawler and its Worker (`docs/DETECTION.md` section 13) |
 | The browser's `tests/shield/smoke.py` | By hand, against a built Sadim | End to end with a local web and a TEST-signed server: install with no restart, blocking, stand-ins, address cleaning, hiding, scriptlets, the panel, emergency rules, refusals, Settings and the dangerous-site page |
@@ -556,7 +602,9 @@ secret, and remove the old key after a bundle signed with the new one is live.
 ### 11.2 Open
 
 1. **Server.** A way to publish emergency rules through the job, and `updates.json` (section 8). The browser
-   repository's copy of the publish workflow must build the resources file too until publishing moves here.
+   repository's copy of the publish workflow must build the resources file too until publishing moves here, and
+   should take this one's canaries step, its `sign` and `deploy` jobs, the 7-day bundle and the 3-day empty
+   emergency file (sections 6.1, 6.2 and 6.6).
 2. **Legal review** of bundling GPL-3.0 and CC BY-SA lists and the GPL-3.0 uBlock Origin resources as data beside an
    MPL-2.0 browser.
 3. **Peter Lowe's list, OpenPhish and URLhaus**: permission for commercial use, or they stay out (section 4.3).
@@ -732,8 +780,9 @@ back" and "I trust this site". Nothing is sent, nothing is logged, and no list h
   actor: it does not wait for a bundle. Frames are not watched.
 - **What it names**, for a host that is not a brand's own, not on the allowed list and not under a site the person
   trusts: the brand's domain left of the real one (`paypal.com.example.net`); a homoglyph (`paypa1`, Cyrillic or
-  Greek letters, punycode decoded, `rn` for `m`); the brand split by hyphens (`wells-fargo`); the brand's word as a
-  hyphen part (`nbe-login`, `secure-paypal`); a token of nine letters or more inside a longer word; a token of eight or
+  Greek letters, punycode decoded, `rn` for `m`, and the letters of eight scripts and the digits that Unicode's
+  confusables, UTS #39 18.0.0, read as one Latin letter or digit: Armenian `օ` and Devanagari `०` for `o`,
+  Arabic-Indic `١` for `l`); the brand split by hyphens (`wells-fargo`); the brand's word as a hyphen part (`nbe-login`, `secure-paypal`); a token of nine letters or more inside a longer word; a token of eight or
   more with one slip (two from twelve). It does not name a brand's label under another suffix (`paypal.example`):
   too many real regional sites do that.
 - **Data.** `tools/brands.mjs` writes `SadimShieldBrands.sys.mjs` from `crawler/data/brands.json` and the
@@ -757,7 +806,10 @@ back" and "I trust this site". Nothing is sent, nothing is logged, and no list h
   switch. "I trust this site" stores the permission `sadim-shield-lookalike` for the site's origin (the private session
   only, in a private window). There is no list of these sites in Settings yet; "Forget about this site" clears it.
 - **Limits.** A homoglyph the table does not list is missed, and so is a brand that is not in the list: the list
-  carries about a hundred. A brand's own site that the data does not name can be warned about by mistake (the person can
-  trust it, and a pull request can add the domain). Only login and card fields start a check: a page that asks for
+  carries about a hundred. The table (`CONFUSABLES` in `lib/lookalike.mjs`) is the hand-picked pairs plus 162 pairs
+  that `tools/confusables.mjs` takes from Unicode's `confusables.txt` (Unicode License v3, `NOTICE`); a character
+  Unicode reads as two letters is not in it. Brand tokens are Latin only, so an Arabic look-alike of an Arabic name
+  is not compared yet (`docs/research/2026-12-18-sshield-hardening.md`, section 5). A brand's own site that the data
+  does not name can be warned about by mistake (the person can trust it, and a pull request can add the domain). Only login and card fields start a check: a page that asks for
   an account number in a plain field gets no bar. Not measured: the cost of the field scan on a large page
   (UNVERIFIED; capped at 300 inputs per pass).

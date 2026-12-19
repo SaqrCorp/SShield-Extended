@@ -19,6 +19,11 @@ Plans, not results. Each item names what it needs and how we will know it works.
 5. **More dangerous-site sources** whose licence allows a business to ship them: PhishTank and the CC0 abuse.ch sets
    (Feodo Tracker, SSLBL) fetched from mirrors that are not on a refused host; HaGeZi's lists (GPL-3.0, the licence
    ships with them). Not OpenPhish Community, free URLhaus, ThreatFox or MalwareBazaar, or Disconnect.
+6. **Hardening, the next steps**, each with its cost in `docs/research/2026-12-18-sshield-hardening.md` section 8.
+   In Sadim: a serial floor and a shorter accepted life for bundles, a scam check on full screen with a lock, and
+   the Arabic address rules of RFC 5892 and RFC 5564. Here: the signing key in its own environment (the owner's
+   call), lockfiles for Wrangler and the actions, a Cloudflare token with an end date, and a wallet that is not one
+   for the crawler. Done when each is built or refused with its reason.
 
 ## Now: Saqr Tech's own sites, mail and dashboards
 
