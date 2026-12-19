@@ -27,6 +27,9 @@
 //     GET  pending?limit=N   the emails to send, oldest first
 //     POST sent {ids}        marks them sent
 //     GET  entries           counts per feature and state, and the rows
+//     GET  revenue           what SShield could earn, for Wasl's /admin
+//                            "Revenue and marketing" (REVENUE): nothing
+//                            is on sale and nothing is sponsored
 //
 // waitlist/features.json names each feature in both languages, its link and
 // whether it is open; whoever ships a feature sets open: true in that pull
@@ -37,13 +40,15 @@
 //
 // Kept per row: the email (trimmed, lowercased), the feature, the page's
 // language, the state, a random token for its links and three dates. To limit
-// tries the network address is counted under a keyed hash whose key is made
-// each hour, and the key and the counts are deleted within two hours.
+// tries the network address (site/worker/visitor.mjs) is counted under a keyed
+// hash whose key is made each hour, and the key and the counts are deleted
+// within two hours.
 
-import { linkOrigin, WASL } from "../../lib/hosts.mjs";
+import { canonicalOrigin, linkOrigin, WASL, WASL_PREVIOUS } from "../../lib/hosts.mjs";
 import FEATURE_FILE from "../../waitlist/features.json" with { type: "json" };
 import { content } from "../content.mjs";
 import { FORM_IN_PAGE, waitlistForm } from "../waitlist-form.mjs";
+import { visitorAddress } from "./visitor.mjs";
 
 export const APP = FEATURE_FILE.app;
 export const FEATURE_LIST = Object.freeze(FEATURE_FILE.features);
@@ -52,8 +57,12 @@ export const LOCALES = Object.freeze(["en", "ar"]);
 export const STATES = Object.freeze(["unconfirmed", "confirmed", "notified"]);
 
 // Wasl publishes its waitlist key here: the raw 32-byte Ed25519 public key in
-// base64url. Wasl's address is server.json's wasl (lib/hosts.mjs).
-export const WASL_KEY_URL = new URL(".well-known/saqr-waitlist-key", WASL).href;
+// base64url. Wasl's address is server.json's wasl (lib/hosts.mjs); its
+// workers.dev address before the move (previous.wasl) keeps answering and is
+// asked when the first cannot be read.
+const KEY_PATH = ".well-known/saqr-waitlist-key";
+export const WASL_KEY_URL = new URL(KEY_PATH, WASL).href;
+export const WASL_KEY_URLS = Object.freeze([...new Set([WASL_KEY_URL, new URL(KEY_PATH, WASL_PREVIOUS).href])]);
 export const SIGNATURE_HEADER = "x-saqr-waitlist";
 
 const MINUTE = 60_000;
@@ -185,29 +194,43 @@ export async function join(db, entry, now) {
   );
 }
 
-const NO_STORE = { "cache-control": "no-store", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer" };
+// HSTS as site/public/_headers sends it (docs/SECURITY-BASELINE.md, "Websites").
+const NO_STORE = { "cache-control": "no-store", "strict-transport-security": "max-age=31536000; includeSubDomains", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer" };
 // The same policy as site/public/_headers, for the pages this script answers with.
-export const PAGE_CSP =
-  "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+export const PAGE_CSP = `default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; manifest-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`;
 
 const notFound = () => new Response("Not found", { status: 404, headers: NO_STORE });
 const statePath = (lang, state) => `${lang == "ar" ? "/ar" : ""}/waitlist/${state}/`;
 
-function see(url, lang, state) {
-  return new Response(null, { status: 303, headers: { location: new URL(statePath(lang, state), url).href, ...NO_STORE } });
+// `at` is the origin the form was posted from: the page's canonical address
+// (through the forwarder) or its workers.dev host, so the reader stays on it.
+function see(at, lang, state) {
+  return new Response(null, { status: 303, headers: { location: new URL(statePath(lang, state), at).href, ...NO_STORE } });
 }
 
+/**
+ * The origins a form on this page is posted from: the host the request came
+ * to, and the canonical address, whose forwarder passes the browser's Origin
+ * on unchanged.
+ */
+export const formOrigins = url => [new URL(url).origin, canonicalOrigin("site")].filter(Boolean);
+
 const pageHeaders = { "content-type": "text/html; charset=utf-8", "content-security-policy": PAGE_CSP, ...NO_STORE };
+// The form written again keeps the waitlist page's Referrer-Policy
+// (site/public/_headers): under no-referrer a browser posts it with
+// Origin: null, handleJoin refuses that, and the corrected email is lost.
+export const PAGE_REFERRER = "strict-origin-when-cross-origin";
+const formHeaders = { ...pageHeaders, "referrer-policy": PAGE_REFERRER };
 
 // A post with a field in error: the built waitlist page in the form's
 // language, its form written again with each error beside its field and what
 // was typed (site/waitlist-form.mjs). Without the page, the check page.
-async function formAgain(url, env, entry) {
+async function formAgain(url, origin, env, entry) {
   const asset = env.ASSETS && (await env.ASSETS.fetch(new Request(new URL(content[entry.lang].waitlist.path, url))));
   const html = asset?.ok ? await asset.text() : "";
-  if (!FORM_IN_PAGE.test(html)) return see(url, entry.lang, "check");
+  if (!FORM_IN_PAGE.test(html)) return see(origin, entry.lang, "check");
   const form = waitlistForm(content[entry.lang], entry);
-  return new Response(html.replace(FORM_IN_PAGE, () => form), { status: 400, headers: pageHeaders });
+  return new Response(html.replace(FORM_IN_PAGE, () => form), { status: 400, headers: formHeaders });
 }
 
 /**
@@ -218,20 +241,20 @@ export async function handleJoin(request, env, { now = Date.now() } = {}) {
   const url = new URL(request.url);
   if (request.method != "POST") return new Response("Method not allowed", { status: 405, headers: { allow: "POST", ...NO_STORE } });
   // A browser sends Origin with every form post; a missing or foreign one is not this page.
-  if (request.headers.get("origin") != url.origin) return new Response("Forbidden", { status: 403, headers: NO_STORE });
+  const origin = request.headers.get("origin");
+  if (!formOrigins(url).includes(origin)) return new Response("Forbidden", { status: 403, headers: NO_STORE });
   const type = request.headers.get("content-type") ?? "";
   const text = await request.text();
   if (!/^application\/x-www-form-urlencoded\b/i.test(type) || text.length > LIMITS.bodyBytes) {
-    return see(url, "en", "check");
+    return see(origin, "en", "check");
   }
   const entry = readJoin(new URLSearchParams(text));
-  if (entry.trap) return see(url, entry.lang, "thanks");
-  if (entry.problems) return formAgain(url, env, entry);
-  if (!env.DB) return see(url, entry.lang, "busy");
-  const address = request.headers.get("cf-connecting-ip") ?? "";
-  if (!(await countJoin(env.DB, address, now))) return see(url, entry.lang, "busy");
+  if (entry.trap) return see(origin, entry.lang, "thanks");
+  if (entry.problems) return formAgain(url, origin, env, entry);
+  if (!env.DB) return see(origin, entry.lang, "busy");
+  if (!(await countJoin(env.DB, visitorAddress(request), now))) return see(origin, entry.lang, "busy");
   await join(env.DB, entry, now);
-  return see(url, entry.lang, "thanks");
+  return see(origin, entry.lang, "thanks");
 }
 
 // The slot in the built leave page's form action (site/build.mjs statePage)
@@ -291,24 +314,33 @@ export async function handleLeave(request, env) {
 // ---- Wasl's API -----------------------------------------------------------
 
 /**
- * Wasl's public key, fetched from WASL_KEY_URL and kept an hour. Returns null
- * when it cannot be fetched or is not 32 bytes, so every request is refused.
+ * Wasl's public key, fetched from the first of WASL_KEY_URLS that answers
+ * with one and kept an hour. Returns null when none can be fetched or none is
+ * 32 bytes, so every request is refused.
  */
-export function waslKeySource({ fetch: get = (...a) => fetch(...a), url = WASL_KEY_URL } = {}) {
+export function waslKeySource({ fetch: get = (...a) => fetch(...a), urls = WASL_KEY_URLS } = {}) {
   let cached = null;
-  return async now => {
-    if (cached && now - cached.at < LIMITS.keyCacheMs) return cached.key;
+  const read = async url => {
     try {
       const res = await get(url, { headers: { accept: "text/plain" } });
       if (!res.ok) return null;
       const raw = fromBase64url((await res.text()).trim());
       if (!raw || raw.length != 32) return null;
-      const key = await crypto.subtle.importKey("raw", raw, { name: "Ed25519" }, false, ["verify"]);
-      cached = { key, at: now };
-      return key;
+      return await crypto.subtle.importKey("raw", raw, { name: "Ed25519" }, false, ["verify"]);
     } catch {
       return null;
     }
+  };
+  return async now => {
+    if (cached && now - cached.at < LIMITS.keyCacheMs) return cached.key;
+    for (const url of urls) {
+      const key = await read(url);
+      if (key) {
+        cached = { key, at: now };
+        return key;
+      }
+    }
+    return null;
   };
 }
 
@@ -510,8 +542,23 @@ export async function handleApi(request, env, { now = Date.now(), key = defaultK
     return json({ updated });
   }
   if (route == "GET /waitlist/api/entries") return json(await entries(env.DB, features));
+  if (route == "GET /waitlist/api/revenue") return json(REVENUE);
   return notFound();
 }
+
+/**
+ * What SShield could earn, in the shape every app answers Wasl with
+ * (SaqrCorp/Wasl packages/core/src/revenue.ts): the planned Business and
+ * Enterprise terms (COMMERCIAL.md), with no price and no switch, since
+ * nothing is on sale. SShield shows no sponsored content, has no API plans
+ * and no keys.
+ */
+export const REVENUE = Object.freeze({
+  streams: [{ id: "hosted-tiers", state: "planned", switchName: null, priced: false }],
+  sponsored: null,
+  plans: [],
+  keys: [],
+});
 
 /** The calendar date `months` before `now`, in ms. */
 export function monthsBefore(now, months) {

@@ -14,18 +14,21 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
-import { statePage, waitlistPage, WAITLIST_STATES, page } from "../site/build.mjs";
+import { page, productsPage, statePage, WAITLIST_STATES, waitlistPage } from "../site/build.mjs";
 import { content } from "../site/content.mjs";
 import { SETTINGS, SITE } from "../lib/hosts.mjs";
 import worker from "../site/worker/index.mjs";
+import { CLIENT_IP_HEADER, visitorAddress } from "../site/worker/visitor.mjs";
 import {
   APP,
   FEATURES,
   FEATURE_LIST,
   LIMITS,
   PAGE_CSP,
+  PAGE_REFERRER,
   SIGNATURE_HEADER,
   WASL_KEY_URL,
+  WASL_KEY_URLS,
   base64url,
   cleanEmail,
   handleApi,
@@ -35,6 +38,7 @@ import {
   monthsBefore,
   network,
   prune,
+  readJoin,
   signedText,
   waslKeySource,
 } from "../site/worker/waitlist.mjs";
@@ -43,8 +47,11 @@ const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const MIGRATIONS = ["0001_waitlist.sql", "0002_waitlist_automatic.sql"].map(f => read(`../site/migrations/${f}`));
 const NOW = Date.parse("2026-12-13T12:00:00Z");
 const DAY = 86_400_000;
-// The page's public origin (server.json through lib/hosts.mjs), where its pages answer without a redirect.
+// The page's public origin (server.json through lib/hosts.mjs): its canonical
+// address, answered by the forwarder, which passes the browser's Origin on.
 const ORIGIN = new URL(SITE).origin;
+// The page Worker's own host, which the forwarder fetches and old links name.
+const WORKER_ORIGIN = new URL(SETTINGS.site).origin;
 
 // A D1-shaped database over node:sqlite: run, first, all and batch.
 function makeDb({ migrations = MIGRATIONS } = {}) {
@@ -248,6 +255,16 @@ test("the email and features are checked against fixed rules", async () => {
   // A post that is not the form at all.
   const odd = new Request(`${ORIGIN}/waitlist/join`, { method: "POST", headers: { origin: ORIGIN, "content-type": "text/plain" }, body: "x" });
   assert.equal(where(await handleJoin(odd, env, { now: NOW })), "/waitlist/check/");
+
+  // The form written again posts like the first one: a browser sends Origin
+  // only under the assets' Referrer-Policy, never under no-referrer.
+  const res = await handleJoin(post({ ...good, email: "still not" }), env, { now: NOW });
+  assert.equal(res.headers.get("referrer-policy"), PAGE_REFERRER);
+  assert.ok(read("../site/public/_headers").includes(`Referrer-Policy: ${PAGE_REFERRER}\n`));
+  // What that browser sends then is taken, and lands on the thanks page.
+  const retry = await handleJoin(post(good), env, { now: NOW });
+  assert.equal(retry.status, 303);
+  assert.match(retry.headers.get("location"), /\/waitlist\/thanks\/$/);
 });
 
 test("a form from another origin, or with no Origin, is refused; a filled honeypot keeps nothing", async () => {
@@ -309,6 +326,7 @@ test("Wasl's API answers only a good signature, made in the last 5 minutes, once
     stale: await w.signed("GET", "/waitlist/api/entries", { at: NOW - LIMITS.skewMs - 1000 }),
     future: await w.signed("GET", "/waitlist/api/entries", { at: NOW + LIMITS.skewMs + 1000 }),
     unknownRoute: await w.signed("GET", "/waitlist/api/everything"),
+    unsignedRevenue: new Request(`${ORIGIN}/waitlist/api/revenue`),
   };
   for (const [name, request] of Object.entries(refused)) {
     const res = await call(request);
@@ -359,7 +377,7 @@ test("the jobs: one confirm mail per sign-up, an open mail per confirmed row onc
     email: "a@example.com",
     lang: "ar",
     feature: aRows[0].feature,
-    featureName: new Intl.ListFormat("ar", { type: "conjunction" }).format(["حزمة كل ساعة", "موجز الزاحف"]),
+    featureName: new Intl.ListFormat("ar", { type: "conjunction" }).format(["قوائم كل ساعة", "موجز الزاحف"]),
     featureLink: FEATURE_LIST[0].link,
     confirmUrl: `${ORIGIN}/waitlist/confirm?t=${aToken}`,
     leaveUrl: `${ORIGIN}/waitlist/leave?t=${aToken}`,
@@ -368,7 +386,7 @@ test("the jobs: one confirm mail per sign-up, an open mail per confirmed row onc
   assert.equal(b.email, "b@example.com");
   assert.equal(b.lang, "en");
   assert.equal(b.feature, "hourly");
-  assert.equal(b.featureName, "Hourly bundles");
+  assert.equal(b.featureName, "Hourly lists");
   // The limit, oldest first.
   assert.deepEqual((await api("GET", "/waitlist/api/pending?limit=1")).jobs.map(j => j.email), ["a@example.com"]);
 
@@ -408,7 +426,7 @@ test("the jobs: one confirm mail per sign-up, an open mail per confirmed row onc
       email: "a@example.com",
       lang: "ar",
       feature: "hourly",
-      featureName: "حزمة كل ساعة",
+      featureName: "قوائم كل ساعة",
       featureLink: FEATURE_LIST[0].link,
       confirmUrl: `${ORIGIN}/waitlist/confirm?t=${aHourly.token}`,
       leaveUrl: `${ORIGIN}/waitlist/leave?t=${aHourly.token}`,
@@ -419,6 +437,14 @@ test("the jobs: one confirm mail per sign-up, an open mail per confirmed row onc
   const notifiedAt = at;
   assert.equal(db.rows().find(r => r.id == aHourly.id).notified_at, notifiedAt);
   assert.deepEqual((await api("GET", "/waitlist/api/pending", { features: opened })).jobs, []);
+
+  // What SShield could earn, for Wasl's /admin: planned, unpriced, nothing sponsored.
+  assert.deepEqual(await api("GET", "/waitlist/api/revenue"), {
+    streams: [{ id: "hosted-tiers", state: "planned", switchName: null, priced: false }],
+    sponsored: null,
+    plans: [],
+    keys: [],
+  });
 
   // The counts and rows for Wasl's /admin, in Sadim's shape.
   const list = await api("GET", "/waitlist/api/entries", { features: opened });
@@ -553,9 +579,12 @@ test("the Worker runs the waitlist's paths and the hourly prune, and leaves the 
   assert.equal(waits.length, 1);
   await waits[0];
   const wrangler = read("../site/wrangler.toml");
-  // Once the page has a canonical address the script sees every path, to send the old host's page views there.
-  if (SETTINGS.canonical.site) assert.match(wrangler, /^run_worker_first = true$/m);
-  else assert.match(wrangler, /run_worker_first = \["\/waitlist\/join", "\/waitlist\/confirm", "\/waitlist\/leave", "\/waitlist\/api\/\*"\]/);
+  // The script runs for every path but the files, so it can move a direct visit to
+  // a page; the waitlist's paths are among those it runs for.
+  assert.match(wrangler, /run_worker_first = \["\/\*", /);
+  assert.doesNotMatch(wrangler, /"!\/waitlist/);
+  const forwarded = { "cf-worker": SETTINGS.zone, "cf-connecting-ip": "2a06:98c0:3600::103" };
+  assert.equal(await (await worker.fetch(new Request(`${WORKER_ORIGIN}/ar/`, { headers: forwarded }), env)).text(), "asset");
   // Every hour, so a rate-limit key is gone within two hours of its hour even when nobody joins, as the page says.
   assert.match(wrangler, /\[triggers\]\ncrons = \["\d+ \* \* \* \*"\]/);
   assert.doesNotMatch(wrangler, /send_email|RESEND|WAITLIST_READ_TOKEN/);
@@ -597,12 +626,133 @@ test("both languages show every feature, with no planning status, and a form tha
       assert.ok(s.includes(t.waitlist.states[state].title.replaceAll('"', "&quot;")), `${lang} ${state}`);
       assert.ok(s.includes(`href="${t.waitlist.path}"`));
     }
-    // The home page links it twice, from the badge terms and the footer's Business and Enterprise; the "next" section is gone.
+    // The products page links it once, from its links; the home page links
+    // the products page from one line, never the waitlist from the first
+    // screen or a bar under the header (owner, 2026-12-16 and 2026-12-17).
     const home = page(lang);
-    assert.equal(home.split(`href="${t.waitlist.path}"`).length - 1, 2, lang);
-    assert.ok(home.includes(`<li><a href="${t.waitlist.path}">${t.waitlist.eyebrow}</a></li>`), lang);
-    assert.ok(home.includes(t.privacy.waitlist), lang);
+    assert.ok(!home.includes(`href="${t.waitlist.path}"`), lang);
+    assert.ok(home.indexOf(`href="${t.use.path}"`, home.indexOf('id="use"')) > 0, lang);
+    assert.doesNotMatch(home, /notice-link|class="notice/, lang);
+    const products = productsPage(lang);
+    assert.equal(products.split(`href="${t.waitlist.path}"`).length - 1, 1, lang);
+    assert.ok(products.includes(t.use.waitlist), lang);
   }
   assert.equal(content.en.waitlist.path, "/waitlist/");
   assert.equal(content.ar.waitlist.path, "/ar/waitlist/");
+});
+
+test("task first: the form says the minimum readJoin checks before it is sent, not only in the error after (owner, 2026-12-16)", () => {
+  // The Worker refuses a join with no feature ticked.
+  const none = readJoin(new URLSearchParams({ lang: "en", email: "ops@example.com" }));
+  assert.equal(none.problems.features, true);
+  const said = { en: /at least one/, ar: /واحدةً على الأقل/ };
+  for (const lang of ["en", "ar"]) {
+    const t = content[lang];
+    assert.match(t.waitlist.form.features, said[lang], lang);
+    // The empty form shows it as the features' legend, before any box and the button.
+    const html = waitlistPage(lang);
+    const legend = html.indexOf(`<legend class="wl-legend">${t.waitlist.form.features}</legend>`);
+    assert.ok(legend > 0, lang);
+    assert.ok(legend < html.indexOf('name="feature"') && legend < html.indexOf('class="btn btn-gold wl-submit"'), lang);
+    assert.doesNotMatch(html, /wl-error/, lang);
+  }
+});
+
+test("a join through the forwarder or on the workers.dev host is accepted and stays on the host it came from", async () => {
+  for (const [at, origin] of [
+    [ORIGIN, ORIGIN],
+    [WORKER_ORIGIN, WORKER_ORIGIN],
+    // The forwarder fetches the workers.dev host and passes the browser's Origin on.
+    [WORKER_ORIGIN, ORIGIN],
+  ]) {
+    const db = makeDb();
+    const body = new URLSearchParams({ lang: "ar", email: "a@example.com", feature: "dpa" });
+    const headers = { "content-type": "application/x-www-form-urlencoded", "cf-connecting-ip": "203.0.113.9", origin };
+    const res = await handleJoin(new Request(`${at}/waitlist/join`, { method: "POST", headers, body }), { DB: db }, { now: NOW });
+    assert.equal(res.status, 303, `${at} from ${origin}`);
+    assert.equal(res.headers.get("location"), `${origin}/ar/waitlist/thanks/`);
+    assert.equal(db.rows().length, 1);
+  }
+});
+
+test("x-saqr-client-ip counts only on a subrequest from a Worker on Saqr Tech's zone", async () => {
+  const zone = SETTINGS.zone;
+  const ask = headers => visitorAddress(new Request(`${WORKER_ORIGIN}/waitlist/join`, { headers }));
+  const workers = "2a06:98c0:3600::103";
+  assert.match(zone, /^[a-z0-9-]+(\.[a-z0-9-]+)+$/);
+  assert.equal(ask({ "cf-connecting-ip": "203.0.113.7" }), "203.0.113.7");
+  assert.equal(ask({ "cf-connecting-ip": workers, "cf-worker": zone, [CLIENT_IP_HEADER]: "198.51.100.4" }), "198.51.100.4");
+  // Sent by a visitor, or by a Worker on another zone: not trusted.
+  assert.equal(ask({ "cf-connecting-ip": "203.0.113.7", [CLIENT_IP_HEADER]: "198.51.100.4" }), "203.0.113.7");
+  assert.equal(ask({ "cf-connecting-ip": workers, "cf-worker": "other.example", [CLIENT_IP_HEADER]: "198.51.100.4" }), workers);
+  assert.equal(ask({ "cf-connecting-ip": workers, "cf-worker": `x.${zone}`, [CLIENT_IP_HEADER]: "198.51.100.4" }), workers);
+  // CF-Worker on a connection from outside Cloudflare's Workers range: not trusted either.
+  assert.equal(ask({ "cf-connecting-ip": "203.0.113.7", "cf-worker": zone, [CLIENT_IP_HEADER]: "198.51.100.4" }), "203.0.113.7");
+  assert.equal(ask({ "cf-connecting-ip": "2a06:98d0::1", "cf-worker": zone, [CLIENT_IP_HEADER]: "198.51.100.4" }), "2a06:98d0::1");
+  assert.equal(ask({ "cf-connecting-ip": "2a06:98c7:ffff::1", "cf-worker": zone, [CLIENT_IP_HEADER]: "198.51.100.4" }), "198.51.100.4");
+  // Forwarded without the header: the address Cloudflare gave.
+  assert.equal(ask({ "cf-connecting-ip": workers, "cf-worker": zone }), workers);
+
+  // Through the forwarder, two visitors are two networks; without the zone they would share one.
+  const db = makeDb();
+  const join = async (ip, i) => {
+    const body = new URLSearchParams({ lang: "en", email: `v${i}@example.com`, feature: "dpa" });
+    const headers = { "content-type": "application/x-www-form-urlencoded", origin: ORIGIN, "cf-connecting-ip": workers, "cf-worker": zone, [CLIENT_IP_HEADER]: ip };
+    return where(await handleJoin(new Request(`${WORKER_ORIGIN}/waitlist/join`, { method: "POST", headers, body }), { DB: db }, { now: NOW }));
+  };
+  for (let i = 0; i < LIMITS.perAddressPerHour; i++) assert.equal(await join("203.0.113.50", i), "/waitlist/thanks/");
+  assert.equal(await join("203.0.113.50", 99), "/waitlist/busy/");
+  assert.equal(await join("198.51.100.60", 100), "/waitlist/thanks/");
+});
+
+test("a direct visit to a page on the workers.dev host moves to the canonical address; the forwarder's request, files and the waitlist stay", async () => {
+  const env = { DB: makeDb(), ASSETS };
+  const ask = (path, init = {}) => worker.fetch(new Request(`${WORKER_ORIGIN}${path}`, init), env);
+  const zone = SETTINGS.zone;
+  const forwarder = { "cf-worker": zone, "cf-connecting-ip": "2a06:98c0:3600::103" };
+  assert.notEqual(ORIGIN, WORKER_ORIGIN);
+
+  for (const method of ["GET", "HEAD"]) {
+    const res = await ask("/ar/?ref=a&b=2", { method });
+    assert.equal(res.status, 301);
+    assert.equal(res.headers.get("location"), `${ORIGIN}/ar/?ref=a&b=2`);
+    assert.equal(res.headers.get("cache-control"), "public, max-age=3600");
+  }
+  assert.equal((await ask("/")).headers.get("location"), `${ORIGIN}/`);
+  assert.equal((await ask("/waitlist/thanks/")).headers.get("location"), `${ORIGIN}/waitlist/thanks/`);
+
+  // The forwarder's own request is served, so nothing loops; a visitor cannot pass as it.
+  assert.equal(await (await ask("/ar/", { headers: forwarder })).text(), "asset");
+  assert.equal((await ask("/ar/", { headers: { "cf-worker": zone, "cf-connecting-ip": "203.0.113.7" } })).status, 301);
+  assert.equal((await ask("/ar/", { headers: { "cf-worker": "other.example", "cf-connecting-ip": "2a06:98c0:3600::103" } })).status, 301);
+  assert.equal((await ask("/ar/", { headers: { "cf-worker": zone, "cf-connecting-ip": "2a06:98d0::1" } })).status, 301);
+  // On the canonical address (as a test or a later route would ask it): never moved.
+  assert.equal(await (await worker.fetch(new Request(`${ORIGIN}/ar/`), env)).text(), "asset");
+
+  // Files, /.well-known/ and the badge keep answering on the old host.
+  for (const path of ["/styles.css", "/badge/secured-by-sshield.svg", "/.well-known/security.txt", "/robots.txt", "/ar/manifest.webmanifest"]) {
+    assert.equal(await (await ask(path)).text(), "asset", path);
+  }
+  // Other methods are never moved.
+  assert.notEqual((await ask("/ar/", { method: "POST" })).status, 301);
+  // The waitlist answers on the old host: the links in emails already sent and Wasl's signed API.
+  assert.equal((await ask("/waitlist/join")).status, 405);
+  assert.equal((await ask("/waitlist/api/entries")).status, 404);
+  for (const path of ["/waitlist/confirm", "/waitlist/leave"]) assert.notEqual((await ask(path)).status, 301, path);
+});
+
+test("Wasl's key is read at its address on the domain, and at its workers.dev address when that cannot be read", async () => {
+  assert.equal(WASL_KEY_URL, new URL(".well-known/saqr-waitlist-key", SETTINGS.wasl).href);
+  assert.deepEqual(WASL_KEY_URLS, [WASL_KEY_URL, new URL(".well-known/saqr-waitlist-key", SETTINGS.previous.wasl).href]);
+  const pair = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
+  const published = base64url(new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey)));
+  const asked = [];
+  const key = waslKeySource({
+    fetch: async url => {
+      asked.push(url);
+      return url == WASL_KEY_URLS[0] ? new Response("", { status: 522 }) : new Response(published);
+    },
+  });
+  assert.ok(await key(NOW));
+  assert.deepEqual(asked, WASL_KEY_URLS);
 });

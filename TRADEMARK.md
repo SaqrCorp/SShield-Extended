@@ -9,7 +9,7 @@ may be used. It does not limit what the code licence allows you to do with the c
 ## Allowed without asking
 
 - Saying, in plain words, that your product uses, includes or is built on SShield.
-- Linking to this repository or to Saqr Tech's SShield page, https://secure.sshield.workers.dev/.
+- Linking to this repository or to Saqr Tech's SShield page, https://sshield.saqrcorp.tech/.
 - Showing the "Secured by SShield" badge, unchanged, when your product uses Saqr Tech's hosted SShield services under
   their free terms. The free terms require it (`COMMERCIAL.md`); it is never a condition on the third-party lists a
   bundle carries, which stay under their own licences.
@@ -26,7 +26,7 @@ may be used. It does not limit what the code licence allows you to do with the c
 ## The badge
 
 - Words: "Secured by SShield" in English, «محمي بـ SShield» in Arabic.
-- It links to Saqr Tech's SShield page, https://secure.sshield.workers.dev/. The files are `site/public/badge/secured-by-sshield.svg` (English) and `secured-by-sshield-ar.svg` (Arabic), served at `/badge/` on that page.
+- It links to Saqr Tech's SShield page, https://sshield.saqrcorp.tech/. The files are `site/public/badge/secured-by-sshield.svg` (English) and `secured-by-sshield-ar.svg` (Arabic), served at `/badge/` on that page and, unchanged for badges already embedded, at https://secure.sshield.workers.dev/badge/.
 - It is shown where a visitor can see it: the page footer, or the sign-in or form the protection covers.
 - Saqr Tech publishes the badge's files; use them as they are. The SShield logo files are in `brand/`; the same rules apply to them.
 
@@ -36,4 +36,4 @@ A contract (`COMMERCIAL.md`) removes the requirement to show the badge for the p
 
 ## Questions and reports
 
-Write to saqrcorp@gmail.com to ask for permission or to report misuse.
+Write to hello@saqrcorp.tech to ask for permission or to report misuse.

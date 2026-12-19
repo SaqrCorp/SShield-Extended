@@ -9,17 +9,38 @@ Plans, not results. Each item names what it needs and how we will know it works.
    when `tools/check-live.mjs` passes on a bundle this repository signed.
 2. **Sadim reads from here.** The browser pins a commit of this repository and checks that its preferences match
    `server.json`; then the browser repository stops publishing.
-3. **adblock 0.13.** Move the engine from adblock 0.12.1 to 0.13.2 and rerun the canaries and the benchmark.
-4. **More dangerous-site sources** whose licence allows a business to ship them: PhishTank and the CC0 abuse.ch sets
+3. **adblock 0.13.** Move the engine from adblock 0.12.1 to 0.13 (0.13.7 on 2026-12-10: `$to`, `$method`, generic
+   hiding rules no longer dropped) when Firefox ESR vendors it: the browser links the copy Firefox ships, and 0.13
+   changes the compiled format and the API (`docs/SHIELD.md` section 4). Then `urlskip.rs` can read the 17 `to=`
+   matchers it skips today. Rerun the canaries and the benchmark.
+4. **Gaps against other blockers**, ranked in `docs/research/2026-12-15-sshield-vs-ublock-origin-brave.md`:
+   scriptlets before a page's first script, CNAME uncloaking, `$removeparam` kept on unsubscribe pages, and a
+   logger. Hiding an element by hand is in Sadim since 2026-12-15 ("Hide this element").
+5. **More dangerous-site sources** whose licence allows a business to ship them: PhishTank and the CC0 abuse.ch sets
    (Feodo Tracker, SSLBL) fetched from mirrors that are not on a refused host; HaGeZi's lists (GPL-3.0, the licence
    ships with them). Not OpenPhish Community, free URLhaus, ThreatFox or MalwareBazaar, or Disconnect.
+6. **Hardening, the next steps**, each with its cost in `docs/research/2026-12-18-sshield-hardening.md` section 8.
+   In Sadim: a serial floor and a shorter accepted life for bundles, a scam check on full screen with a lock, and
+   the Arabic address rules of RFC 5892 and RFC 5564. Here: the signing key in its own environment (the owner's
+   call), lockfiles for Wrangler and the actions, a Cloudflare token with an end date, and a wallet that is not one
+   for the crawler. Done when each is built or refused with its reason.
+
+## Now: Saqr Tech's own sites, mail and dashboards
+
+Built (`docs/SECURITY-BASELINE.md`): the first `edge/` module (headers, request guard, rate limit binding,
+dangerous-link check), the zone baseline tool for `saqrcorp.tech` (TLS, HSTS, DNSSEC, CAA, the Free Managed Ruleset,
+one rate limiting rule, Email Routing, DMARC, null SPF, MTA-STS, TLS-RPT), the MTA-STS Worker, and the daily watcher.
+Next: apply the zone baseline once the zone is active, move DMARC from `none` to `reject` and MTA-STS to `enforce` as
+reports allow, and use `edge/` in the first production Worker. Done when the watcher's report has no high or medium
+finding for a week.
 
 ## Next: protecting sites and APIs
 
-An edge module for Cloudflare Workers and Hono (`edge/`), free-plan only:
+An edge module for Cloudflare Workers and Hono (`edge/`), free-plan only. Built so far: headers, the request guard, the
+rate limit binding and the dangerous-link check (`edge/README.md`). Still to come:
 
-- **Rate limits** with the Workers rate-limit binding (10 or 60 second windows, approximate per location), and
-  Durable Object counters where a limit must be exact (sign-in, sign-up, codes).
+- **Exact limits**: Durable Object counters where a limit must be exact (sign-in, sign-up, codes); the binding's
+  counts are approximate per location.
 - **Proof of work** for forms and APIs a script would hammer, ALTCHA-style (MIT), with Turnstile as an option.
 - **Signals** from `request.cf` (TLS version and cipher, ASN, country, bot score where the plan has it); JA3 and JA4
   need Enterprise and are not used.
@@ -27,7 +48,6 @@ An edge module for Cloudflare Workers and Hono (`edge/`), free-plan only:
   for a while.
 - **AI crawler rules**: known AI crawlers by user agent and verified address ranges, allowed, slowed or blocked per
   site.
-- **SShield's lists at the edge**: refuse links to dangerous sites in what users submit.
 
 Done when a production gateway runs it in front of its chat and sign-in routes with its tests, and its cost stays
 inside the Workers free limits.

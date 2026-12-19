@@ -10,12 +10,14 @@ name: Publish SShield bundle
 # section 11). Clients (the Sadim browser and its release gate) read it from there
 # (docs/SHIELD.md sections 6 and 11).
 #
-# The first job holds no secret: it only downloads public lists and builds. The
-# second runs in the `shield` environment, which holds the signing key
-# (SADIM_SHIELD_SIGNING_KEY) and the Cloudflare token and allows main only. It
-# checks the signed bundle exactly as the browser and the release gate will,
-# and deploys only if both pass. Off until the repository variable
-# SHIELD_PUBLISH_ENABLED is true.
+# The build job holds no secret: it only downloads public lists and builds.
+# The last two run in the `shield` environment, which holds the signing key
+# (SADIM_SHIELD_SIGNING_KEY) and the Cloudflare token and allows main only,
+# and each names one of the two: `sign` signs and checks the bundle exactly as
+# the browser and the release gate will, with no package; `deploy` uploads it
+# with Wrangler only if both checks passed. Off until the repository variable
+# SHIELD_PUBLISH_ENABLED is true. test/workflows.test.mjs keeps the key out of
+# every other job.
 on:
   schedule:
     - cron: "17 0,6,12,18 * * *"
@@ -79,7 +81,7 @@ jobs:
     if: github.ref == 'refs/heads/main' && vars.SHIELD_PUBLISH_ENABLED == 'true'
     name: Fetch and build
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     permissions:
       contents: read
     steps:
@@ -110,11 +112,29 @@ jobs:
         # set up) the list is empty and build.mjs leaves it out.
         run: node tools/fetch.mjs lists
 
+      - name: uBlock Origin 1.77.4
+        # The stand-ins and scriptlets the uAssets lists name (redirect=,
+        # ##+js). Pinned to the tag's commit; GPL-3.0 data shipped in the
+        # bundle, never compiled into the browser (docs/SHIELD.md sections 4.3 and 5.5).
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: gorhill/uBlock
+          ref: 107ff911f2c091fb38ef9b3d3c7e84e2d0eb18fa # 1.77.4
+          path: ubo
+          persist-credentials: false
+
+      - name: Resources
+        run: node tools/resources.mjs ubo resources.json
+
       - name: Build
         # The serial is the time in seconds, so it only goes up. An emergency
         # file in force is carried over; the next step signs it again as is.
         run: |
           args=(--lists lists --out bundle --serial "$(date +%s)")
+          args+=(--resources resources.json
+            --resources-source https://github.com/gorhill/uBlock/tree/1.77.4
+            --resources-licence GPL-3.0
+            --resources-licence-url https://github.com/gorhill/uBlock/blob/1.77.4/LICENSE.txt)
           if [ -f previous/manifest.payload.json ]; then
             args+=(--previous previous)
           fi
@@ -123,6 +143,21 @@ jobs:
             cp previous/emergency.json bundle/emergency.carried.json
           fi
 
+      - name: Canaries
+        # Every browser runs the bundle's canaries before it installs it
+        # (docs/SHIELD.md 6.4, step 8). They run here first, with the same
+        # engine and each list's category, so a list that would block a
+        # bank's or a mail provider's sign-in page, or let through what it
+        # must stop, fails the publish and opens an alert instead of being
+        # refused quietly by every browser (docs/SHIELD.md 6.6). The Rust
+        # version is shield-tests.yml's.
+        env:
+          RUST_VERSION: 1.94.1
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal
+          rustup default "$RUST_VERSION"
+          cargo run --manifest-path engine/Cargo.toml --release --locked --example canaries -- bundle canaries.json
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: shield-bundle
@@ -130,12 +165,20 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  publish:
+  sign:
+    # The only job that names the signing key. It runs this repository's
+    # Node scripts and nothing else: no package, no npx, no npm. A package
+    # that runs in a job can read every secret the job was given; in 2025 a
+    # compromised action dumped the runner's memory into public logs
+    # (tj-actions/changed-files, CVE-2025-30066) and an npm worm stole the
+    # tokens of every job that installed it (Shai-Hulud). Wrangler and its
+    # unlocked dependencies run in the deploy job below, which never names
+    # the key (docs/research/2026-12-18-sshield-hardening.md, section 2).
     needs: build
     if: github.ref == 'refs/heads/main'
-    name: Sign and deploy
+    name: Sign and check
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
     environment: shield
     permissions:
       contents: read
@@ -155,11 +198,11 @@ jobs:
 
       - name: Sign the manifest
         # Only the signed manifest, the emergency file and the list files go
-        # to the server; the unsigned payloads stay here. The key file is readable by this user
-        # only and is deleted when the step ends, and again by the step below.
-        # tools/sign.mjs stops with a reason, without printing the key, when
-        # the secret is not the PEM file `sign.mjs keygen` wrote or its public
-        # half is not in PINNED_KEYS.
+        # to the server; the unsigned payloads stay here. tools/sign.mjs reads
+        # the key from this step's environment (env:KEY), so it is never
+        # written to disk, and stops with a reason, without printing the key,
+        # when the secret is not the PEM file `sign.mjs keygen` wrote or its
+        # public half is not in PINNED_KEYS.
         env:
           KEY: ${{ secrets.SADIM_SHIELD_SIGNING_KEY }}
         run: |
@@ -167,26 +210,28 @@ jobs:
             echo "::error title=No signing key::SADIM_SHIELD_SIGNING_KEY is not set in the shield environment or the repository. It must hold the private key file whose public half is in PINNED_KEYS in lib/rules.mjs, from -----BEGIN PRIVATE KEY----- to -----END PRIVATE KEY----- (docs/SHIELD.md section 11)."
             exit 1
           fi
-          key="$RUNNER_TEMP/shield-key.pem"
-          trap 'rm -f "$key"' EXIT
-          (umask 077; printf '%s\n' "$KEY" > "$key")
           mkdir -p dist
           cp -r bundle/files dist/files
-          node tools/sign.mjs sign "$key" bundle/manifest.payload.json dist/manifest.json
+          # Workers Static Assets reads this file for the headers of every
+          # answer and does not serve it: the lists are data, never a page.
+          printf '%s\n' '/*' \
+            '  X-Content-Type-Options: nosniff' \
+            "  Content-Security-Policy: default-src 'none'; frame-ancestors 'none'" \
+            '  Referrer-Policy: no-referrer' > dist/_headers
+          node tools/sign.mjs sign env:KEY bundle/manifest.payload.json dist/manifest.json
           # emergency.json always exists, so the browser's 30-minute check
           # never meets a 404. A file in force is served unchanged (already
           # signed); otherwise an empty one is signed, which withdraws nothing.
+          # It lives 3 days, as long as a file with rules does by default: a
+          # signed "nothing urgent" answer should not outlive publishing by
+          # much (docs/SHIELD.md section 6.6).
           if [ -f bundle/emergency.carried.json ]; then
             cp bundle/emergency.carried.json dist/emergency.json
           else
             echo '[]' > "$RUNNER_TEMP/emergency-entries.json"
-            node tools/emergency.mjs "$RUNNER_TEMP/emergency-entries.json" "$RUNNER_TEMP/emergency.payload.json" --serial "$(date +%s)" --hours 240
-            node tools/sign.mjs sign "$key" "$RUNNER_TEMP/emergency.payload.json" dist/emergency.json
+            node tools/emergency.mjs "$RUNNER_TEMP/emergency-entries.json" "$RUNNER_TEMP/emergency.payload.json" --serial "$(date +%s)" --hours 72
+            node tools/sign.mjs sign env:KEY "$RUNNER_TEMP/emergency.payload.json" dist/emergency.json
           fi
-
-      - name: Remove the key file
-        if: always()
-        run: rm -f "$RUNNER_TEMP/shield-key.pem"
 
       - name: Check as a client and its release gate will
         # The first fails unless a key in PINNED_KEYS signed the manifest; the
@@ -211,6 +256,54 @@ jobs:
             echo "::error title=File too large::Over 25 MiB, the free plan's limit for one file: $big"
             exit 1
           fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        # What the server will serve, signed. Anyone signed in to GitHub can
+        # download an artifact of a public repository: it holds only what
+        # clients download from the server anyway.
+        with:
+          name: shield-signed
+          path: dist/
+          retention-days: 1
+          if-no-files-found: error
+
+  deploy:
+    # The Cloudflare token and Wrangler, which npx fetches with its
+    # dependencies on every run. Never the signing key: whoever steals this
+    # job's token can serve old signed bundles but cannot sign a new one, and
+    # clients take only a newer serial (docs/SHIELD.md sections 6.4 and 6.6).
+    needs: sign
+    if: github.ref == 'refs/heads/main'
+    name: Deploy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: shield
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: shield-bundle
+          path: bundle
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: shield-signed
+          path: dist
+
+      - name: Check the signed files again
+        # The same check as the sign job, on what this job is about to upload.
+        run: |
+          node tools/sign.mjs verify dist/manifest.json
+          node tools/sign.mjs verify dist/emergency.json
 
       - name: Deploy
         # The account ID may be a variable or a secret. tools/cloudflare.mjs

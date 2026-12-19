@@ -14,14 +14,18 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { CONTACT, CRAWLER_WORKER, LIST_SERVER, LIVE_MANIFEST, OPERATOR, REPORT_URL, SETTINGS, SITE, canonicalOrigin, canonicalRedirect, linkOrigin, publicAddresses } from "../lib/hosts.mjs";
+import { COMPANY_LOGO, COMPANY_ORG_ID, CONTACT, CRAWLER_WORKER, GITHUB_ORG, LIST_SERVER, LIVE_MANIFEST, OPERATOR, REPORT_URL, SETTINGS, SITE, canonicalOrigin, canonicalRedirect, linkOrigin, publicAddresses } from "../lib/hosts.mjs";
 import { allowlisted, parseAllowlist } from "../tools/dangerous.mjs";
+import { SECURITY_TXT_EXPIRES, securityTxt } from "../site/build.mjs";
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const tracked = () => execFileSync("git", ["ls-files"], { cwd: fileURLToPath(new URL("../", import.meta.url)), encoding: "utf8" }).split("\n").filter(Boolean);
 
-// The Worker config that serves each canonical address.
+// The Worker config that serves each service's workers.dev host, and the one
+// whose route answers its canonical address: for the page, the forwarder on the
+// domain's account, which passes every request to the page Worker.
 const CONFIGS = { site: "site/wrangler.toml", server: "wrangler.toml", reportURL: "crawler-worker/wrangler.toml" };
+const ROUTED = { ...CONFIGS, site: "forwarder/wrangler.toml" };
 const TODAY = { ...SETTINGS, canonical: { site: "", server: "", reportURL: "" } };
 const DOMAIN = {
   ...SETTINGS,
@@ -37,6 +41,15 @@ test("server.json holds the addresses, the contact and the operator in both lang
   assert.match(CONTACT, /^[^\s@]+@[a-z0-9.-]+\.[a-z]{2,}$/);
   assert.ok(OPERATOR.en.trim() && OPERATOR.ar.trim());
   assert.match(OPERATOR.ar, /[\u0600-\u06ff]/, "the Arabic operator name is written in Arabic");
+  // The company node every Saqr Tech site shares: its GitHub organisation (no
+  // trailing slash, as the company site writes it) and its logo on the company site.
+  assert.match(SETTINGS.github, /^https:\/\/github\.com\/[A-Za-z0-9-]+$/);
+  assert.equal(GITHUB_ORG, SETTINGS.github);
+  assert.match(SETTINGS.companyLogo.path, /^[a-z0-9/-]+\.png$/);
+  assert.equal(COMPANY_LOGO.url, new URL(SETTINGS.companyLogo.path, SETTINGS.company).href);
+  assert.equal(COMPANY_ORG_ID, `${SETTINGS.company}#organization`);
+  assert.ok(Number.isInteger(COMPANY_LOGO.width) && COMPANY_LOGO.width >= 112 && COMPANY_LOGO.height == COMPANY_LOGO.width);
+  assert.match(SETTINGS.indexNow.key, /^[A-Za-z0-9-]{8,128}$/);
   assert.deepEqual(Object.keys(SETTINGS.canonical).sort(), ["reportURL", "server", "site"]);
   for (const [kind, address] of Object.entries(SETTINGS.canonical)) {
     if (!address) continue;
@@ -79,20 +92,40 @@ test("a page moves with a 301 only once its canonical host is set; posts and kep
   assert.doesNotMatch(read("wrangler.toml"), /^\s*main\s*=/m);
 });
 
-test("each canonical address has its route on its Worker, and the old workers.dev host stays on", () => {
+test("each canonical address has its route, and the old workers.dev host stays on", () => {
   for (const [kind, file] of Object.entries(CONFIGS)) {
-    const config = read(file);
-    assert.match(config, /^workers_dev = true$/m, `${file} keeps the old host answering`);
+    assert.match(read(file), /^workers_dev = true$/m, `${file} keeps the old host answering`);
     const address = SETTINGS.canonical[kind];
     // A route may come first, so the new host answers before anything sends people to it.
     if (!address) continue;
-    assert.ok(config.includes(`pattern = "${hostOf(address)}"`), `${file} routes ${hostOf(address)}`);
-    assert.match(config, /custom_domain = true/, file);
+    const routed = read(ROUTED[kind]);
+    assert.ok(routed.includes(`pattern = "${hostOf(address)}"`), `${ROUTED[kind]} routes ${hostOf(address)}`);
+    assert.match(routed, /custom_domain = true/, ROUTED[kind]);
   }
-  // The page's script must see page views to send the old host's to the new one.
-  const site = read(CONFIGS.site);
-  if (SETTINGS.canonical.site) assert.match(site, /^run_worker_first = true$/m);
-  else assert.match(site, /^run_worker_first = \[/m);
+  // The forwarder fetches the page Worker's workers.dev host, so the page Worker
+  // moves only a direct visit (site/worker/moved.mjs) and serves the forwarder's
+  // request, which would otherwise loop. Its script runs for the pages and the
+  // waitlist, never for a file.
+  assert.match(read("forwarder/wrangler.toml"), new RegExp(`^TARGET = "${new URL(SETTINGS.site).origin}"$`, "m"));
+  assert.match(read(CONFIGS.site), /^run_worker_first = \["\/\*", "!\/styles\.css",/m);
+  for (const file of ["badge/*", "fonts/*", "robots.txt", "sitemap.xml", "llms.txt", ".well-known/*", "manifest.webmanifest"]) {
+    assert.ok(read(CONFIGS.site).includes(`"!/${file}"`), `${file} is served without the script`);
+  }
+  assert.match(read("site/worker/moved.mjs"), /viaForwarder\(request\)/);
+});
+
+test("the security contact and the zone the forwarder runs on are Saqr Tech's domain", () => {
+  assert.match(SETTINGS.security, /^[^\s@]+@[a-z0-9.-]+\.[a-z]{2,}$/);
+  assert.equal(SETTINGS.security.split("@")[1], SETTINGS.zone);
+  assert.equal(CONTACT.split("@")[1], SETTINGS.zone);
+  assert.ok(hostOf(SETTINGS.canonical.site).endsWith(`.${SETTINGS.zone}`));
+  assert.match(SETTINGS.previous.wasl, /^https:\/\/[a-z0-9.-]+\.workers\.dev\/$/);
+  assert.match(read("SECURITY.md"), new RegExp(`Email ${SETTINGS.security.replaceAll(".", "\\.")}`));
+  // security.txt (RFC 9116) names the same address, on the canonical host, and has not expired.
+  const txt = securityTxt();
+  assert.ok(txt.startsWith(`Contact: mailto:${SETTINGS.security}\n`));
+  assert.ok(txt.includes(`Canonical: ${SITE}.well-known/security.txt\n`));
+  assert.ok(Date.parse(SECURITY_TXT_EXPIRES) > Date.now());
 });
 
 test("Saqr Tech's own hosts are never blocked whole, nor crawled", () => {

@@ -17,7 +17,7 @@ the browser's `SadimShieldRules.sys.mjs`.
 | --- | --- | --- |
 | Network blocking | Gecko's URL classifier, parent process | Stops ad, tracker and harmful requests, first- and third-party, for every frame and every request type |
 | Stand-ins | Same | Answers a blocked script or image with a small local file, so pages that wait for it keep working |
-| Address cleaning | Same | Removes tracking parameters (`$removeparam`) from page, frame and fetch addresses |
+| Address cleaning | Same | Removes tracking parameters (`$removeparam`) from page, frame and fetch addresses, and sends a page load that goes through a known redirect page straight to where it leads (`urlskip=`, section 5.7) |
 | Harmful sites | Same | Stops opening a page only when a harmful-sites rule (uAssets badware risks, uAssets resource abuse) or an emergency rule names it, with Firefox's warning page |
 | Dangerous sites | Same, before the filter lists | Stops opening a page on its phishing lists, checked on the device, with Firefox's deceptive-site page in SShield's words (section 12) |
 | Hiding | Content process, every frame | Hides ad slots with a user style sheet and procedural rules (`:has-text()`, `:upward()`) |
@@ -40,7 +40,7 @@ time-saved figure.
 | Level | Compiles | Default |
 | --- | --- | --- |
 | Off | Nothing; the engine is dropped and the window actor unregistered | |
-| Standard | Lists in the categories ads, trackers, harmful, fixes and dangerous (11 of the 13 lists, section 4.2) | Yes (`sadim.shield.level`) |
+| Standard | Lists in the categories ads, trackers, harmful, fixes and dangerous (12 of the 14 lists, section 4.2) | Yes (`sadim.shield.level`) |
 | Strict | Standard plus annoyances (cookie notices, pop-ups, newsletter boxes) | |
 
 The dangerous lists have their own switch, "Warn me about dangerous sites" (`sadim.shield.dangerous`, on by default):
@@ -58,7 +58,13 @@ in section 9 counts breakage per site.
 **The crate.** adblock 0.12.1 (Brave's adblock-rust), MPL-2.0, vendored by Firefox ESR 153.9.0 in
 `third_party/rust/adblock` for `toolkit/components/content-classifier` (verified: `Cargo.toml` there,
 `license = "MPL-2.0"`). SShield links the same copy with the same features (`full-regex-handling`, `single-thread`), so
-`Cargo.lock` gains only SShield's own two crates.
+`Cargo.lock` gains only SShield's own two crates. Its one other direct dependency, regex 1.12.3 for `urlskip=` steps
+(section 5.7), is the copy Firefox already vendors for adblock (verified: the single `regex` entry in ESR 153.9.0's
+`Cargo.lock`), pinned with `=` so it never asks for another.
+
+**Why not adblock 0.13.** adblock-rust 0.13.7 (crates.io, 2026-12-10) adds `$method` and `$to` and fixes generic
+cosmetic rules being dropped, but its compiled format and API changed (`BlockerResult.matched` and `EngineOptions`
+removed). SShield must link the copy Firefox vendors, so it moves when Firefox ESR does (`docs/ROADMAP.md`).
 
 **Layout.** The engine is `engine/` in this repository (the browser's `components/sadimshield/rust/core`); the rest of
 the table is the browser's `components/sadimshield/`, copied to `browser/components/sadimshield/` in the Firefox tree:
@@ -113,11 +119,22 @@ own licence page (verified: the URLs in the file).
 | `ubo-quick-fixes` | uAssets quick fixes | fixes | yes | GPL-3.0 |
 | `ubo-cookies` | uAssets cookie notices | annoyances | yes | GPL-3.0 |
 | `ubo-annoyances` | uAssets annoyances | annoyances | yes | GPL-3.0 |
+| `sshield-params` | SShield tracking parameters | trackers | no | MPL-2.0 |
 | `phishing-domains` | Phishing.Database domains | dangerous | no | MIT |
 | `phishing-links` | Phishing.Database links | dangerous | no | MIT |
 
 "Trusted" lists may use scriptlets marked as needing trust. Liste AR is on for every interface language, because
 Arabic pages are read in English interfaces too.
+
+`sshield-params` is SShield's own list, kept in this repository (`filters/sshield-tracking-params.txt`, a source with
+`file` in place of `url`, copied by `fetch.mjs` from `filters/` only). It removes 17 click and subscriber identifiers
+the other lists leave in place: `epik`, `li_fat_id`, `rdt_cid`, `ScCid`, `irclickid`, `s_kwcid`, `mibextid` (the other
+lists remove it on facebook.com only), `qclid`, `ndclid`, `tblci`, `syclid`, `oly_enc_id`, `__s`, `_kx`, `_hsmi` and
+`dm_i` (verified on 2026-12-15: none appears in a `$removeparam` rule of the live lists). Campaign labels (`utm_*`) stay,
+as in uBlock Origin and Brave. `mkt_tok` and `ck_subscriber_id` stay too: Brave keeps them on unsubscribe pages, and
+adblock 0.12.1 refuses a `$removeparam` exception, so SShield cannot (verified: `NetworkFilterError::RemoveparamWithException`
+in the crate; `shipped_tracking_params_list_cleans_but_keeps_unsubscribe_identifiers` in `engine/src/tests.rs`). Where
+each name comes from is in `docs/research/2026-12-15-sshield-vs-ublock-origin-brave.md`.
 
 The harmful category is two lists, uAssets badware risks and uAssets resource abuse, plus emergency rules (section 4.3
 explains why the Online Malicious URL Blocklist is not one of them).
@@ -146,7 +163,8 @@ against URLhaus's own feed was not measured, so no claim of equal coverage is ma
 abuse.ch for commercial use would let the list return (section 11).
 
 **GPL data, MPL code.** The lists and the stand-in and scriptlet resources (`tools/resources.mjs`, from
-uBlock Origin's source, GPL-3.0) travel as data files in the bundle, never compiled into Sadim, which stays MPL-2.0.
+uBlock Origin 1.77.4's source, GPL-3.0) travel as data files in the bundle, never compiled into Sadim, which stays
+MPL-2.0. The manifest names the resources' source, licence and licence page beside them (section 6).
 Brave ships its resources the same way, as a separate signed component (reported: `adblock-resources` and
 `brave-core-crx-packager` on GitHub, read 2026-12-11). Whether shipping GPL data beside an MPL binary needs anything more than attribution
 and a source offer is a question for a lawyer (section 11).
@@ -176,6 +194,12 @@ refuse a `data:` stand-in is UNVERIFIED.
 `$removeparam` rewrites the address and redirects to it. A rule with no type applies to pages, frames and
 `fetch`/XHR only, as uBlock Origin does (verified in the adblock source and by `removeparam_types` in
 `engine/src/tests.rs`); images and scripts keep their parameters. Only `http` and `https` results are accepted.
+A page load through a redirect page is rewritten the same way (section 5.7).
+
+Until 2026-12-15 the live bundle carried no resources file, so every `redirect=` rule stopped its request with no
+stand-in and none of the lists' 14,877 scriptlet rules ran (verified: the manifest at serial 1797299490 has no
+`resources`, and the browser reported 0 resources). The publish job now builds the file from uBlock Origin 1.77.4
+(section 6.1).
 
 ### 5.3 Page loads
 
@@ -202,8 +226,13 @@ Scriptlets run in the page's own world: `ChromeUtils.compileScript` once per scr
 `each_layer_runs_its_scriptlets_in_its_own_scope` in `engine/src/tests.rs`, and `smoke.py` runs both a plain
 scriptlet and a function-style one with a `.fn` dependency).
 
-Scriptlets meant for uBlock Origin's isolated world are left out of the resources (`resources.mjs`); whether any list
-SShield ships needs them is UNVERIFIED.
+uBlock Origin runs 22 of its scriptlets in an isolated world: the cookie, storage, attribute, class, text and click
+scriptlets. SShield ships them and runs them in the page's world like the rest. They use only the DOM, cookies and
+storage, which the page's world has (verified: none of the 22 calls an extension API, 2026-12-15). The lists need
+them: 3,717 of the 14,877 scriptlet rules in the live lists name one, and 2,159 of the 2,176 in uAssets cookie notices
+(verified, 2026-12-15). The cost: a page script can see and wrap what they do, which an isolated world would hide.
+Brave makes the same choice, importing uBlock Origin's scriptlets into its resources (reported:
+`brave-core-crx-packager` `lib/adBlockRustUtils.js`; whether Brave runs them in the page's world is UNVERIFIED).
 
 **Timing gap (UNVERIFIED how often it matters).** The rules are asked for at document-element insertion and arrive
 asynchronously, so a page's first inline scripts may run before the scriptlets do. uBlock Origin on Firefox avoids
@@ -218,6 +247,23 @@ site with the request's origin attributes, so a private window and a container k
 origin attributes the C++ check builds always match the ones the panel's principal carries is UNVERIFIED for
 containers; `smoke.py` covers normal windows.
 
+### 5.7 Redirect pages (`urlskip=`)
+
+Some links go through a redirect page that records the click and then sends the browser on, with the destination in
+the address (`https://out.example/?u=https%3A%2F%2Fsite.example%2F`). uAssets privacy lists such pages with
+`urlskip=`, which adblock 0.12.1 drops. `engine/src/urlskip.rs` reads these rules itself: for a page load the rule
+matches, it takes the destination out of the address and the page loads that instead, so the redirect page never
+sees the visit. The rule's matcher is an adblock network pattern; its steps follow uBlock Origin's documented
+semantics (`?name` reads a parameter, `&n` the n-th, `#` the fragment, `/re/` a capture, `-base64`, `-safebase64`,
+`-uricomponent` decode, `+https` adds a scheme), written from the documentation, not from uBlock Origin's GPL code.
+A rule with `-blocked` applies only when a list would block the page.
+
+Only a page opened in the tab (not a frame), only an `http` or `https` result, and only when it differs from the
+address (the browser's `SadimShield.cpp` checks again). Rules are read from trusted lists only, as uBlock Origin
+does (`urlskip_sends_a_page_load_past_a_redirect_page` in `engine/src/tests.rs`). In the live lists on 2026-12-15: 248 `urlskip=` lines, 247 for page loads; 17 matchers use `to=`, which
+adblock 0.12.1 cannot read, so 228 rules work (verified: `BuildStats.skip_rules`, built in about 19 ms on the
+measurement machine of section 9.1). The panel counts each as a cleaned address.
+
 ## 6. Bundles and signing
 
 A **bundle** is a signed manifest plus the files it names. The manifest names each file by its SHA-256, so a file is
@@ -229,7 +275,8 @@ bytes. The payload is JSON.
 
 **Manifest payload** (format 1): `format`, `serial` (a positive integer that only goes up), `issued`, `expires`,
 `rollout` (optional, 1 to 100), `lists` (`id`, `title`, `category`, `trusted`, `sha256`, `bytes`, `rules`,
-`licence`, `licenceUrl`, `source`), `resources` (optional `sha256` and `bytes`), `canaries` (`block` and `allow` request lists the compiled engine must
+`licence`, `licenceUrl`, `source`), `resources` (optional `sha256` and `bytes`, and `source`, `licence`,
+`licenceUrl`, which the browser does not read), `canaries` (`block` and `allow` request lists the compiled engine must
 decide as stated) and `changes` (per list, rules added and removed and up to five affected sites, for the notes).
 
 **Limits** (`LIMITS` in `SadimShieldRules.sys.mjs`):
@@ -251,10 +298,10 @@ decide as stated) and `changes` (per list, rules added and removed and up to fiv
 
 | Tool | Does |
 | --- | --- |
-| `fetch.mjs <dir>` | Downloads every list with its last ETag, keeps the old file when a download fails |
+| `fetch.mjs <dir>` | Downloads every list with its last ETag, keeps the old file when a download fails; copies SShield's own lists from `filters/` |
 | `crawler-list.mjs <dir>` | Fetches SShield's own crawler list with `SHIELD_CRAWLER_TOKEN`, in the publish workflow's `crawler` job; writes an empty file when the crawler is down |
-| `resources.mjs <uBlock checkout> <out.json>` | Builds the stand-ins and scriptlets file (180 resources from uBlock Origin at `107ff911`, 485 KB; verified) |
-| `build.mjs --lists <dir> --out <dir>` | Builds the manifest payload and `files/<sha256>.txt`, refuses what Sadim would refuse |
+| `resources.mjs <uBlock checkout> <out.json>` | Builds the stand-ins and scriptlets file (202 resources from uBlock Origin 1.77.4 at `107ff911`, 521,313 bytes, 35 needing trust; verified 2026-12-15) |
+| `build.mjs --lists <dir> --out <dir>` | Builds the manifest payload and `files/<sha256>.txt`, refuses what Sadim would refuse; `--resources` adds the resources file, `--resources-source`, `--resources-licence` and `--resources-licence-url` its origin. A bundle lives 7 days (`DEFAULT_DAYS`) unless `--days` says otherwise; with `--previous` it refuses a serial that is not above the published bundle's, or an issue time before it (`assertFollows`, section 6.6) |
 | `previous.mjs <dir>` | Downloads the bundle the server serves now, checks its signature and hashes, for `build.mjs --previous` (the drop guard and the change counts); writes nothing on the first publish |
 | `emergency.mjs <entries.json> <out.json> --serial <n>` | Builds an emergency payload, 72 hours by default |
 | `sign.mjs keygen / sign / verify / test-key` | Ed25519 keys and envelopes, Node's own crypto |
@@ -263,11 +310,14 @@ decide as stated) and `changes` (per list, rules added and removed and up to fiv
 ### 6.1 Fetching and the server
 
 One server job fetches the upstream lists, never each browser: list hosts see one request per run, not one per user.
-`.github/workflows/shield-publish.yml` is scheduled every 6 hours on `main`, as often as the browser checks the bundle. GitHub starts scheduled runs late or skips them under load, so in practice a new bundle arrives about once a day (14 to 22 hours apart in December 2026). Its first job holds no secret: it runs
-`previous.mjs`, `fetch.mjs` and `build.mjs --previous`, and keeps the bundle as an artifact. Its second job runs in
-the `shield` environment: it signs the manifest and the emergency file, checks the result with `sign.mjs verify` and
-`scripts/check-protection.mjs --manifest` (so a bundle that the browser or the release gate would refuse is never
-deployed), checks Cloudflare's free limits (25 MiB a file, 20,000 files), and deploys:
+`.github/workflows/shield-publish.yml` is scheduled every 6 hours on `main`, as often as the browser checks the bundle. GitHub starts scheduled runs late or skips them under load, so in practice a new bundle arrives about once a day (14 to 22 hours apart in December 2026). Its build job holds no secret: it runs
+`previous.mjs`, `fetch.mjs`, `resources.mjs` on uBlock Origin 1.77.4 (checked out at the tag's commit) and
+`build.mjs --previous --resources`, then the bundle's canaries with the engine itself (section 6.6), and keeps the
+bundle as an artifact. The next two jobs run in the `shield` environment and each names one secret. `sign` holds the
+signing key and runs this repository's Node scripts and nothing else: it signs the manifest and the emergency file,
+checks the result with `sign.mjs verify` and `tools/check-live.mjs --manifest` (so a bundle that the browser or the
+release gate would refuse is never deployed) and checks Cloudflare's free limits (25 MiB a file, 20,000 files).
+`deploy` holds the Cloudflare token, verifies the signed files again and uploads them with Wrangler:
 
 ```
 <server>/manifest.json
@@ -277,7 +327,7 @@ deployed), checks Cloudflare's free limits (25 MiB a file, 20,000 files), and de
 
 The server is a Cloudflare Worker of its own, `sadim-shield` (`wrangler.toml`): static assets only, no script,
 so it needs no database and does not depend on the site Worker. Static assets are free and not counted against the
-100,000 Worker requests a day. `emergency.json` is signed in every deploy so the 30-minute check never meets a 404: a file still in force is carried over as it is, otherwise an empty one (no rules, 10 days) is signed, which withdraws nothing. A deploy replaces every file, so emergency rules are published by committing them to this job (open, section 11), not by uploading a file. `updates.json` is not published yet, and the bundle carries no resources file.
+100,000 Worker requests a day. `emergency.json` is signed in every deploy so the 30-minute check never meets a 404: a file still in force is carried over as it is, otherwise an empty one (no rules, 3 days, section 6.6) is signed, which withdraws nothing. A deploy replaces every file, so emergency rules are published by committing them to this job (open, section 11), not by uploading a file. `updates.json` is not published yet.
 
 `<server>` is `sadim.shield.server`, `https://sadim-shield.sqr.workers.dev/` by default. The browser accepts
 only an `https` server, sends no cookies (`credentials: "omit"`), revalidates with `If-None-Match`, gives up after 60
@@ -292,9 +342,11 @@ Schedule: the first check runs when the browser is idle after start-up; then eve
 
 `PINNED_KEYS` in `SadimShieldRules.sys.mjs` lists the Ed25519 public keys Sadim accepts. The production key, made
 with `sign.mjs keygen`, is pinned there and in `lib/rules.mjs`. The private half lives only in the `shield`
-environment of this repository (main only) as the secret `SADIM_SHIELD_SIGNING_KEY`, and only
-`shield-publish.yml` reads it: never a file in the repository, never another workflow, never the server that serves
-the bundles (the browser's `tests/security` checks the workflows).
+environment of this repository (main only) as the secret `SADIM_SHIELD_SIGNING_KEY`, and only the `sign` job of
+`shield-publish.yml` reads it, a job that runs no package, holds no other secret and uses only GitHub's own actions:
+never a file in the repository, never another workflow or job, never the server that serves the bundles
+(`test/workflows.test.mjs` here and the browser's `tests/security` check the workflows). Whoever steals the
+Cloudflare token can serve only files the key signed (section 6.6).
 
 The **TEST key** is public on purpose: its private half is SHA-256 of a seed written in the source, so anyone can sign
 test bundles (`sign.mjs sign --test`). Sadim accepts it only when `sadim.shield.testKey` is true, and a build on the `release` update channel
@@ -352,6 +404,47 @@ To undo a bundle that clients installed:
 
 Never sign an old payload again with its old serial: clients ignore it. Rolling back the page and the crawler, and
 restoring their databases, is in `docs/OPERATIONS.md`.
+
+### 6.6 Old bundles, frozen servers and canaries
+
+The Update Framework (TUF) names the two attacks on an update channel that a signature alone does not stop
+(`docs/research/2026-12-18-sshield-hardening.md`, section 3):
+
+- **Rollback**: an old signed bundle is served again, to undo a fix or a newly listed site. A client takes only a
+  newer serial (6.4, step 3), as TUF requires. The publish side keeps its half: `build.mjs` refuses a serial that is
+  not above the published bundle's, and an issue time before it (`assertFollows`), so a slow clock or a typed serial
+  fails the run instead of publishing a bundle every client ignores. The workflow's serial is the time, so it only
+  goes up; a serial far in the future would leave every later bundle ignored.
+- **Freeze**: the same old files are served for ever, so a client never learns of new rules. Each signed file carries
+  its own end. A bundle lives 7 days (`DEFAULT_DAYS` in `tools/build.mjs`; it was 30), what the release gate allows,
+  and 28 runs of the 6-hour job. An empty emergency file lives 3 days (it was 10), as long as one with rules does by
+  default. The example repository of python-tuf, TUF's reference implementation, signs its snapshot and targets for
+  7 days, and Sigstore signs its online metadata again at least every 3 days.
+
+What a client does with an expired file is Sadim's choice and is unchanged: an expired bundle still loads, with
+"These lists are old" in Settings, because old rules protect more than none; an expired emergency file is refused. A
+client that holds a file revalidates with `If-None-Match` and does not read it again, so the shorter lives change
+what a new install accepts from a stale or copied server: a bundle at most 7 days old, not 30, while Sadim's own
+limit stays 45 days.
+
+Whoever holds the Cloudflare token can serve any file, but only files the pinned key signed: old bundles, which
+clients with a newer one ignore and new installs take only while they live, or no file, which clients retry. Whoever
+holds the signing key can sign anything; it is read by the `sign` job only (6.2).
+
+**Canaries before signing.** Every client runs the manifest's canaries on the compiled engine and refuses a bundle
+that fails one (6.4, step 8), then keeps lists that only grow older. The build job runs the same canaries first
+(`engine/examples/canaries.rs` on the built bundle, each list with its category and trust), so a failure stops the
+publish and shows on the run page. A page load is stopped only by the emergency file, a dangerous list or a harmful
+list (5.3), so the `document` allow canaries guard against a poisoned or broken dangerous list that names a whole
+provider. They are sign-in pages people use every day, each on a domain verified in `crawler/data/brands.json`:
+Google, Microsoft, PayPal and WhatsApp, and Al Rajhi Bank, Emirates NBD, the National Bank of Egypt and Absher
+(`test/rules.test.mjs` keeps a bank, a government service, a payment service, a mail or sign-in service and a social
+network among them).
+
+When a canary fails, the run names the request, the rule and the list. Find the entry in that list's source. If a
+dangerous list names the whole site, add the host to `allowlist.txt`, which takes a site when "the build log shows it
+was listed whole": the failing canary is that log. If a harmful list's rule blocks it, pin or drop that list until
+upstream fixes it (6.5, step 1). Then run the job again. Do not remove a canary to make a run pass.
 
 ## 7. Interface
 
@@ -468,8 +561,9 @@ not committed.
 
 | Check | Where | Covers |
 | --- | --- | --- |
-| `cargo fmt --check`, `cargo test --locked`, `cargo build --examples` in `engine/` | CI (`shield-tests.yml`) and locally | Blocking, exceptions, emergency precedence, page loads, stand-ins, `$removeparam` types, hiding, scriptlet scopes, bad input, dangerous hosts and links, URL expressions (the vectors in `test/vectors/`, shared with the Node suite), the link hash; the measurement tools build (`examples/danger.rs`, section 12.4) |
-| `node --test test/*.test.mjs` | Same | Envelopes and keys, every manifest and emergency check, limits, the drop guard, canaries, rollout, procedural selectors, the resources and publish tools, dangerous-site cleaning and link hashes equal to Rust's, refused hosts, the look-alike matcher and brand data, signing keys, the Cloudflare account check, the page and its waitlist |
+| `cargo fmt --check`, `cargo test --locked`, `cargo build --examples` in `engine/` | CI (`shield-tests.yml`) and locally | Blocking, exceptions, emergency precedence, page loads, stand-ins, `$removeparam` types, SShield's tracking-parameter list, `urlskip=` steps and page loads, hiding, scriptlet scopes, bad input, dangerous hosts and links, URL expressions (the vectors in `test/vectors/`, shared with the Node suite), the link hash; the measurement tools build (`examples/danger.rs`, section 12.4) |
+| `node --test test/*.test.mjs` | Same | Envelopes and keys, every manifest and emergency check, limits, the drop guard, canaries, rollout, procedural selectors, the resources and publish tools, the bundle's life and serial order, dangerous-site cleaning and link hashes equal to Rust's, refused hosts, the look-alike matcher with Unicode's confusables and brand data, signing keys, the Cloudflare account check, the page and its waitlist; every workflow's permissions, pins, scripts and checkouts, and the one job that names the signing key (`test/workflows.test.mjs`) |
+| `engine/examples/canaries.rs` on the built bundle | The publish workflow's build job | Every canary is decided as stated by the engine, with each list's category, before the bundle is signed (section 6.6) |
 | `node tools/brands.mjs --check` | Same | `lib/brands.mjs` is in step with `crawler/data/brands.json` |
 | `npm test` in `crawler/` and `crawler-worker/` | CI (`shield-crawler-tests.yml`) | The crawler and its Worker (`docs/DETECTION.md` section 13) |
 | The browser's `tests/shield/smoke.py` | By hand, against a built Sadim | End to end with a local web and a TEST-signed server: install with no restart, blocking, stand-ins, address cleaning, hiding, scriptlets, the panel, emergency rules, refusals, Settings and the dangerous-site page |
@@ -507,14 +601,17 @@ secret, and remove the old key after a bundle signed with the new one is live.
 
 ### 11.2 Open
 
-1. **Server.** A way to publish emergency rules through the job, `updates.json` (section 8) and the resources file.
+1. **Server.** A way to publish emergency rules through the job, and `updates.json` (section 8). The browser
+   repository's copy of the publish workflow must build the resources file too until publishing moves here, and
+   should take this one's canaries step, its `sign` and `deploy` jobs, the 7-day bundle and the 3-day empty
+   emergency file (sections 6.1, 6.2 and 6.6).
 2. **Legal review** of bundling GPL-3.0 and CC BY-SA lists and the GPL-3.0 uBlock Origin resources as data beside an
    MPL-2.0 browser.
 3. **Peter Lowe's list, OpenPhish and URLhaus**: permission for commercial use, or they stay out (section 4.3).
 4. **Disconnect**: Firefox's tracking protection already uses it; adding it to SShield needs its licence for this use.
 5. **Windows**: compile the browser client and run the smoke test there.
 6. The UNVERIFIED items above: CSP against `data:` stand-ins (5.2), origin attributes for containers (5.6), the
-   scriptlet timing gap (5.5), isolated-world scriptlets (5.5), and the tracking protection exception side effect
+   scriptlet timing gap (5.5), and the tracking protection exception side effect
    (5.1).
 7. **Dangerous sites** (section 12): a smaller 12-digit link hash, diffs instead of whole files, and a native reading
    of the Arabic words of the warning page.
@@ -683,8 +780,9 @@ back" and "I trust this site". Nothing is sent, nothing is logged, and no list h
   actor: it does not wait for a bundle. Frames are not watched.
 - **What it names**, for a host that is not a brand's own, not on the allowed list and not under a site the person
   trusts: the brand's domain left of the real one (`paypal.com.example.net`); a homoglyph (`paypa1`, Cyrillic or
-  Greek letters, punycode decoded, `rn` for `m`); the brand split by hyphens (`wells-fargo`); the brand's word as a
-  hyphen part (`nbe-login`, `secure-paypal`); a token of nine letters or more inside a longer word; a token of eight or
+  Greek letters, punycode decoded, `rn` for `m`, and the letters of eight scripts and the digits that Unicode's
+  confusables, UTS #39 18.0.0, read as one Latin letter or digit: Armenian `օ` and Devanagari `०` for `o`,
+  Arabic-Indic `١` for `l`); the brand split by hyphens (`wells-fargo`); the brand's word as a hyphen part (`nbe-login`, `secure-paypal`); a token of nine letters or more inside a longer word; a token of eight or
   more with one slip (two from twelve). It does not name a brand's label under another suffix (`paypal.example`):
   too many real regional sites do that.
 - **Data.** `tools/brands.mjs` writes `SadimShieldBrands.sys.mjs` from `crawler/data/brands.json` and the
@@ -708,7 +806,10 @@ back" and "I trust this site". Nothing is sent, nothing is logged, and no list h
   switch. "I trust this site" stores the permission `sadim-shield-lookalike` for the site's origin (the private session
   only, in a private window). There is no list of these sites in Settings yet; "Forget about this site" clears it.
 - **Limits.** A homoglyph the table does not list is missed, and so is a brand that is not in the list: the list
-  carries about a hundred. A brand's own site that the data does not name can be warned about by mistake (the person can
-  trust it, and a pull request can add the domain). Only login and card fields start a check: a page that asks for
+  carries about a hundred. The table (`CONFUSABLES` in `lib/lookalike.mjs`) is the hand-picked pairs plus 162 pairs
+  that `tools/confusables.mjs` takes from Unicode's `confusables.txt` (Unicode License v3, `NOTICE`); a character
+  Unicode reads as two letters is not in it. Brand tokens are Latin only, so an Arabic look-alike of an Arabic name
+  is not compared yet (`docs/research/2026-12-18-sshield-hardening.md`, section 5). A brand's own site that the data
+  does not name can be warned about by mistake (the person can trust it, and a pull request can add the domain). Only login and card fields start a check: a page that asks for
   an account number in a plain field gets no bar. Not measured: the cost of the field scan on a large page
   (UNVERIFIED; capped at 300 inputs per pass).

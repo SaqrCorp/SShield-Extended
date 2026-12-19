@@ -64,7 +64,7 @@ export function waitlistForm(t, { typed = { email: "", features: [] }, problems 
         <div class="wl-trap" aria-hidden="true">
           <label>${esc(f.trap)} <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
         </div>
-        <button class="btn btn-gold wl-submit" type="submit"><span>${esc(f.submit)}</span>${icon("arrow-right", "flip")}</button>
+        <button class="btn btn-gold wl-submit" type="submit"><span>${esc(f.submit)}</span>${icon("arrow-right", "flip go")}</button>
         <ul class="wl-promise">
           ${w.promise.map(line => `<li>${fill(line)}</li>`).join("\n          ")}
         </ul>

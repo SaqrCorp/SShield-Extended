@@ -1,8 +1,14 @@
-/* The SShield page. Saqr Tech's palette: ink, white, slate, gold for rules,
- * marks and the one filled button. Logical properties only, so the Arabic page
- * mirrors without a second sheet. Sections are separated by hairlines; the
- * product is shown in its own pictures (site/pictures.mjs), each on a quiet
- * backdrop, and nothing else is decoration. */
+/* The SShield page. Saqr Tech's palette: ink, white, slate, and SShield's gold
+ * for the mark, the numerals, this week's number and the one gold button. The
+ * header and the whole home page are one surface of SShield's ink in both
+ * schemes, parts parted by space and hairlines, no boxes; only the footer
+ * takes the page's own colour (owner, 2026-12-17). An inner page opens on the
+ * same ink and goes on in the page's colour, its controls in soft fills.
+ * Logical properties only, so the Arabic page mirrors without a second sheet.
+ * The product is shown in cropped captures of Sadim, with original drawings
+ * (site/art.mjs) and the measured numbers. Controls are filled, never
+ * outlined; the focus ring is for the keyboard (owner, 2026-12-16). Motion is
+ * one system, at the end of this file. */
 
 @font-face {
   font-family: "Inter";
@@ -18,7 +24,7 @@
   font-weight: 400;
   font-display: swap;
   src: url("/fonts/plex-arabic-400.woff2") format("woff2");
-  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+  unicode-range: U+0600-06FF, U+200C-200E, U+2010-2011;
 }
 @font-face {
   font-family: "IBM Plex Sans Arabic";
@@ -26,7 +32,7 @@
   font-weight: 600;
   font-display: swap;
   src: url("/fonts/plex-arabic-600.woff2") format("woff2");
-  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+  unicode-range: U+0600-06FF, U+200C-200E, U+2010-2011;
 }
 
 :root {
@@ -52,14 +58,55 @@
    * so colour is never the only sign, WCAG 1.4.1). */
   --danger: #b42318;
   --shadow: 0 1px 2px rgb(20 23 29 / 0.05), 0 18px 40px -16px rgb(20 23 29 / 0.22);
+  /* The ground round the badge on the products page: the gold of the mark,
+   * far lighter. */
+  --tint: #fbf5e7;
+  /* The fill of a quiet control (a header tool, a menu, the badge's code), and
+   * its hover: text on it clears 4.5:1 in both schemes. */
+  --fill: #efefea;
+  --fill-hover: #e5e5df;
+  /* A ticked feature on the waitlist: the badge's tint, a step stronger. */
+  --fill-on: #f6ead0;
+  /* The large faded numerals beside the steps: SShield's gold, faded. They
+   * are aria-hidden decoration; the list already counts. */
+  --numeral: rgb(218 168 66 / 0.5);
 
   --font: "Inter", "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: ui-monospace, "SFMono-Regular", "Cascadia Code", Menlo, Consolas, monospace;
 
-  --max: 74rem;
+  /* 1200 px of content at 1280 and wider, so the hero's window shows the
+   * panel near its own size (2026-12-18). */
+  --max: 80rem;
   --gutter: clamp(1.25rem, 4vw, 2.5rem);
   --section: clamp(4rem, 9vw, 7rem);
   --top: 4rem;
+
+  /* Motion tokens: one system for every Saqr Tech site, read from recorded
+   * references (SaqrCorp/saqrcorp.github.io docs/research/
+   * 2026-12-17-motion-references.md). A part arrives once, in --dur-slow on
+   * --ease-out (Dust's measured arrival curve), rising --rise; parts that
+   * belong together arrive --stagger apart, and a picture's beats --beat
+   * apart; a control answers in --dur-fast on --ease-standard. --dir is the
+   * line's direction and --start its start, so Arabic mirrors. */
+  --ease-out: cubic-bezier(0.215, 0.61, 0.355, 1);
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-fast: 150ms;
+  --dur-slow: 500ms;
+  --stagger: 80ms;
+  --beat: 160ms;
+  --rise: 1rem;
+  --start: left;
+  --dir: 1;
+}
+
+[dir="rtl"] {
+  --dir: -1;
+  --start: right;
+}
+
+[dir="ltr"] {
+  --dir: 1;
+  --start: left;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -75,6 +122,36 @@
     /* 6.44:1 on --bg, 6.00:1 on --bg-soft. */
     --danger: #f97066;
     --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 18px 40px -16px rgb(0 0 0 / 0.6);
+    --tint: #1c1a14;
+    --fill: #232831;
+    --fill-hover: #2c323c;
+    --fill-on: #2e2818;
+  }
+}
+
+/* SShield's ink, for the header and the home page in both schemes: the
+ * dark tokens on it, so its text clears 4.5:1 (#f3f3ef 16.9:1, #aab1bc 8.6:1,
+ * gold 8.3:1 on #14171d). Under a dark scheme it sits a step darker than the
+ * page, so the footer still reads as its own. */
+.ink {
+  color-scheme: dark;
+  --bg: var(--ink);
+  --text: #f3f3ef;
+  --text-muted: #aab1bc;
+  --line: #272c35;
+  --accent-text: var(--gold);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 18px 40px -16px rgb(0 0 0 / 0.6);
+  --fill: #232831;
+  --fill-hover: #2c323c;
+  /* 6.6:1 on the ink. */
+  --danger: #f97066;
+  background: var(--bg);
+  color: var(--text);
+}
+
+@media (prefers-color-scheme: dark) {
+  .ink {
+    --bg: #0d0f13;
   }
 }
 
@@ -134,7 +211,7 @@ h3 {
  * named here, and test/site.test.mjs fails on one that is not. Its
  * specificity is above each of theirs, so the order in the file does not
  * matter. */
-:lang(ar) :is(h1, h2, h3, .eyebrow, .section-head h2, .scene-words h2, .split > div > h2, .hero h1, .hero-line, .cap h3, .figure dd, .crawl-step h3, .step h3, .wl h1) {
+:lang(ar) :is(h1, h2, h3, .section-head h2, .section h2, .hero h1, .hero-line, .step :is(h2, h3), .figure-n, .privacy h2, .row-name, .page-head h1) {
   letter-spacing: 0;
 }
 
@@ -171,23 +248,118 @@ main:focus {
   padding-inline: var(--gutter);
 }
 
-.vh {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 .icon {
   inline-size: 1.15em;
   block-size: 1.15em;
   flex: none;
 }
 
-[dir="rtl"] .icon.flip {
+/* :dir() follows the nearest dir, so the English half of the two-language
+ * 404 page, inside an rtl <html>, keeps its arrows. */
+.icon.flip:dir(rtl) {
   transform: scaleX(-1);
+}
+
+/* The drawings (site/art.mjs): Saqr Icons' line, 1.75 at any size, square
+ * caps, over a soft fill; the mark in gold, what SShield stops in the
+ * warning colour. A drawing that points a way mirrors in Arabic. */
+.art {
+  display: block;
+  flex: none;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+  color: var(--text-muted);
+}
+
+.art * {
+  vector-effect: non-scaling-stroke;
+}
+
+.art .f {
+  fill: var(--art-fill, var(--fill));
+}
+
+/* A second fill, lighter, for a part's head or what lists show; and
+ * SShield's gold, faint, under what SShield does. Both are mixed with the
+ * ground, so they cover what is drawn behind them. */
+.art .o {
+  fill: color-mix(in srgb, var(--text-muted) 24%, var(--bg));
+}
+
+.art .h {
+  fill: color-mix(in srgb, var(--gold) 18%, var(--bg));
+}
+
+.art .g {
+  stroke: var(--gold);
+}
+
+.art circle.g {
+  fill: var(--gold);
+}
+
+.art .d {
+  stroke: var(--danger);
+}
+
+.art .x {
+  stroke-dasharray: 4 5;
+}
+
+.art-leave:dir(rtl) {
+  transform: scaleX(-1);
+}
+
+/* A section drawing (owner, 2026-12-17): its 1.75 line scales with it. */
+.scene * {
+  vector-effect: none;
+}
+
+/* The scenes (site/scenes.mjs): filled shapes in their own colours
+ * (scenes-<lang>.css), drawn for each language and scheme, at 16:9. The two
+ * that move past five seconds have a button at their end corner that pauses,
+ * plays and plays again (page.js); it shows only with script and for a reader
+ * who has not asked for less motion, who sees the last frame. */
+.sn {
+  position: relative;
+  min-inline-size: 0;
+}
+
+.sn svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.sn-btn {
+  display: none;
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  min-block-size: 2rem;
+  padding: 0 0.8rem;
+  border: 0;
+  border-radius: 1rem;
+  background: var(--fill);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sn-btn:hover {
+  background: var(--fill-hover);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .js .sn-btn {
+    display: block;
+  }
 }
 
 .skip {
@@ -206,17 +378,14 @@ main:focus {
   inset-block-start: 0.75rem;
 }
 
-/* Header: the wordmark as published, five anchors and the way to get
- * SShield, the other language. */
+/* Header: on SShield's ink, the white wordmark, the sections, the page for
+ * products and the way to get SShield, the other language. No line under it:
+ * the first screen goes on in the same ink. */
 
 .top {
   position: sticky;
   inset-block-start: 0;
   z-index: 10;
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  -webkit-backdrop-filter: saturate(1.4) blur(14px);
-  backdrop-filter: saturate(1.4) blur(14px);
-  border-block-end: 1px solid var(--line);
 }
 
 .bar {
@@ -239,41 +408,15 @@ main:focus {
   block-size: 2.5rem;
 }
 
-/* "by Saqr Tech" beside the wordmark, as every Saqr Tech product names its
- * maker; behind a hairline, quieter than the nav. On a phone the footer
- * says it instead. */
-.endorse {
-  margin-inline-start: 0.85rem;
-  padding-inline-start: 0.85rem;
-  border-inline-start: 1px solid var(--line-strong);
-  color: var(--text-muted);
-  font-size: 0.875rem;
-  font-weight: 500;
-  line-height: 1.25rem;
-  white-space: nowrap;
-}
-
-.brand:hover .endorse {
-  color: var(--text);
-}
-
-@media (max-width: 40rem) {
-  .endorse {
-    display: none;
-  }
-}
-
 .nav {
   display: flex;
   gap: 0.25rem;
   margin-inline-start: auto;
 }
 
-.nav a,
-.lang {
+.nav a {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
   min-block-size: 2.75rem;
   padding-inline: 0.75rem;
   border-radius: 0.5rem;
@@ -284,105 +427,143 @@ main:focus {
 }
 
 .nav a:hover,
-.lang:hover {
+.nav a[aria-current] {
   color: var(--text);
-  background: var(--bg-soft);
+  background: var(--fill);
 }
 
-.lang {
-  border: 1px solid var(--control-line);
-  color: var(--text);
+/* The header's end: the language menu, the way to get SShield, and on a
+ * phone the menu button. Each a fill, never an outline. */
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
-/* Outlined, not gold: the hero's button is the page's one gold action. */
-.nav a.nav-get {
-  margin-inline-start: 0.5rem;
-  border: 1px solid var(--control-line);
+.tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+  justify-content: center;
+  padding-inline: 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--fill);
   color: var(--text);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.tool:hover {
+  background: var(--fill-hover);
+}
+
+/* A fill, not gold: the hero's button is the page's one gold action. */
+.tool-get {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* The menus: <details>, so they open without script (site/page.js only closes
+ * them). The list opens under the button, at the button's end. */
+.menu {
+  position: relative;
+}
+
+.menu > summary {
+  list-style: none;
+}
+
+.menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.menu[open] > summary {
+  background: var(--fill-hover);
+}
+
+.menu-list {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-start: calc(100% + 0.4rem);
+  z-index: 15;
+  display: grid;
+  min-inline-size: 12rem;
+  padding: 0.35rem;
+  border-radius: 0.75rem;
+  background: var(--bg);
+  box-shadow: var(--shadow);
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding-inline: 0.85rem;
+  border-radius: 0.5rem;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.menu-item:hover {
+  background: var(--fill);
+}
+
+.menu-item[aria-current] {
+  background: var(--fill);
   font-weight: 600;
 }
 
-/* Narrower, the section links go and the way to get SShield stays, so it is
- * one tap away anywhere on the page. On a phone the language switch keeps its
- * icon and its name for screen readers, as on Sadim's site. */
-@media (max-width: 58rem) {
-  .nav a:not(.nav-get) {
+.nav-menu {
+  display: none;
+}
+
+/* Narrower, the section links go behind the menu button and the way to get
+ * SShield stays, so it is one tap away anywhere on the page. */
+@media (max-width: 60rem) {
+  .nav {
     display: none;
   }
+  .nav-menu {
+    display: block;
+  }
+  .tools {
+    margin-inline-start: auto;
+  }
 }
 
+/* On a phone the header keeps the logo, the way to get SShield and the menu
+ * button; the language menu waits in the footer, where it shows its name
+ * (owner, 2026-12-17: the header was crowded). */
 @media (max-width: 30rem) {
   .bar {
-    gap: 0.75rem;
+    gap: 0.5rem;
   }
-  .brand-logo {
-    block-size: 2.25rem;
-  }
-  .nav a.nav-get {
-    margin-inline-start: 0;
-    padding-inline: 0.85rem;
-    white-space: nowrap;
-  }
-  .lang {
-    justify-content: center;
-    inline-size: 2.75rem;
-    padding-inline: 0;
-  }
-  .lang span {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-
-@media (max-width: 24rem) {
   .brand-logo {
     block-size: 2rem;
   }
-  .nav a.nav-get {
+  .tools {
+    gap: 0.35rem;
+  }
+  .tools > .lang-menu {
+    display: none;
+  }
+  .tool-get {
     padding-inline: 0.7rem;
     font-size: 0.875rem;
   }
 }
 
-/* Under 344 px the button no longer fits beside the wordmark; the hero's
- * is the first thing under it. */
-@media (max-width: 21.5rem) {
-  .nav {
+@media (max-width: 22rem) {
+  .tool-get {
     display: none;
-  }
-  .lang {
-    margin-inline-start: auto;
   }
 }
 
 /* Small parts */
-
-.eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  margin-block-end: 1.1rem;
-  color: var(--text-muted);
-  font-size: 0.875rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  line-height: 1.4;
-}
-
-:lang(ar) .eyebrow {
-  line-height: 1.7;
-}
-
-.eyebrow::before {
-  content: "";
-  inline-size: 1.5rem;
-  block-size: 2px;
-  background: var(--gold);
-}
 
 .lead {
   color: var(--text-muted);
@@ -428,15 +609,6 @@ main:focus {
   background: #e4b552;
 }
 
-.btn-line {
-  border-color: var(--control-line);
-  color: var(--text);
-}
-
-.btn-line:hover {
-  background: var(--bg-soft);
-}
-
 .btn-ink {
   background: var(--text);
   color: var(--bg);
@@ -466,7 +638,7 @@ main:focus {
 /* Sections: a hairline between each. */
 
 .section {
-  padding-block: var(--section);
+  padding-block: clamp(3rem, 7vw, 5.5rem);
   border-block-start: 1px solid var(--line);
 }
 
@@ -475,547 +647,866 @@ main:focus {
   margin-block-end: clamp(2rem, 4vw, 3rem);
 }
 
-/* One size for every section's heading, the two statements (Privacy,
- * Accounts) included: their h2 sits straight in a split column. */
-.section-head h2,
-.scene-words h2,
-.split > div > h2 {
-  font-size: clamp(1.875rem, 3.8vw, 2.75rem);
+/* A section head with its scene at section scale in the column beside it;
+ * on a phone, under its words. */
+.has-art {
+  display: grid;
+  grid-template: "h a" auto "l a" 1fr / minmax(0, 40rem) auto;
+  justify-content: space-between;
+  align-items: start;
+  column-gap: 2rem;
+  max-inline-size: none;
+}
+
+.has-art h2 {
+  grid-area: h;
+}
+
+.has-art .lead {
+  grid-area: l;
+}
+
+.sec-sn {
+  grid-area: a;
+  align-self: center;
+  inline-size: clamp(16rem, 36vw, 33rem);
+}
+
+/* Narrower, the scene comes under the words at the width the parts' scenes
+ * have, so it stays large enough to read. */
+@media (max-width: 56rem) {
+  .has-art {
+    grid-template: "h" auto "l" auto "a" auto / minmax(0, 1fr);
+  }
+  .sec-sn {
+    inline-size: min(100%, 32rem);
+    margin-block-start: clamp(1.5rem, 3vw, 2.5rem);
+  }
+}
+
+/* One size for every section's heading: something the reader does or gets. */
+.section h2 {
+  font-size: clamp(1.75rem, 3.4vw, 2.5rem);
   letter-spacing: -0.03em;
 }
 
-:lang(ar) .section-head h2,
-:lang(ar) .scene-words h2,
-:lang(ar) .split > div > h2 {
-  font-size: clamp(1.625rem, 3.2vw, 2.375rem);
+:lang(ar) .section h2 {
+  font-size: clamp(1.5rem, 3vw, 2.125rem);
 }
 
+.section h2 + .lead,
 .section-head .lead {
   margin-block-start: 1rem;
 }
 
-/* In a column, what follows the heading (a note, a status, a list) belongs
- * to it: a step closer than the next section. */
-.split > div > .section-head:not(:last-child) {
-  margin-block-end: 1.5rem;
-}
+/* Hero (owner, 2026-12-16 and 2026-12-17): on SShield's ink, the one
+ * headline, the line and the gold button, and beside them SShield at work:
+ * the real panel docked in a drawn Sadim window, the page it covers round
+ * it, three pins on its parts and three notes under it (2026-12-18). Under
+ * each other on a narrow screen. */
 
-.split {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
-  gap: clamp(2rem, 6vw, 5rem);
-  align-items: center;
-}
-
-.split-top {
-  align-items: start;
-}
-
-.split > div > .section-head:last-child {
-  margin-block-end: 0;
-}
-
-@media (max-width: 56rem) {
-  .split {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* Hero: the claim on one side, the line under it and the two ways in on the
- * other, then SShield in a browser. */
-
+/* --stage: the drawn window's widest. The capture is 80% of the window and
+ * its own size is 480 px (site/build.mjs SHOTS.panel; a 2x screen draws its
+ * 804 px file), so the window stops at 600 px and the capture is never drawn
+ * larger than itself. Beside the text, the window takes 58% of the hero up
+ * to that. */
 .hero {
-  padding-block: clamp(3rem, 8vw, 6rem) 0;
+  --stage: 600px;
+  padding-block: clamp(2rem, 4vw, 2.5rem) clamp(2.5rem, 5vw, 3.5rem);
 }
 
-.hero-head {
+.hero-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-  gap: clamp(1.5rem, 5vw, 4.5rem);
-  align-items: end;
-}
-
-/* The name alone, so it can stand larger than a sentence would. */
-.hero h1 {
-  font-size: clamp(3rem, 8vw, 5.5rem);
-  font-weight: 680;
-  letter-spacing: -0.045em;
-  line-height: 1.02;
-}
-
-:lang(ar) .hero h1 {
-  line-height: 1.6;
-}
-
-/* The line under the name: what SShield does for the reader. */
-.hero-line {
-  margin-block-start: 1rem;
-  max-inline-size: 30rem;
-  font-size: clamp(1.375rem, 2.6vw, 1.875rem);
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.25;
-  text-wrap: balance;
-}
-
-:lang(ar) .hero-line {
-  font-size: clamp(1.25rem, 2.3vw, 1.625rem);
-  line-height: 1.7;
-}
-
-.hero-side .actions {
-  margin-block-start: 1.75rem;
-}
-
-/* Where Sadim runs, right under the way to get it. */
-.hero-for {
-  margin-block-start: 0.75rem;
-  color: var(--text-muted);
-  font-size: 0.875rem;
-}
-
-.hero-meta {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-block-start: 1.25rem;
-  color: var(--text-muted);
-  font-size: 0.875rem;
-}
-
-.hero-for + .hero-meta {
-  margin-block-start: 0.5rem;
-}
-
-.hero-meta .icon {
-  inline-size: 1rem;
-  block-size: 1rem;
-  color: var(--accent-text);
-}
-
-@media (max-width: 56rem) {
-  .hero-head {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* A picture on its backdrop, as a product shot. */
-.shot {
-  min-inline-size: 0;
-  padding: clamp(0.75rem, 3.5vw, 2.5rem);
-  border: 1px solid var(--line);
-  border-radius: 1.25rem;
-  background: var(--bg-soft);
-}
-
-.shot .win {
-  box-shadow: var(--shadow);
-}
-
-/* The hero's capture of Sadim (site/build.mjs capture()): what ships, with
- * its build and date under it. The capture is of the light theme, so it stays
- * light in the dark scheme. */
-.capture {
-  margin: 0;
-}
-
-.capture img {
-  display: block;
-  inline-size: 100%;
-  border: 1px solid var(--line);
-  border-radius: 0.75rem;
-  box-shadow: var(--shadow);
-}
-
-.capture figcaption {
-  margin-block-start: 0.85rem;
-  color: var(--text-muted);
-  font-size: 0.875rem;
-}
-
-/* Scenes: SShield in a browser (the hero's capture, and site/pictures.mjs).
- * Without motion these styles are the whole page: the captions are a list
- * beside the picture and each drawn picture is its last frame. */
-
-.scene-pin {
-  padding-block: clamp(2.5rem, 6vw, 4.5rem) var(--section);
-}
-
-.scene-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr);
+  grid-template-columns: minmax(0, 1fr) min(58%, var(--stage));
   gap: clamp(2rem, 5vw, 4rem);
   align-items: center;
 }
 
-.captions {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.hero h1 {
+  font-size: clamp(2.25rem, 4.2vw, 3.25rem);
+  font-weight: 680;
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+}
+
+:lang(ar) .hero h1 {
+  font-size: clamp(2rem, 3.6vw, 2.75rem);
+  line-height: 1.6;
+}
+
+/* The line under the headline: what SShield is. */
+.hero-line {
+  margin-block: 1.25rem 1.75rem;
+  max-inline-size: 34rem;
+  color: var(--text-muted);
+  font-size: clamp(1.0625rem, 1.6vw, 1.25rem);
+  letter-spacing: -0.01em;
+  line-height: 1.5;
+}
+
+:lang(ar) .hero-line {
+  line-height: 1.8;
+}
+
+.hero .btn {
+  min-block-size: 3.25rem;
+  padding-inline: 1.5rem;
+  font-size: 1.0625rem;
+}
+
+/* A cropped capture of Sadim, in the reader's theme (a <picture> with a dark
+ * source), at its own size or narrower: never scaled up. */
+.shot,
+.shot img {
+  display: block;
+}
+
+.shot img {
+  border-radius: 0.75rem;
+}
+
+.hero-shot {
+  min-inline-size: 0;
+}
+
+/* The stage (2026-12-18): Sadim's window drawn straight in the reader's
+ * theme (site/art.mjs, window), in the colours of the captures' own toolbar
+ * and panel, so the capture docks into it: its top strip, the real toolbar
+ * with SShield's mark and count, joins the window's toolbar under the tab
+ * strip, and the panel opens over the page, casting its shadow; the strip
+ * casts none. Positions are the drawing's: the capture is 512 of its 640
+ * across, 12 from its end and 34 from its top (the tab strip). The window
+ * mirrors with the page; the Arabic capture is Sadim's own mirror. */
+.stage {
+  --sadim-bar: #e3e1eb;
+  --sadim-tabs: #d6d4e0;
+  --sadim-page: #ffffff;
+  --sadim-soft: #f1f0f5;
+  --sadim-line: #8e8b9b;
+  --sadim-edge: #c9c6d3;
+  /* What SShield strikes, on the light page: 4.8:1 on white. */
+  --danger: #d92d20;
+  position: relative;
+  counter-reset: pin;
+}
+
+@media (prefers-color-scheme: dark) {
+  .stage {
+    --sadim-bar: #0c0d16;
+    --sadim-tabs: #050509;
+    --sadim-page: #18191d;
+    --sadim-soft: #26272d;
+    --sadim-line: #5d5f6b;
+    --sadim-edge: #2e2f36;
+    --danger: #f97066;
+  }
+}
+
+.stage-back {
+  --art-fill: var(--sadim-soft);
+  inline-size: 100%;
+  block-size: auto;
+  color: var(--sadim-line);
+  filter: drop-shadow(0 24px 40px rgb(0 0 0 / 0.45));
+}
+
+.stage-back:dir(rtl) {
+  transform: scaleX(-1);
+}
+
+.art-window .p {
+  fill: var(--sadim-page);
+  stroke: none;
+}
+
+.art-window .k {
+  fill: var(--sadim-tabs);
+  stroke: none;
+}
+
+.art-window .r {
+  fill: var(--sadim-bar);
+  stroke: none;
+}
+
+.art-window .e {
+  stroke: var(--sadim-edge);
+}
+
+.stage-shot {
+  position: absolute;
+  inset-block-start: 6.91%;
+  inset-inline-end: 1.875%;
+  inline-size: 80%;
+}
+
+/* The panel's shadow, from under the strip down. */
+.stage-shot::before {
+  content: "";
+  position: absolute;
+  inset: 9.2% 0 -1px;
+  border-radius: 0 0 0.6rem 0.6rem;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.12), 0 22px 40px -14px rgb(0 0 0 / 0.4);
+}
+
+.stage-shot .shot {
+  position: relative;
+}
+
+.stage-shot .shot img {
+  inline-size: 100%;
+  block-size: auto;
+  border-radius: 0 0 0.6rem 0.6rem;
+}
+
+/* A pin on the part of the window a note names, and the note's own
+ * numeral, both counted in CSS (in Arabic-Indic digits in Arabic). */
+.pin,
+.notes li::before {
   display: grid;
-  gap: 1.75rem;
+  place-items: center;
+  flex: none;
+  inline-size: 1.6rem;
+  block-size: 1.6rem;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1;
 }
 
-.cap h3 {
-  font-size: clamp(1.25rem, 2.1vw, 1.5rem);
-  letter-spacing: -0.02em;
+.pin::before,
+.notes li::before {
+  counter-increment: pin;
 }
 
-.cap p {
-  margin-block-start: 0.5rem;
+.notes li::before {
+  content: counter(pin);
+}
+
+.pin {
+  position: absolute;
+  margin-block-start: -0.8rem;
+  margin-inline-start: -0.8rem;
+  box-shadow: 0 0 0 0.3rem rgb(218 168 66 / 0.35);
+}
+
+.pin::before {
+  content: counter(pin);
+}
+
+:lang(ar) .pin::before,
+:lang(ar) .notes li::before {
+  content: counter(pin, arabic-indic);
+}
+
+/* On the struck ad slot under the panel, beside the count on the mark, on
+ * the panel's rows of ads and trackers. */
+.pin-1 {
+  inset-inline-start: 23.4%;
+  inset-block-start: 92.3%;
+}
+
+.pin-2 {
+  inset-inline-start: 86.8%;
+  inset-block-start: 10.7%;
+}
+
+.pin-3 {
+  inset-inline-start: 58%;
+  inset-block-start: 49.6%;
+}
+
+.notes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem 1.25rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: pin;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.notes li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+@media (max-width: 56rem) {
+  .hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hero-shot {
+    max-inline-size: var(--stage);
+  }
+}
+
+/* On a phone the window runs off the screen's start: the capture's start,
+ * 116 of the window's 640 across, sits on the column's start, and the
+ * capture takes the column's width (the window a quarter wider) up to its
+ * own size. The page shows under it, without the column beside the panel,
+ * and the notes are one short list. */
+@media (max-width: 40rem) {
+  .hero {
+    overflow-x: clip;
+  }
+  .hero-grid {
+    row-gap: 1.5rem;
+  }
+  .stage {
+    --w: min(125%, var(--stage));
+    inline-size: var(--w);
+    margin-inline-start: calc(-0.18125 * var(--w));
+  }
+  .art-window .col {
+    display: none;
+  }
+  .notes {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.4rem;
+    margin-block-start: 1rem;
+  }
+  .pin,
+  .notes li::before {
+    inline-size: 1.4rem;
+    block-size: 1.4rem;
+    font-size: 0.75rem;
+  }
+  .pin {
+    margin-block-start: -0.7rem;
+    margin-inline-start: -0.7rem;
+  }
+}
+
+@media (max-width: 30rem) {
+  .hero .btn {
+    justify-content: center;
+    inline-size: 100%;
+  }
+}
+
+/* The three steps the first picture shows, side by side, parted by
+ * hairlines, each beside its numeral in large faded gold. The products page
+ * numbers its three ways the same way. */
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  column-gap: 1rem;
+  row-gap: 0.5rem;
+  padding-inline: clamp(1rem, 2.5vw, 2rem);
+  border-inline-start: 1px solid var(--line);
+}
+
+.step:first-child {
+  padding-inline-start: 0;
+  border-inline-start: 0;
+}
+
+.step > :not(.step-n) {
+  grid-column: 2;
+}
+
+.step-n {
+  grid-row: 1 / span 9;
+  color: var(--numeral);
+  font-size: clamp(2.75rem, 5vw, 4rem);
+  font-weight: 600;
+  line-height: 0.9;
+  font-variant-numeric: tabular-nums;
+}
+
+.step :is(h2, h3) {
+  font-size: 1.125rem;
+  letter-spacing: -0.01em;
+}
+
+.step p {
   color: var(--text-muted);
 }
 
-@media (max-width: 56rem) {
-  .scene-grid {
+@media (max-width: 44rem) {
+  .steps {
     grid-template-columns: minmax(0, 1fr);
+    row-gap: 1.25rem;
+    margin-block-start: 1.25rem;
   }
-  .captions-col {
-    order: 2;
+  .step,
+  .step:first-child {
+    row-gap: 0.25rem;
+    padding: 1.25rem 0 0;
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--line);
   }
-}
-
-.split.scene-inline {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
-}
-
-.split-flip.scene-inline {
-  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
-}
-
-.split-flip > :first-child {
-  order: 2;
-}
-
-@media (max-width: 56rem) {
-  .split.scene-inline,
-  .split-flip.scene-inline {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .split-flip > :first-child {
-    order: 0;
+  .step-n {
+    font-size: 2.5rem;
   }
 }
 
-.scene-words .lead {
-  margin-block-start: 1rem;
-}
-
-/* The figures: what the current bundle holds, under gold rules. */
+/* The measured numbers: one a cell in a grid of hairlines, the number in
+ * large type, what it counts, and where it was counted. This week's leads,
+ * in gold. */
 
 .figures {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(1.25rem, 3vw, 2.5rem);
+  gap: 1px;
+  margin: 0 0 1rem;
+  padding: 0;
+  border-block: 1px solid var(--line);
+  background: var(--line);
+  list-style: none;
 }
 
 .figure {
-  position: relative;
-  display: flex;
-  flex-direction: column-reverse;
-  justify-content: flex-end;
-  gap: 0.35rem;
-  padding-block-start: 1.25rem;
-  border-block-start: 1px solid var(--line);
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  gap: 0.5rem;
+  padding: 1.5rem clamp(1rem, 2vw, 1.5rem) 1.25rem;
+  background: var(--bg);
 }
 
-.figure::before {
-  content: "";
-  position: absolute;
-  inset-block-start: -1px;
-  inset-inline: 0;
-  block-size: 2px;
-  background: var(--gold);
-  transform-origin: 0 50%;
+.figure:first-child {
+  padding-inline-start: 0;
 }
 
-[dir="rtl"] .figure::before {
-  transform-origin: 100% 50%;
-}
-
-.figure dd {
-  font-size: clamp(2rem, 4.4vw, 3.25rem);
-  font-weight: 620;
+.figure-n {
+  font-size: clamp(2.25rem, 4.2vw, 3.25rem);
+  font-weight: 650;
   letter-spacing: -0.035em;
   line-height: 1.05;
   font-variant-numeric: tabular-nums;
 }
 
-.figure dt {
+.figure:first-child .figure-n {
+  color: var(--accent-text);
+}
+
+.figure-text {
   color: var(--text-muted);
-  font-size: 0.9375rem;
 }
 
-.figures-note {
-  margin-block-start: 2rem;
-}
-
-@media (max-width: 52rem) {
-  .figures {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: 2rem;
-  }
-}
-
-/* The lists: one table, hairline rows, numbers aligned to their end. */
-
-.table-wrap {
-  overflow-x: auto;
-  border-block-start: 1px solid var(--line-strong);
-}
-
-.lists {
-  inline-size: 100%;
-  border-collapse: collapse;
-  font-size: 0.9375rem;
-}
-
-.lists th,
-.lists td {
-  padding: 0.8rem 0.75rem;
-  border-block-end: 1px solid var(--line);
-  text-align: start;
-  vertical-align: baseline;
-}
-
-.lists th:first-child,
-.lists td:first-child {
-  padding-inline-start: 0;
-}
-
-.lists th:last-child,
-.lists td:last-child {
-  padding-inline-end: 0;
-}
-
-.lists thead th {
+.figure-source {
+  align-self: end;
+  margin-block-start: 0.5rem;
   color: var(--text-muted);
   font-size: 0.8125rem;
-  font-weight: 600;
-  white-space: nowrap;
+  text-underline-offset: 0.2em;
 }
 
-.lists tbody th {
-  font-weight: 600;
-}
-
-.lists .num {
-  text-align: end;
-  font-variant-numeric: tabular-nums;
-}
-
-.lists td,
-.l-sub {
-  color: var(--text-muted);
-}
-
-.lists td.num {
+.figure-source:hover {
   color: var(--text);
 }
 
-.l-sub {
-  display: none;
-  font-size: 0.8125rem;
-  font-weight: 400;
+/* The week's runs under this week's number (site/build.mjs weekChart): what
+ * each run added in gold above the line, what it removed below, a hairline
+ * at each midnight. It turns with the page in Arabic. */
+.chart {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  margin-block-start: 0.75rem;
+  overflow: visible;
+}
+
+.chart path {
+  fill: none;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart .day {
+  stroke: var(--line);
+}
+
+.chart .base {
+  stroke: var(--text-muted);
+}
+
+/* A bar grows once from the line ("Motion", at the end). */
+.chart :is(.up, .down) {
+  --wipe: 1 0;
+  transform-box: fill-box;
+}
+
+.chart .up {
+  fill: var(--gold);
+  transform-origin: center bottom;
+}
+
+.chart .down {
+  fill: var(--text-muted);
+  transform-origin: center top;
+}
+
+.chart:dir(rtl) {
+  transform: scaleX(-1);
+}
+
+@media (max-width: 56rem) {
+  .figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .figure:nth-child(odd) {
+    padding-inline-start: 0;
+  }
+}
+
+/* The warning, then Settings, each a row with a hairline between: the
+ * heading, the words and the scene under them, and the capture beside. Under
+ * each other on a narrow screen, the scene before the capture. */
+
+.part {
+  display: grid;
+  grid-template: "h c" auto "l c" auto "a c" 1fr / minmax(0, 1fr) auto;
+  column-gap: 3rem;
+  min-inline-size: 0;
+}
+
+.part + .part {
+  margin-block-start: clamp(2.5rem, 6vw, 4.5rem);
+  padding-block-start: clamp(2.5rem, 6vw, 4.5rem);
+  border-block-start: 1px solid var(--line);
+}
+
+.part h2 {
+  grid-area: h;
+}
+
+.part .lead {
+  grid-area: l;
+  margin-block-start: 1rem;
+}
+
+.part-sn {
+  grid-area: a;
+  align-self: end;
+  inline-size: min(100%, 32rem);
+  margin-block-start: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.part-shot {
+  grid-area: c;
+  align-self: end;
+  min-inline-size: 0;
+}
+
+@media (max-width: 56rem) {
+  .part {
+    grid-template: "h" auto "l" auto "a" auto "c" auto / minmax(0, 1fr);
+  }
+  .part-shot {
+    margin-block-start: 1.5rem;
+  }
+}
+
+/* The privacy line in large type across the page, its words under it in two
+ * columns. */
+
+.privacy h2 {
+  max-inline-size: 16ch;
+  font-size: clamp(2.25rem, 6vw, 4.75rem);
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+}
+
+:lang(ar) .privacy h2 {
+  font-size: clamp(2rem, 5vw, 3.75rem);
+  line-height: 1.6;
+}
+
+.privacy-words {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem clamp(2rem, 5vw, 4rem);
+  max-inline-size: 64rem;
+  margin-block-start: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.privacy-words .note {
+  margin: 0;
 }
 
 @media (max-width: 44rem) {
-  .lists .l-level,
-  .lists .l-lic {
-    display: none;
-  }
-  .l-sub {
-    display: block;
-  }
-  .lists th,
-  .lists td {
-    padding-inline: 0.5rem;
-  }
-}
-
-/* The crawler's four steps and the five of publishing. */
-
-.crawl,
-.steps {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.crawl-step {
-  display: grid;
-  grid-template-columns: 3rem minmax(0, 1fr);
-  gap: 0.25rem 0;
-  padding-block: 1.25rem;
-  border-block-start: 1px solid var(--line);
-}
-
-.crawl-step:last-child {
-  border-block-end: 1px solid var(--line);
-}
-
-.crawl-step .step-n {
-  grid-row: span 2;
-}
-
-.crawl-step h3,
-.step h3 {
-  font-size: 1.125rem;
-  letter-spacing: -0.01em;
-}
-
-.crawl-step p,
-.step p {
-  color: var(--text-muted);
-}
-
-.step-n {
-  color: var(--accent-text);
-  font-size: 0.875rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.status-line {
-  margin-block-start: 0.5rem;
-  padding: 0.85rem 1rem;
-  border-inline-start: 2px solid var(--gold);
-  background: var(--bg-soft);
-  font-size: 0.9375rem;
-}
-
-.steps {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: clamp(1rem, 2.5vw, 2rem);
-}
-
-.step {
-  position: relative;
-  display: grid;
-  align-content: start;
-  gap: 0.4rem;
-  padding-block-start: 1.25rem;
-  border-block-start: 1px solid var(--line);
-}
-
-.step::after {
-  content: "";
-  position: absolute;
-  inset-block-start: -1px;
-  inset-inline: 0;
-  block-size: 2px;
-  background: var(--gold);
-  transform-origin: 0 50%;
-}
-
-[dir="rtl"] .step::after {
-  transform-origin: 100% 50%;
-}
-
-.steps + .arrow-link {
-  margin-block-start: 2rem;
-}
-
-@media (max-width: 62rem) {
-  .steps {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    row-gap: 2rem;
-  }
-}
-
-@media (max-width: 40rem) {
-  .steps {
+  .privacy-words {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
-/* A statement: the heading on one side, what it means on the other. */
+/* Every way to get SShield: full-width rows of large type parted by
+ * hairlines, each its name, one line at the row's end and an arrow. */
 
-.statement .lead {
-  color: var(--text);
-  font-size: clamp(1.125rem, 1.8vw, 1.3125rem);
-}
-
-/* Developers: the one ink band, in both schemes. */
-
-.band-ink {
-  --bg-soft: #1a1e25;
-  --text: #f3f3ef;
-  --text-muted: #aab1bc;
-  --line: #2a3039;
-  --line-strong: #3a414c;
-  --accent-text: var(--gold);
-  background: var(--ink);
-  color: var(--text);
-  border-block-start-color: transparent;
-}
-
-@media (prefers-color-scheme: dark) {
-  .band-ink {
-    background: #0f1216;
-    border-block: 1px solid var(--line);
-  }
-}
-
-.checks-title {
-  font-weight: 600;
-}
-
-.checks {
-  display: grid;
-  gap: 0.5rem;
-  margin: 1rem 0 0;
+.rows {
+  margin: 1.5rem 0 0;
   padding: 0;
+  border-block-start: 1px solid var(--line);
   list-style: none;
 }
 
-.checks li {
-  position: relative;
-  padding-inline-start: 1.5rem;
-  color: var(--text-muted);
-}
-
-.checks li::before {
-  content: "";
-  position: absolute;
-  inset-inline-start: 0;
-  inset-block-start: 0.6em;
-  inline-size: 0.5rem;
-  block-size: 0.5rem;
-  background: var(--gold);
-}
-
-.code {
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 0.85rem;
-  background: #0b0d11;
-}
-
-.code figcaption {
-  padding: 0.7rem 1.1rem;
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 24rem) auto;
+  align-items: center;
+  gap: 0.35rem 2rem;
+  padding-block: clamp(1rem, 2.5vw, 1.6rem);
   border-block-end: 1px solid var(--line);
-  color: var(--text-muted);
-  font-size: 0.8125rem;
+  color: var(--text);
+  text-decoration: none;
 }
 
-.code pre,
-.badge-demo pre {
-  margin: 0;
-  overflow-x: auto;
-  font-family: var(--mono);
-  font-size: 0.8125rem;
+.row-name {
+  font-size: clamp(1.75rem, 4.6vw, 3.5rem);
+  font-weight: 620;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+:lang(ar) .row-name {
+  font-size: clamp(1.625rem, 4vw, 3rem);
   line-height: 1.7;
-  text-align: left;
 }
 
-.code pre {
-  padding: 1.1rem 1.25rem 1.25rem;
-  color: #e7e7e2;
+.row-text {
+  color: var(--text-muted);
 }
 
-/* Licence and the badge. */
+.icon.row-arrow {
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  color: var(--accent-text);
+}
+
+.row:hover .row-name {
+  color: var(--accent-text);
+}
+
+.row-art {
+  inline-size: 3rem;
+  block-size: auto;
+}
+
+.row:hover .row-art {
+  color: var(--text);
+}
+
+@media (max-width: 44rem) {
+  .row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 1rem;
+  }
+  .row-art {
+    grid-row: 1 / span 2;
+    inline-size: 2.25rem;
+  }
+  .row-text {
+    grid-row: 2;
+    grid-column: 2;
+  }
+  .icon.row-arrow {
+    grid-row: 1;
+    grid-column: 3;
+    inline-size: 1.35rem;
+    block-size: 1.35rem;
+  }
+}
+
+/* The privacy line with its drawing at section scale in the space beside it. */
+.privacy-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.privacy-art {
+  inline-size: clamp(9rem, 34vw, 27.75rem);
+  block-size: auto;
+}
+
+/* On a phone the page stays about four screens long (owner, 2026-12-16):
+ * tighter sections, the pictures without their margin, the links in rows. */
+@media (max-width: 40rem) {
+  .hero {
+    padding-block: 1.25rem;
+  }
+  .hero-line {
+    margin-block: 0.75rem 1rem;
+  }
+  .lead {
+    font-size: 1rem;
+  }
+  .note {
+    margin-block-start: 0.6rem;
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1.25rem;
+  }
+  .badge-demo {
+    padding: 0.85rem;
+  }
+  .section {
+    padding-block: 1.25rem;
+  }
+  .section h2,
+  :lang(ar) .section h2 {
+    font-size: 1.375rem;
+  }
+  .section-head {
+    margin-block-end: 1rem;
+  }
+  /* A step's numeral sits beside its heading, so its words take the width. */
+  .step {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.75rem;
+  }
+  .step-n {
+    grid-row: 1;
+    align-self: center;
+    font-size: 1.75rem;
+  }
+  .step > :not(.step-n, :is(h2, h3)) {
+    grid-column: 1 / -1;
+  }
+  /* Two numbers a row: each number, then what it counts and where. */
+  .figure {
+    gap: 0.25rem;
+    padding: 0.9rem 0.75rem;
+  }
+  .figure-n {
+    font-size: 1.5rem;
+  }
+  .figure-text {
+    font-size: 0.875rem;
+  }
+  .figure-source {
+    margin-block-start: 0;
+    font-size: 0.75rem;
+  }
+  /* The week's chart waits for a wider screen; its number and source stay. */
+  .chart {
+    display: none;
+  }
+  .part + .part {
+    margin-block-start: 1rem;
+    padding-block-start: 1rem;
+  }
+  /* The scene stands where the capture was: with both, the page would be
+   * about 4.8 screens (2026-12-19). The capture shows from 40rem up. */
+  .part-shot {
+    display: none;
+  }
+  .part-sn {
+    margin-block-start: 1rem;
+  }
+  .privacy h2 {
+    font-size: 2rem;
+  }
+  :lang(ar) .privacy h2 {
+    font-size: 1.625rem;
+  }
+  :lang(ar) .hero h1 {
+    font-size: 1.75rem;
+  }
+  .row {
+    padding-block: 0.6rem;
+  }
+  .row-text {
+    font-size: 0.9375rem;
+  }
+  .notes {
+    font-size: 0.875rem;
+  }
+  .hero-line,
+  .section .lead {
+    font-size: 0.9375rem;
+  }
+  .privacy-words .note {
+    font-size: 0.875rem;
+  }
+  .row-name,
+  :lang(ar) .row-name {
+    font-size: 1.375rem;
+  }
+  .sec-sn,
+  .part-sn {
+    inline-size: 100%;
+  }
+  .sec-sn {
+    margin-block-start: 1rem;
+  }
+  .privacy-art {
+    inline-size: 7.5rem;
+  }
+}
+
+/* An inner page's opening: on SShield's ink with the header, its one H1 and
+ * its lead; the page goes on in its own colour. */
+
+.page-head {
+  padding-block: clamp(2.25rem, 6vw, 4.5rem) clamp(2.5rem, 6vw, 4.25rem);
+}
+
+.page-head h1 {
+  max-inline-size: 22ch;
+  font-size: clamp(2.125rem, 4.6vw, 3.5rem);
+  font-weight: 680;
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+}
+
+:lang(ar) .page-head h1 {
+  font-size: clamp(1.875rem, 4vw, 3rem);
+  line-height: 1.6;
+}
+
+.page-head .lead {
+  max-inline-size: 40rem;
+  margin-block-start: 1rem;
+}
+
+.page-head + .section {
+  border-block-start: 0;
+}
+
+/* The page head's drawing, at its end. */
+.page-head-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1.5rem 3rem;
+}
+
+.head-art {
+  inline-size: clamp(5rem, 17vw, 14rem);
+  block-size: auto;
+}
+
+@media (max-width: 40rem) {
+  .page-head-grid {
+    align-items: start;
+  }
+  .head-art {
+    inline-size: 4.5rem;
+  }
+}
+
+/* Links under a step's words, and the badge with its code. */
 
 .links {
   display: grid;
@@ -1030,46 +1521,66 @@ main:focus {
 
 .badge-demo {
   display: grid;
-  gap: 1.25rem;
+  gap: 1rem;
   justify-items: start;
-  padding: clamp(1.25rem, 3vw, 2rem);
-  border: 1px solid var(--line);
+  margin-block-start: 1rem;
+  padding: clamp(1rem, 2.5vw, 1.5rem);
   border-radius: 1rem;
-  background: var(--bg-soft);
+  background: var(--tint);
 }
 
-.badge-demo pre {
+.snippet {
   inline-size: 100%;
-  padding-block-start: 1.25rem;
-  border-block-start: 1px solid var(--line);
+}
+
+.snippet summary {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding-inline: 0.85rem;
+  border-radius: 0.5rem;
+  background: var(--fill);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.snippet summary:hover,
+.snippet[open] summary {
+  background: var(--fill-hover);
+}
+
+.snippet pre {
+  margin: 1rem 0 0;
+  padding: 1rem;
+  overflow-x: auto;
+  border-radius: 0.5rem;
+  background: var(--fill);
   color: var(--text-muted);
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  line-height: 1.7;
+  text-align: left;
   white-space: pre-wrap;
   word-break: break-all;
 }
 
-/* Footer */
+/* Footer (owner, 2026-12-16): short, under 0.6 of a phone screen. */
 
 .foot {
-  padding-block: 3.5rem 2rem;
+  padding-block: 2.5rem 1.25rem;
   border-block-start: 1px solid var(--line);
   font-size: 0.9375rem;
 }
 
 .foot-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
-  gap: 2rem;
+  grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr));
+  gap: 1.5rem 2rem;
 }
 
-.foot-about p {
-  margin-block-start: 0.75rem;
-  max-inline-size: 22rem;
-  color: var(--text-muted);
-}
-
-.foot-about p a {
-  color: var(--text);
-  text-underline-offset: 0.2em;
+.foot-about .brand-logo {
+  block-size: 2rem;
 }
 
 .foot-title {
@@ -1080,6 +1591,7 @@ main:focus {
 
 .foot-links {
   display: grid;
+  gap: 0.15rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1088,7 +1600,7 @@ main:focus {
 .foot-links a {
   display: inline-flex;
   align-items: center;
-  min-block-size: 2.75rem;
+  min-block-size: 2rem;
   color: var(--text-muted);
   text-decoration: none;
 }
@@ -1099,889 +1611,64 @@ main:focus {
   text-underline-offset: 0.2em;
 }
 
-.foot-end {
-  margin-block-start: 2.5rem;
-  color: var(--text-muted);
-  font-size: 0.875rem;
-}
-
 /* The last row, as on Saqr Tech's other sites: the copyright at the start,
- * the other language at the end. */
+ * the language menu at the end. */
 .foot-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem 1.5rem;
+  margin-block-start: 1.5rem;
   padding-block-start: 1rem;
   border-block-start: 1px solid var(--line);
-}
-
-.foot-lang {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  min-block-size: 2.75rem;
   color: var(--text-muted);
-  text-decoration: none;
+  font-size: 0.875rem;
 }
 
-.foot-lang:hover {
-  color: var(--text);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+/* The footer's menu opens upwards, from the page's last row. */
+.foot-lang .menu-list {
+  inset-block: auto calc(100% + 0.4rem);
 }
 
-.foot-lang .icon {
-  inline-size: 1rem;
-  block-size: 1rem;
-}
-
+/* On a phone the links flow in rows, one list under its title, so the
+ * footer stays short; each link keeps 24 px or more to tap (WCAG 2.5.8). */
 @media (max-width: 48rem) {
+  .foot {
+    padding-block-start: 1.75rem;
+  }
   .foot-grid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-  .foot-about {
-    grid-column: 1 / -1;
-  }
-}
-
-/* SShield in a browser (site/pictures.mjs) */
-
-/* A picture scales with its frame: every size inside is in em. */
-.pic-frame {
-  container-type: inline-size;
-  min-inline-size: 0;
-}
-
-/* The browser's own colours (SaqrCorp/SadimBrowser
- * theme/toolkit/themes/shared/sadim/tokens.css), so the pictures look like the
- * browser and not like this page. Text in them clears 4.5:1 on its surface. */
-.pic {
-  --b-accent: #6c4f98;
-  --b-on-accent: #ffffff;
-  --b-page: #ffffff;
-  --b-deck: #f4f3f8;
-  --b-field: #e9e8f0;
-  --b-text: #14151b;
-  --b-muted: #535b68;
-  --b-line: #e2e2e8;
-  --b-lines: #e7e6ee;
-  --b-disc: #14151b;
-  --b-canvas: #f4f3f8;
-  --b-card: #ffffff;
-  font-size: clamp(13.75px, 2.4cqi, 16px);
-  line-height: 1.45;
-  color: var(--b-text);
-}
-
-@media (prefers-color-scheme: dark) {
-  .pic {
-    --b-accent: #a795c1;
-    --b-on-accent: #14151b;
-    --b-page: #18191c;
-    --b-deck: #1e1e2a;
-    --b-field: #2a2b30;
-    --b-text: #ececee;
-    --b-muted: #a8adb6;
-    --b-line: #2e2f35;
-    --b-lines: #2b2c33;
-    --b-disc: transparent;
-    --b-canvas: #131319;
-    --b-card: #1e1e2a;
-  }
-}
-
-/* The page sets 1.8 on every Arabic element; the browser's own Arabic is a
- * little tighter. */
-:lang(ar) .pic,
-:lang(ar) .pic * {
-  line-height: 1.6;
-}
-
-.pic p,
-.pic ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.pic .icon {
-  inline-size: 1.15em;
-  block-size: 1.15em;
-  color: var(--b-muted);
-}
-
-.win {
-  overflow: hidden;
-  border: 1px solid var(--b-line);
-  border-radius: 0.85em;
-  background: var(--b-deck);
-}
-
-.win-tabs {
-  display: flex;
-  align-items: center;
-  gap: 0.5em;
-  padding: 0.5em 0.6em 0;
-}
-
-.tab {
-  display: flex;
-  align-items: center;
-  gap: 0.5em;
-  inline-size: min(14em, 60%);
-  padding: 0.45em 0.6em;
-  border-radius: 0.6em 0.6em 0 0;
-  background: var(--b-page);
-  font-size: 0.875em;
-}
-
-.tab-title {
-  flex: 1;
-  min-inline-size: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.tab-fav {
-  inline-size: 1em;
-  block-size: 1em;
-  border-radius: 0.25em;
-  background: var(--b-accent);
-  flex: none;
-}
-
-.pic .tab-x {
-  inline-size: 1em;
-  block-size: 1em;
-}
-
-.win-bar {
-  display: flex;
-  align-items: center;
-  gap: 0.75em;
-  padding: 0.5em 0.75em;
-  background: var(--b-page);
-  border-block-end: 1px solid var(--b-line);
-}
-
-.url {
-  flex: 1;
-  min-inline-size: 0;
-  display: flex;
-  align-items: center;
-  gap: 0.5em;
-  block-size: 2.3em;
-  padding-inline: 0.6em 0.35em;
-  border-radius: 0.75em;
-  background: var(--b-field);
-}
-
-.url-site {
-  display: grid;
-  place-items: center;
-}
-
-.url-host {
-  flex: 1;
-  min-inline-size: 0;
-  overflow: hidden;
-  white-space: nowrap;
-}
-
-.url .url-host {
-  font-size: 0.9375em;
-}
-
-.mark {
-  display: inline-grid;
-  place-items: center;
-  inline-size: 1.45em;
-  block-size: 1.45em;
-  border-radius: 999px;
-  background: var(--b-disc);
-  flex: none;
-}
-
-.mark img {
-  display: block;
-  inline-size: 1em;
-  block-size: 1em;
-}
-
-.win-body {
-  position: relative;
-  background: var(--b-page);
-}
-
-.pref-desc {
-  color: var(--b-muted);
-  font-size: 0.875em;
-}
-
-/* The dangerous-site page: Firefox's deceptive-site page in SShield's words,
- * in its red (#a4000f, white text 8.12:1; docs/SHIELD.md section 12.3). */
-.pic-danger .win-body {
-  overflow: hidden;
-}
-
-.url-type {
-  position: relative;
-  flex: 1;
-  min-inline-size: 0;
-  display: flex;
-}
-
-/* What hides the address until it is typed; the address is left to right in
- * both languages, so it uncovers from the left. */
-.url-cover {
-  position: absolute;
-  inset: 0;
-  background: var(--b-field);
-  transform: scaleX(0);
-  transform-origin: 100% 50%;
-}
-
-.load {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline: 0;
-  z-index: 1;
-  block-size: 0.2em;
-  background: var(--b-accent);
-  opacity: 0;
-  transform-origin: 0 50%;
-}
-
-[dir="rtl"] .load {
-  transform-origin: 100% 50%;
-}
-
-.warn {
-  display: grid;
-  gap: 0.85em;
-  align-content: start;
-  min-block-size: 22em;
-  padding: 2em clamp(1.25em, 6cqi, 3em);
-  background: #a4000f;
-  color: #ffffff;
-}
-
-.pic .warn-icon {
-  inline-size: 2.5em;
-  block-size: 2.5em;
-  color: #ffffff;
-}
-
-.warn-title {
-  font-size: 1.5em;
-  font-weight: 600;
-  line-height: 1.25;
-}
-
-.warn-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 0.6em;
-}
-
-.warn-btn {
-  padding: 0.5em 1em;
-  border: 1px solid #ffffff;
-  border-radius: 0.5em;
-  font-weight: 600;
-}
-
-.warn-back {
-  background: #ffffff;
-  color: #a4000f;
-}
-
-.warn-more {
-  display: grid;
-  gap: 0.6em;
-  padding-block-start: 0.85em;
-  border-block-start: 1px solid rgb(255 255 255 / 0.45);
-  font-size: 0.9375em;
-}
-
-.warn-link {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-
-/* Settings (pull request 41's shapes): a canvas, cards a step lighter, the
- * chosen section a solid pill. */
-.prefs {
-  display: grid;
-  grid-template-columns: minmax(0, 12em) minmax(0, 1fr);
-  gap: 1em;
-  padding: 1.25em 1em 1.5em;
-  background: var(--b-canvas);
-}
-
-.rail {
-  position: relative;
-}
-
-.rail li {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 0.6em;
-  block-size: 2.4em;
-  padding-inline: 0.85em;
-  border-radius: 999px;
-  font-size: 0.9375em;
-  white-space: nowrap;
-}
-
-.rail li.rail-gap {
-  block-size: 0.9em;
-}
-
-/* Over the third item: two rows and the gap between the groups. */
-.rail-pill {
-  position: absolute;
-  inset-block-start: calc(2.4em * 2 + 0.9em);
-  inset-inline: 0;
-  display: flex;
-  align-items: center;
-  gap: 0.6em;
-  block-size: 2.4em;
-  padding-inline: 0.85em;
-  border-radius: 999px;
-  background: var(--b-accent);
-  color: var(--b-on-accent);
-  font-size: 0.9375em;
-  white-space: nowrap;
-}
-
-.pic .rail-pill .icon {
-  color: var(--b-on-accent);
-}
-
-.pane {
-  display: grid;
-  gap: 0.9em;
-  align-content: start;
-  min-inline-size: 0;
-}
-
-.pane-title {
-  display: flex;
-  align-items: center;
-  gap: 0.5em;
-  font-size: 1.3em;
-  font-weight: 600;
-}
-
-.card {
-  display: grid;
-  gap: 0.75em;
-  padding: 1em 1.1em;
-  border-radius: 1.1em;
-  background: var(--b-card);
-}
-
-.pref {
-  display: flex;
-  align-items: center;
-  gap: 0.65em;
-}
-
-.pref-text {
-  display: grid;
-}
-
-.pref-label {
-  font-weight: 600;
-  font-size: 0.875em;
-}
-
-.box,
-.radio {
-  position: relative;
-  flex: none;
-  inline-size: 1.1em;
-  block-size: 1.1em;
-  border: 1.5px solid var(--b-muted);
-  border-radius: 0.3em;
-  align-self: start;
-  margin-block-start: 0.2em;
-}
-
-.radio {
-  border-radius: 999px;
-}
-
-.box.is-on,
-.radio.is-on {
-  border-color: var(--b-accent);
-  background: var(--b-accent);
-}
-
-.box.is-on::after {
-  content: "";
-  position: absolute;
-  inset: 0.15em 0.3em 0.3em;
-  border: solid var(--b-on-accent);
-  border-width: 0 0.15em 0.15em 0;
-  transform: rotate(45deg);
-}
-
-.radio.is-on::after {
-  content: "";
-  position: absolute;
-  inset: 0.25em;
-  border-radius: 999px;
-  background: var(--b-on-accent);
-}
-
-.pref-status {
-  justify-content: space-between;
-}
-
-.status {
-  display: grid;
-}
-
-.status > * {
-  grid-area: 1 / 1;
-  display: grid;
-}
-
-.status-was {
-  opacity: 0;
-}
-
-.pref-btn {
-  flex: none;
-  padding: 0.4em 0.85em;
-  border-radius: 0.5em;
-  background: var(--b-field);
-  font-weight: 500;
-}
-
-/* A narrow picture: the page's chrome stays, Settings drops its rail and the
- * side ad narrows, so every word stays at 12 px or more. */
-@container (max-width: 34rem) {
-  .bar-extra {
-    display: none;
-  }
-  .prefs {
     grid-template-columns: minmax(0, 1fr);
+    gap: 0.85rem;
   }
-  .rail {
+  /* The header's wordmark is a screen away; the footer starts with its links. */
+  .foot-about {
     display: none;
   }
-  .pref-wide .pref-desc {
-    display: none;
+  .foot-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
   }
-}
-
-/* Motion. Everything above is the page without it. Below, only for readers
- * who have not asked for less motion, and (for what hides) only once
- * motion.js has set "js":
- *
- * - When the page loads, the hero's words rise in order.
- * - Where the browser drives animations from the scroll (animation-timeline),
- *   the pictures play as the reader scrolls, forwards and back: the first
- *   scene holds still on screen while its three captions pass, the other two
- *   play as their picture crosses the screen, sections fade up as they come
- *   in, and the gold rules over the figures and the steps are drawn. No script
- *   runs for any of it.
- * - Elsewhere motion.js adds "is-in" as a scene or a section comes into view,
- *   and the same keyframes play once, in time.
- *
- * Keyframes move opacity and transform only, so nothing shifts the layout and
- * the compositor can run them. Each moving part in a picture names its
- * keyframes and its place in its scene: --at is where it starts and --len how
- * long it takes, as shares of the scene. */
-
-@media (prefers-reduced-motion: no-preference) {
-  @keyframes rise {
-    from {
-      opacity: 0;
-      transform: translateY(16px);
-    }
+  .foot-links a {
+    min-block-size: 1.75rem;
+    font-size: 0.875rem;
   }
-
-  /* The hero arrives in order when the page loads. */
-  .hero-main,
-  .hero-side {
-    animation: rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  .foot-title {
+    margin-block-end: 0;
   }
-
-  .hero-side {
-    animation-delay: 120ms;
-  }
-
-  /* The scenes' keyframes. A keyframe left out is the part's last frame. */
-
-  @keyframes fade-in {
-    from {
-      opacity: 0;
-    }
-  }
-
-  @keyframes rise-in {
-    from {
-      opacity: 0;
-      transform: translateY(0.75em);
-    }
-  }
-
-  @keyframes drop-in {
-    from {
-      opacity: 0;
-      transform: translateY(-0.5em);
-    }
-  }
-
-  @keyframes grow-in {
-    from {
-      opacity: 0;
-      transform: scaleX(0.8);
-    }
-  }
-
-  @keyframes press {
-    50% {
-      transform: scale(0.92);
-    }
-  }
-
-  @keyframes type {
-    from {
-      transform: scaleX(1);
-    }
-  }
-
-  @keyframes load {
-    0% {
-      opacity: 1;
-      transform: scaleX(0);
-    }
-    80% {
-      opacity: 1;
-      transform: scaleX(1);
-    }
-    100% {
-      opacity: 0;
-      transform: scaleX(1);
-    }
-  }
-
-  @keyframes blink-in {
-    0% {
-      opacity: 0;
-    }
-    12%,
-    88% {
-      opacity: 1;
-    }
-    100% {
-      opacity: 0;
-    }
-  }
-
-  @keyframes blink-out {
-    0% {
-      opacity: 1;
-    }
-    12%,
-    88% {
-      opacity: 0;
-    }
-    100% {
-      opacity: 1;
-    }
-  }
-
-  /* The warning: the address is typed, the page starts to load and is
-   * stopped, the warning shows, See details is pressed and opens. */
-  .js .a-type {
-    --at: 0;
-    --len: 0.16;
-    animation-name: type;
-    animation-timing-function: steps(18, end);
-  }
-
-  .js .a-load {
-    --at: 0.16;
-    --len: 0.14;
-    animation-name: load;
-  }
-
-  .js .a-warn {
-    --at: 0.3;
-    --len: 0.12;
-    animation-name: rise-in;
-  }
-
-  .js .a-press {
-    --at: 0.52;
-    --len: 0.08;
-    animation-name: press;
-  }
-
-  .js .a-more {
-    --at: 0.6;
-    --len: 0.14;
-    animation-name: drop-in;
-  }
-
-  /* Settings: the pill lands on SShield, the section's rows arrive, and
-   * Check now is pressed: "Checking", then the lists' date again. */
-  .js .a-pill {
-    --at: 0;
-    --len: 0.12;
-    animation-name: grow-in;
-  }
-
-  .js .a-row1 {
-    --at: 0.1;
-    --len: 0.12;
-    animation-name: rise-in;
-  }
-
-  .js .a-row2 {
-    --at: 0.18;
-    --len: 0.14;
-    animation-name: rise-in;
-  }
-
-  .js .a-row3 {
-    --at: 0.26;
-    --len: 0.14;
-    animation-name: rise-in;
-  }
-
-  .js .a-check {
-    --at: 0.48;
-    --len: 0.08;
-    animation-name: press;
-  }
-
-  .js .a-checking {
-    --at: 0.54;
-    --len: 0.24;
-    animation-name: blink-in;
-  }
-
-  .js .a-done {
-    --at: 0.54;
-    --len: 0.24;
-    animation-name: blink-out;
-  }
-
-  .js .scene .m {
-    animation-fill-mode: both;
-  }
-}
-
-/* Driven by the scroll. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .js .scene-pin {
-      view-timeline: --stage block;
-    }
-
-    .js .scene-inline .pic-frame {
-      view-timeline: --pic block;
-    }
-
-    .js .scene-pin .m {
-      animation-duration: auto;
-      animation-timeline: --stage;
-      animation-range: contain calc(var(--at) * 100%) contain calc((var(--at) + var(--len)) * 100%);
-    }
-
-    .js .scene-inline .m {
-      animation-duration: auto;
-      animation-timeline: --pic;
-      animation-range: cover calc(25% + var(--at) * 35%) cover calc(25% + (var(--at) + var(--len)) * 35%);
-    }
-
-    /* The first scene holds still while the reader scrolls through three
-     * screens, and its captions take turns. Only on screens tall enough to
-     * hold the picture and a caption. */
-    @media (min-height: 34rem) {
-      .js .scene-pin {
-        block-size: 300svh;
-      }
-
-      .js .scene-pin .scene-grid {
-        position: sticky;
-        inset-block-start: var(--top);
-        min-block-size: calc(100svh - var(--top));
-        align-content: center;
-      }
-
-      .js .captions {
-        gap: 0;
-      }
-
-      .js .cap {
-        grid-area: 1 / 1;
-      }
-
-      @keyframes cap-first {
-        0%,
-        80% {
-          opacity: 1;
-          transform: none;
-        }
-        100% {
-          opacity: 0;
-          transform: translateY(-1rem);
-        }
-      }
-
-      @keyframes cap-mid {
-        0% {
-          opacity: 0;
-          transform: translateY(1rem);
-        }
-        20%,
-        80% {
-          opacity: 1;
-          transform: none;
-        }
-        100% {
-          opacity: 0;
-          transform: translateY(-1rem);
-        }
-      }
-
-      @keyframes cap-last {
-        0% {
-          opacity: 0;
-          transform: translateY(1rem);
-        }
-        20% {
-          opacity: 1;
-          transform: none;
-        }
-      }
-
-      .js .a-cap1 {
-        --at: 0;
-        --len: 0.36;
-        animation-name: cap-first;
-      }
-
-      .js .a-cap2 {
-        --at: 0.3;
-        --len: 0.4;
-        animation-name: cap-mid;
-      }
-
-      .js .a-cap3 {
-        --at: 0.64;
-        --len: 0.36;
-        animation-name: cap-last;
-      }
-    }
-
-    /* The first picture settles as its scene comes in. */
-    @keyframes lift {
-      from {
-        opacity: 0.4;
-        transform: translateY(2.5rem) scale(0.97);
-      }
-    }
-
-    .js .scene-pin .a-lift {
-      animation-name: lift;
-      animation-range: entry 0% entry 60%;
-    }
-
-    /* Sections fade up as they come in. */
-    @keyframes reveal {
-      from {
-        opacity: 0;
-        transform: translateY(24px);
-      }
-    }
-
-    .js [data-reveal]:not(.is-in) {
-      animation: reveal linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 75%;
-    }
-
-    /* The gold rules over the figures and the steps are drawn as they come
-     * in. */
-    @keyframes draw {
-      from {
-        transform: scaleX(0);
-      }
-    }
-
-    .js .step,
-    .js .figure {
-      view-timeline: --rule block;
-    }
-
-    .js .step:not(.is-in)::after,
-    .js .figure:not(.is-in)::before {
-      animation: draw linear both;
-      animation-timeline: --rule;
-      animation-range: entry 40% cover 45%;
-    }
-  }
-}
-
-/* Driven by time, where the scroll cannot drive it: motion.js adds "is-in". */
-@supports not (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .scene-pin {
-      --scene: 7s;
-    }
-
-    .scene-inline {
-      --scene: 5s;
-    }
-
-    .js .scene .m {
-      animation-duration: calc(var(--len) * var(--scene));
-      animation-delay: calc(var(--at) * var(--scene));
-      animation-play-state: paused;
-    }
-
-    .js .scene.is-in .m {
-      animation-play-state: running;
-    }
-
-    .js [data-reveal] {
-      transition:
-        opacity 700ms cubic-bezier(0.2, 0.8, 0.2, 1),
-        transform 700ms cubic-bezier(0.2, 0.8, 0.2, 1);
-    }
-
-    .js [data-reveal]:not(.is-in) {
-      opacity: 0;
-      transform: translateY(24px);
-    }
-
-    .js .step::after,
-    .js .figure::before {
-      transition: transform 900ms 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
-    }
-
-    .js .step:not(.is-in)::after,
-    .js .figure:not(.is-in)::before {
-      transform: scaleX(0);
-    }
+  .foot-bar {
+    margin-block-start: 1rem;
+    padding-block-start: 0.5rem;
   }
 }
 
 /* 404 */
+
+.nf-art {
+  inline-size: 10rem;
+  block-size: auto;
+}
 
 .nf-wrap {
   display: grid;
@@ -1994,8 +1681,9 @@ main:focus {
   display: grid;
   gap: 0.75rem;
   justify-items: start;
-  padding-block-start: 2rem;
-  border-block-start: 1px solid var(--line);
+  padding: clamp(1.5rem, 4vw, 2.25rem);
+  border-radius: 1rem;
+  background: var(--bg-soft);
 }
 
 .nf h1 {
@@ -2006,18 +1694,10 @@ main:focus {
   color: var(--text-muted);
 }
 
-/* The waitlist (/waitlist/): the features as hairline rows, each a checkbox
- * with its status in words, and beside them the tier, the email, the company
- * and what Saqr Tech promises. No cards. */
-
-.wl h1 {
-  font-size: clamp(2.125rem, 4.6vw, 3.5rem);
-  letter-spacing: -0.03em;
-}
-
-:lang(ar) .wl h1 {
-  font-size: clamp(1.875rem, 4vw, 3rem);
-}
+/* The waitlist (/waitlist/): the features as soft-filled tiles, two to a
+ * row, each a checkbox with its name and what it is; a ticked one takes the
+ * badge's tint. Beside them, on a soft fill, the email, the button and what
+ * is sent and kept. No borders but the field's own. */
 
 .wl-form {
   display: grid;
@@ -2052,25 +1732,45 @@ main:focus {
 }
 
 .wl-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
   margin: 0;
   padding: 0;
   list-style: none;
-  border-block-start: 1px solid var(--line);
+}
+
+.wl-list > li {
+  display: grid;
 }
 
 .wl-item {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 0.35rem 1rem;
+  gap: 0.35rem 0.85rem;
   align-items: start;
-  padding-block: 1.15rem;
-  border-block-end: 1px solid var(--line);
+  padding: 1rem 1.1rem;
+  border-radius: 0.85rem;
+  background: var(--fill);
   cursor: pointer;
 }
 
-.wl-item:hover .wl-name {
-  text-decoration: underline;
-  text-underline-offset: 0.25em;
+.wl-item:hover {
+  background: var(--fill-hover);
+}
+
+.wl-item:has(:checked) {
+  background: var(--fill-on);
+}
+
+@media (max-width: 40rem) {
+  .wl-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+  .wl-item {
+    padding: 0.85rem 1rem;
+  }
 }
 
 .wl-text {
@@ -2111,6 +1811,7 @@ main:focus {
 
 /* The features in error: the rule over the list takes the error's colour. */
 .wl-features[aria-describedby] .wl-list {
+  padding-block-start: 0.75rem;
   border-block-start: 2px solid var(--danger);
 }
 
@@ -2122,6 +1823,9 @@ main:focus {
   display: grid;
   gap: 1.25rem;
   align-content: start;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border-radius: 1rem;
+  background: var(--bg-soft);
 }
 
 .wl-join {
@@ -2180,19 +1884,30 @@ main:focus {
   display: grid;
   gap: 0.5rem;
   margin: 0;
-  padding: 1.25rem 0 0;
-  border-block-start: 1px solid var(--line);
+  padding: 0;
   list-style: none;
   font-size: 0.9375rem;
 }
 
+/* Each promise behind a small gold dot. */
 .wl-promise li {
-  padding-inline-start: 1rem;
-  border-inline-start: 2px solid var(--gold);
+  position: relative;
+  padding-inline-start: 1.1rem;
+}
+
+.wl-promise li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 0.6em;
+  inline-size: 0.4rem;
+  block-size: 0.4rem;
+  border-radius: 50%;
+  background: var(--gold);
 }
 
 .wl-promise a,
-.wl-state a:not(.arrow-link) {
+.state a:not(.arrow-link) {
   color: var(--accent-text);
 }
 
@@ -2212,19 +1927,194 @@ main:focus {
   margin-block-start: 0;
 }
 
-.wl-state .nf {
-  max-inline-size: 40rem;
-  border-block-start: 0;
-  padding-block-start: 0;
+/* A waitlist answer: its icon, H1, words and the way back, all on the ink
+ * of the page's opening. */
+.state {
+  display: grid;
+  gap: 0.85rem;
+  justify-items: start;
+  max-inline-size: 42rem;
 }
 
-.wl-state-icon {
-  inline-size: 2rem;
-  block-size: 2rem;
-  color: var(--accent-text);
+.state .lead {
+  margin: 0;
 }
 
-/* The answers that say something went wrong (check, busy, leaving, gone). */
-.wl-state-icon.is-warn {
-  color: var(--danger);
+.state .arrow-link {
+  margin: 0;
+}
+
+.state-art {
+  inline-size: 8rem;
+  block-size: auto;
+  margin-block-end: 0.5rem;
+}
+
+/* A name that must not break at its hyphen, such as the licence's. */
+.nobr {
+  white-space: nowrap;
+}
+
+/* Motion: one system for every Saqr Tech site, read from recorded references
+ * (SaqrCorp/saqrcorp.github.io docs/research/2026-12-17-motion-references.md).
+ * Three kinds of movement, no others:
+ * - Arrive: a part fades in and rises --rise once, in --dur-slow on --ease-out,
+ *   the first time it comes into view; parts that belong together arrive one
+ *   after another, --stagger apart, in reading order (data-reveal="1", "2",
+ *   ...; page.js marks it is-in and stops watching it). Nothing scrubs with the
+ *   scroll.
+ *   A chart's bars grow once from their line as it arrives (wipe, with
+ *   --wipe: 1 0 and the line as their origin), so a measured number is drawn,
+ *   never counted up (2026-12-18).
+ * - Show the product working: a picture plays its task once, one beat at a
+ *   time, each beat an arrival (or a strike wiped in from the line's start),
+ *   and rests on its last frame within five seconds, so it needs no pause
+ *   control (WCAG 2.2.2). The hero plays from the first paint and again only
+ *   when it comes back into view (is-waiting while it is out); a section's
+ *   drawing plays once as it comes in. Nothing floats, breathes or loops, and
+ *   the backdrop (the drawn window) never moves.
+ * - Respond: a control answers a pointer or a press in --dur-fast.
+ * Opacity and transform only (translate and scale are its parts), never
+ * layout, all under prefers-reduced-motion: no-preference. A part waits hidden
+ * only under .js (page.js), so without script or with less motion every page
+ * is whole and still. The headline, its line and the button never move (task
+ * first). */
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 var(--from, var(--rise));
+  }
+}
+
+/* A strike wipes in along its line; a bar sets --wipe: 1 0 to grow up. */
+@keyframes wipe {
+  from {
+    scale: var(--wipe, 0 1);
+  }
+}
+
+/* A menu opens from its button in --dur-fast: down from the header's, up
+ * from the footer's. It closes at once: a closed <details> hides its list. */
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--menu-from));
+  }
+}
+
+.menu-list {
+  --menu-from: -0.4rem;
+}
+
+.foot-lang .menu-list {
+  --menu-from: 0.4rem;
+}
+
+/* The hero's story, one clock from the first paint: the page loads without
+ * its ads (both slots are struck, s1 and s2), the page's pin; each tracker
+ * arrives and is struck, the one beside the panel (s5, s6), then the one
+ * under it (s7, s8); the count on the mark; the panel naming what it
+ * stopped. Each pin with its note. Still from 3.9 s. */
+.s1 { --at: 300ms; }
+.s2 { --at: 380ms; }
+.s3 { --at: 700ms; }
+.s4 { --at: 780ms; }
+.s5 { --at: 1300ms; }
+.s6 { --at: 1700ms; }
+.s7 { --at: 1900ms; }
+.s8 { --at: 2300ms; }
+.s9 { --at: 2700ms; }
+.s10 { --at: 2780ms; }
+.s11 { --at: 3300ms; }
+.s12 { --at: 3380ms; }
+
+/* A section drawing's beats, in order. */
+.t1 { --t: 1; }
+.t2 { --t: 2; }
+.t3 { --t: 3; }
+.t4 { --t: 4; }
+.t5 { --t: 5; }
+.t6 { --t: 6; }
+.t7 { --t: 7; }
+
+/* Inside a picture a beat rises half as far, and a strike is wiped in from
+ * the line's start; in a drawing that mirrors, its own left is that start. */
+.art :is(.b, .w) {
+  --from: calc(var(--rise) / 2);
+}
+
+.w {
+  transform-box: fill-box;
+  transform-origin: var(--start) center;
+}
+
+[dir="rtl"] .stage-back {
+  --start: left;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Arrive. */
+  .js [data-reveal] {
+    transition: opacity var(--dur-slow) var(--ease-out), translate var(--dur-slow) var(--ease-out);
+  }
+  .js [data-reveal]:not(.is-in) {
+    opacity: 0;
+    translate: 0 var(--rise);
+  }
+  .js [data-reveal="2"] {
+    transition-delay: var(--stagger);
+  }
+  .js [data-reveal="3"] {
+    transition-delay: calc(2 * var(--stagger));
+  }
+  .js [data-reveal="4"] {
+    transition-delay: calc(3 * var(--stagger));
+  }
+  .js .figure.is-in :is(.up, .down) {
+    animation: wipe var(--dur-slow) var(--ease-out) var(--stagger) both;
+  }
+
+  /* Show the product working: the hero's story. */
+  .hero-shot:not(.is-waiting) :is(.s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11, .s12) {
+    animation: arrive var(--dur-slow) var(--ease-out) var(--at) both;
+  }
+  .hero-shot:not(.is-waiting) .w {
+    animation-name: wipe;
+  }
+
+  /* A section drawing: hidden until it comes in, then its beats. */
+  .js .scene:not(.is-in) .b,
+  .js .scene:not(.is-in) .w {
+    opacity: 0;
+  }
+  .js .scene.is-in :is(.b, .w) {
+    animation: arrive var(--dur-slow) var(--ease-out) calc(var(--stagger) + var(--t, 0) * var(--beat)) both;
+  }
+  .js .scene.is-in .w {
+    animation-name: wipe;
+  }
+
+  /* Respond. */
+  .menu[open] > .menu-list {
+    animation: menu-in var(--dur-fast) var(--ease-out);
+  }
+  .btn,
+  .icon {
+    transition: translate var(--dur-fast) var(--ease-standard);
+  }
+  .btn:hover {
+    translate: 0 -2px;
+  }
+  .btn:active {
+    translate: 0 1px;
+  }
+  :is(.btn, .row, .arrow-link):hover .go {
+    translate: calc(var(--dir) * 0.2rem) 0;
+  }
+  :is(.btn, .row):hover .go-up {
+    translate: calc(var(--dir) * 0.15rem) -0.15rem;
+  }
+  .arrow-link:hover .go-back {
+    translate: calc(var(--dir) * -0.2rem) 0;
+  }
 }

@@ -27,12 +27,22 @@ import {
   verifyEnvelope,
 } from "../lib/rules.mjs";
 import { rawPublicKey, signPayload, testPrivateKey, verifyFile } from "../tools/sign.mjs";
-import { buildManifest, diffRules, refuseListUrl, ruleDomain, ruleLines } from "../tools/build.mjs";
+import {
+  DEFAULT_DAYS,
+  assertFollows,
+  buildManifest,
+  diffRules,
+  refuseListUrl,
+  resourcesOrigin,
+  ruleDomain,
+  ruleLines,
+} from "../tools/build.mjs";
 import { buildEmergency } from "../tools/emergency.mjs";
 import { buildFeed } from "../tools/feed.mjs";
-import { fetchList, refusedHost } from "../tools/fetch.mjs";
+import { fetchList, readLocalList, refusedHost } from "../tools/fetch.mjs";
 import { generateKeyPairSync } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 const NOW = Date.parse("2026-12-11T12:00:00Z");
 const DAY = 86400e3;
@@ -121,6 +131,26 @@ test("signatures fail closed", async () => {
   await assert.rejects(verifyFile(text, { test: false, now: NOW }), /no pinned key/);
 });
 
+test("the resources file ships with where it comes from and its licence", () => {
+  const origin = {
+    source: "https://github.com/gorhill/uBlock/tree/1.77.4",
+    licence: "GPL-3.0",
+    licenceUrl: "https://github.com/gorhill/uBlock/blob/1.77.4/LICENSE.txt",
+  };
+  const { manifest, files } = bundle({ resources: "[]", resourcesOrigin: origin });
+  assert.deepEqual(Object.keys(manifest.resources), ["path", "sha256", "bytes", "source", "licence", "licenceUrl"]);
+  assert.equal(manifest.resources.licence, "GPL-3.0");
+  assert.equal(files.get(manifest.resources.sha256), "[]");
+  assert.equal(parseManifest(manifest, { now: NOW }).resources.bytes, 2);
+
+  const flags = { resources: "r.json", "resources-source": origin.source, "resources-licence": "GPL-3.0", "resources-licence-url": origin.licenceUrl };
+  assert.deepEqual(resourcesOrigin(flags), origin);
+  assert.equal(resourcesOrigin({ resources: "r.json" }), null);
+  assert.throws(() => resourcesOrigin({ ...flags, "resources-licence": undefined }), /go together/);
+  assert.throws(() => resourcesOrigin({ ...flags, resources: undefined }), /go together/);
+  assert.throws(() => resourcesOrigin({ ...flags, "resources-source": "http://x.example/" }), /https/);
+});
+
 test("the manifest's checks name the first problem", () => {
   const good = bundle().manifest;
   const bad = (change, pattern) =>
@@ -190,6 +220,22 @@ test("the drop guard refuses a list that lost over 30% of its rules", () => {
   );
   assert.deepEqual(shrunkLists(null, previous.manifest), []);
   assert.equal(bundle({ previous: before }).manifest.serial, 2);
+});
+
+test("a bundle lives 7 days by default and only ever follows the published one", () => {
+  const first = bundle({ serial: 1797598207 });
+  assert.equal(DEFAULT_DAYS, 7);
+  assert.equal(Date.parse(first.manifest.expires) - Date.parse(first.manifest.issued), 7 * DAY);
+  assert.ok(DEFAULT_DAYS <= LIMITS.maxAgeDays, "inside what Sadim accepts");
+  const previous = { manifest: first.manifest, texts: texts() };
+  // The job's serial is the time in seconds; a clock that went back gives a
+  // lower one, which every client would ignore.
+  for (const serial of [1797598207, 1797598206, 1]) {
+    assert.throws(() => bundle({ previous, serial }), /is not above the published bundle's 1797598207/, String(serial));
+  }
+  assert.equal(bundle({ previous, serial: 1797598208 }).manifest.serial, 1797598208);
+  assert.throws(() => bundle({ previous, serial: 1797598208, now: NOW - 60e3 }), /before the published bundle's/);
+  assert.doesNotThrow(() => assertFollows(null, first.manifest), "the first publish has nothing to follow");
 });
 
 test("the bundle names files by hash and counts changes", async () => {
@@ -331,14 +377,30 @@ test("the build refuses list URLs on abuse.ch and openphish.com", () => {
   }
 });
 
+test("a list kept in the repository is read from filters/ only", () => {
+  const root = fileURLToPath(new URL("..", import.meta.url));
+  const text = readLocalList({ id: "p", file: "filters/sshield-tracking-params.txt" }, root);
+  assert.ok(ruleLines(text).has("$removeparam=li_fat_id"));
+  for (const file of ["sources.json", "filters/../sources.json", "/etc/passwd", "filters", "filtersx/a.txt"]) {
+    assert.throws(() => readLocalList({ id: "p", file }, root), /is not under filters\//, file);
+  }
+});
+
 test("the shipped sources and canaries are well formed", () => {
   const sources = JSON.parse(readFileSync(new URL("../sources.json", import.meta.url))).lists;
   const ids = new Set(sources.map(s => s.id));
   assert.equal(ids.size, sources.length);
   for (const s of sources) {
-    assert.match(s.url, /^https:\/\//, s.id);
     assert.match(s.licenceUrl, /^https:\/\//, s.id);
     assert.ok(["ads", "trackers", "harmful", "annoyances", "fixes", "dangerous"].includes(s.category), s.id);
+    // SShield's own lists are files in this repository, read by tools/fetch.mjs.
+    if (s.file) {
+      assert.equal(s.url, undefined, s.id);
+      assert.equal(s.licence, "MPL-2.0", s.id);
+      assert.match(readLocalList(s, fileURLToPath(new URL("..", import.meta.url))), /^! License: MPL-2\.0/m, s.id);
+      continue;
+    }
+    assert.match(s.url, /^https:\/\//, s.id);
     assert.equal(refusedHost(s.url), null, s.id);
     if (s.category == "dangerous") {
       assert.ok(["hosts", "links"].includes(s.entries), s.id);
@@ -357,4 +419,28 @@ test("the shipped sources and canaries are well formed", () => {
   for (const c of [...canaries.block, ...canaries.allow]) {
     assert.ok(!c.list || ids.has(c.list), c.url);
   }
+});
+
+test("sign-in pages of banks, mail and government stay open: a list that blocks one is refused", () => {
+  // A poisoned or broken dangerous or harmful list that names one of these
+  // pages fails the build's canary step and every browser's canary check, so
+  // nobody is locked out of their bank by a list update (docs/SHIELD.md 6.6).
+  const canaries = JSON.parse(readFileSync(new URL("../canaries.json", import.meta.url)));
+  const brands = JSON.parse(readFileSync(new URL("../crawler/data/brands.json", import.meta.url))).brands;
+  const verified = new Set(brands.flatMap(b => (b.verified ?? []).map(v => v.domain)));
+  const pages = canaries.allow.filter(c => c.type == "document" && c.url == c.source && new URL(c.url).pathname != "/search");
+  const covered = new Set();
+  for (const page of pages) {
+    const host = new URL(page.url).hostname;
+    const domain = [...verified].find(d => host == d || host.endsWith(`.${d}`));
+    if (domain) {
+      covered.add(brands.find(b => b.verified?.some(v => v.domain == domain)).category);
+    } else {
+      assert.ok(["example.com"].includes(host), `${host}: an allow canary names a brand domain verified in crawler/data/brands.json`);
+    }
+  }
+  for (const category of ["bank", "government", "payments", "service", "social"]) {
+    assert.ok(covered.has(category), category);
+  }
+  assert.ok(canaries.block.length + canaries.allow.length <= LIMITS.canaries);
 });

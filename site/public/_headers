@@ -1,9 +1,13 @@
-# Workers static assets headers. The one script is /motion.js, from this origin;
+# Workers static assets headers. The one script is /page.js, from this origin;
 # the one form, the waitlist, posts to this origin (site/worker/); each page's
-# web app manifest is on this origin too.
+# web app manifest is on this origin too. connect-src lets a page read its own
+# files (Lighthouse reads robots.txt that way) and nothing else.
+# site/worker/waitlist.mjs writes PAGE_CSP, the same line (the tests compare).
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; manifest-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
   Cross-Origin-Opener-Policy: same-origin

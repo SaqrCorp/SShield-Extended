@@ -4,6 +4,13 @@ The page's words live in `site/content.mjs`, in English and in Arabic. Each lang
 translated from the other. The copy rules at the top of that file still apply; this file holds the phrases that are
 never written. `test/site.test.mjs` checks the page against them.
 
+## Task first (owner, 16 December 2026)
+
+People come to get SShield, not to read about it. Nothing to read stands between the hero's one line and the gold
+button; the words right under the button say what it opens and where Sadim runs; a form says what it needs before
+it is sent. Words inside the product are instructions and results, never selling it. `AGENTS.md`, "Task first";
+the measurements are in `docs/research/2026-12-16-task-first.md`.
+
 ## Phrases we never write (owner, 14 December 2026)
 
 Generic, machine-sounding copy is out. Every line says one thing only this product does, or a fact a reader can
@@ -36,8 +43,8 @@ adjectives in a row.
 | Instead of | Write |
 | --- | --- |
 | "Fast, private and secure." | "SShield's lists are signed and checked before they load." |
-| "Pages without ads or trackers." | "Blocks ads and trackers in the Sadim browser, and stops phishing pages before they open." |
-| "Community lists, compiled into one bundle." | "EasyList, uBlock Origin and Phishing.Database lists in one signed bundle." |
+| "Pages without ads or trackers." | "Blocks the ads, trackers and phishing pages on its lists." |
+| "Community lists, compiled into one bundle." | "Sadim installs lists only when SShield's key has signed them." |
 | "SShield: blocks ads, trackers and dangerous sites" | "SShield blocks ads, trackers and phishing pages in Sadim" |
 | "Whether you're a developer or a browser user..." | "verifyEnvelope returns the manifest when a pinned key signed it, and null otherwise." |
 
@@ -51,8 +58,8 @@ One word for each idea, on the page, in its pictures and in its alt text:
 | block | «يحظر», and its forms «حظر» and «محظور» | «يحجب»، «حجب»، «محجوب» |
 
 The owner first left the word for block open and the page used «يحجب»; the same day the owner chose «يحظر», and
-the page follows that. Tracking itself stays «التتبع» («الحماية من التتبع»). Sadim's own strings still say «أدوات
-التتبع»; that is for SaqrCorp/SadimBrowser to change, and the capture in the hero shows them as Sadim has them.
+the page follows that. Tracking itself stays «التتبع» («الحماية من التتبع»). Sadim's own strings use the same
+words since SaqrCorp/SadimBrowser pull request 84, and the Arabic capture in the hero is from a build with them.
 
 ## Digits (owner, 15 December 2026)
 

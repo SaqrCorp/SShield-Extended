@@ -73,7 +73,6 @@ const cardCss = `
 .card { width: 100%; height: 100%; padding: 72px 96px; display: flex; flex-direction: column; justify-content: space-between; }
 .lockup { display: block; height: 64px; width: auto; align-self: flex-start; }
 .main { display: flex; flex-direction: column; gap: 20px; }
-.eyebrow { font-size: 26px; font-weight: 600; color: ${COLOURS.gold}; }
 h1 { font-size: 64px; font-weight: 650; line-height: 1.12; letter-spacing: -0.02em; text-wrap: balance; max-width: 1000px; }
 .sub { font-size: 30px; line-height: 1.3; color: ${COLOURS.muted}; }
 .foot { display: flex; justify-content: space-between; gap: 24px; padding-top: 22px; border-top: 1px solid ${COLOURS.line}; font-size: 22px; color: ${COLOURS.muted}; }
@@ -86,7 +85,6 @@ function cardHtml(c) {
     `<div class="card">
   <img class="lockup" src="${lockup}" alt="">
   <div class="main">
-    ${c.eyebrow ? `<p class="eyebrow">${esc(c.eyebrow)}</p>` : ""}
     <h1>${esc(c.headline)}</h1>
     ${c.sub ? `<p class="sub">${esc(c.sub)}</p>` : ""}
   </div>
@@ -103,10 +101,10 @@ function socialHtml() {
     `<div class="card">
   <img class="lockup" src="${lockup}" alt="">
   <div class="main">
-    <h1 lang="en" dir="ltr">${esc(en.hero.line)}</h1>
-    <h1 lang="ar" dir="rtl">${esc(ar.hero.line)}</h1>
+    <h1 lang="en" dir="ltr">${esc(en.card.line)}</h1>
+    <h1 lang="ar" dir="rtl">${esc(ar.card.line)}</h1>
   </div>
-  <div class="foot"><span>${esc(en.hero.eyebrow)}</span><span>${esc(en.footer.company.label)} · <bdi lang="ar">${esc(ar.footer.company.label)}</bdi></span></div>
+  <div class="foot"><span>${esc(en.card.foot)}</span><span>${esc(en.footer.company.label)} · <bdi lang="ar">${esc(ar.footer.company.label)}</bdi></span></div>
 </div>`,
     {
       width: 1280,
