@@ -5,8 +5,8 @@
 // The page's drawings (owner, 2026-12-17: illustration and graphic design
 // beside the real captures). Each is drawn here for SShield, in Saqr Icons'
 // line language: a 24 grid, a 1.75 stroke and square caps, kept at 1.75 at any
-// size (styles.css, .art), except the four section drawings, whose line
-// scales with them (scene()). They are built from SShield's mark, drawn as a line
+// size (styles.css, .art), except the privacy section's drawing, whose line
+// scales with it (scene()). They are built from SShield's mark, drawn as a line
 // on the same grid, and each has a job: it frames or explains a capture, a
 // step, a waiting or empty page, or a section's point. No stock or generated
 // art and nobody else's drawings.
@@ -15,10 +15,12 @@
 // lighter fill, h SShield's gold, faint, under what SShield does, g the
 // mark's gold, d the warning colour for what SShield stops, x a dashed line.
 //
+// The other three sections show a scene instead (site/scenes.mjs).
+//
 // Motion (styles.css, "Motion": one system for every Saqr Tech site): a
 // section drawing shows its idea once, beat by beat, as it comes into view; b
 // is a beat that arrives (fades in and rises), w a strike wiped in from the
-// line's start, and t1 to t8 wait that many beats. The hero's parts are timed
+// line's start, and t1 to t7 wait that many beats. The hero's parts are timed
 // on its own clock (s1 to s12, build.mjs). Without script or with less motion
 // every drawing is whole and still.
 
@@ -26,10 +28,9 @@
 const MARK = `<path d="M12 2.5L19.5 5.5V11.5C19.5 16 16.5 19.3 12 21.5C7.5 19.3 4.5 16 4.5 11.5V5.5Z"/><path d="M15 8.5H9.5L14.5 13L9 16.5"/>`;
 // In a scene the line scales with the drawing, so a mark drawn at s keeps the
 // drawing's 1.75 line, its shield in a fill (the soft one, or SShield's faint
-// gold), and turns back in a scene that mirrors, so its S still reads
-// (styles.css, .mk).
+// gold).
 const mark = (x, y, s = 1, line = false, fill = "f") =>
-  `<g class="g" transform="translate(${x} ${y})${s == 1 ? "" : ` scale(${s})`}"${line ? ` stroke-width="${+(1.75 / s).toFixed(3)}"` : ""}>${line ? `<g class="mk">${MARK.replace("<path", `<path class="${fill}"`)}</g>` : MARK}</g>`;
+  `<g class="g" transform="translate(${x} ${y})${s == 1 ? "" : ` scale(${s})`}"${line ? ` stroke-width="${+(1.75 / s).toFixed(3)}"` : ""}>${line ? MARK.replace("<path", `<path class="${fill}"`) : MARK}</g>`;
 
 // A group of parts that move together.
 const part = (cls, body) => `<g class="${cls}">${body}</g>`;
@@ -43,26 +44,6 @@ function tracker(cx, cy, r, round = "f") {
   const p = (dx, dy) => `${+(cx + dx * r).toFixed(2)} ${+(cy + dy * r).toFixed(2)}`;
   const eye = `M${p(-0.7, 0)}C${p(-0.5, -0.36)} ${p(-0.25, -0.5)} ${p(0, -0.5)}C${p(0.25, -0.5)} ${p(0.5, -0.36)} ${p(0.7, 0)}C${p(0.5, 0.36)} ${p(0.25, 0.5)} ${p(0, 0.5)}C${p(-0.25, 0.5)} ${p(-0.5, 0.36)} ${p(-0.7, 0)}Z`;
   return `<circle class="${round}" cx="${cx}" cy="${cy}" r="${r}"/><path d="${eye}"/><circle cx="${cx}" cy="${cy}" r="${+(0.18 * r).toFixed(2)}"/>`;
-}
-
-// A list sheet coming in, 44 by 56 at x y: what it lists at its head (an
-// ad's picture, a tracker's eye, a phishing hook), then its rules.
-const SHEET_HEAD = {
-  ads: (x, y) => `<rect class="o" x="${x + 8}" y="${y + 8}" width="28" height="16" rx="2"/><path d="M${x + 12} ${y + 21}L${x + 19} ${y + 14}L${x + 24} ${y + 19}L${x + 27} ${y + 16}L${x + 32} ${y + 21}"/>`,
-  trackers: (x, y) => tracker(x + 22, y + 16, 8, "o"),
-  phishing: (x, y) => `<circle cx="${x + 26}" cy="${y + 9}" r="2"/><path d="M${x + 26} ${y + 11}V${y + 19}A4.5 4.5 0 0 1 ${x + 17} ${y + 19}V${y + 15}L${x + 20.5} ${y + 17.5}"/>`,
-};
-const sheet = (x, y, kind, t) =>
-  part(`b${t}`, `<rect class="f" x="${x}" y="${y}" width="44" height="56" rx="4"/>${SHEET_HEAD[kind](x, y)}<path d="M${x + 8} ${y + 32}H${x + 36}M${x + 8} ${y + 40}H${x + 32}M${x + 8} ${y + 48}H${x + 26}"/>`);
-
-// A page as Settings leaves it, 120 by 140 at x: the ad (its picture) and the
-// tracker (its eye) struck out, and with strict also the pop-up and the
-// cookie notice. What is struck is dashed; the chosen level's page carries
-// SShield's faint gold at its head.
-function page(x, strict) {
-  const X = n => x + n;
-  const gone = on => (on ? ' class="x"' : "");
-  return `${part(`b${strict ? " t1" : ""}`, `<rect class="f" x="${x}" y="4" width="120" height="140" rx="6"/><path class="${strict ? "o" : "h"}" d="M${x} 10A6 6 0 0 1 ${X(6)} 4H${X(114)}A6 6 0 0 1 ${X(120)} 10V22H${x}Z"/>${mark(X(102), 7, 0.42, true)}<path d="M${X(12)} 34H${X(72)}M${X(12)} 76H${X(60)}M${X(12)} 86H${X(52)}M${X(36)} 108H${X(108)}"/><rect class="x" x="${X(12)}" y="42" width="96" height="22" rx="3"/><path d="M${X(46)} 59L${X(54)} 51L${X(60)} 56L${X(64)} 53L${X(70)} 59"/>${tracker(X(22), 108, 6, "x")}<rect${gone(strict)} x="${X(68)}" y="66" width="40" height="28" rx="3"/><path d="M${X(98)} 70L${X(103)} 75M${X(103)} 70L${X(98)} 75M${X(74)} 82H${X(94)}M${X(74)} 88H${X(88)}"/><rect${gone(strict)} x="${X(8)}" y="118" width="104" height="18" rx="4"/><circle cx="${X(20)}" cy="127" r="5"/><path d="M${X(18)} 125.5H${X(19)}M${X(21)} 128.5H${X(22)}M${X(32)} 127H${X(76)}M${X(90)} 127H${X(104)}"/>`)}<path class="d w t${strict ? 4 : 3}" d="M${X(14)} 44L${X(106)} 62M${X(14)} 100L${X(30)} 116${strict ? `M${X(70)} 68L${X(106)} 92M${X(10)} 120L${X(110)} 134` : ""}"/>`;
 }
 
 // A Saqr Icons glyph (site/icons.mjs's grid) drawn at 18 in the window's toolbar.
@@ -98,33 +79,10 @@ const sadimWindow = () =>
 // name: [width, height, body], in px at the drawn size.
 export const ART = {
   window: [640, 492, sadimWindow()],
-  // The four section drawings (owner, 2026-12-17: at section scale, at least
-  // 240 px tall at 1366). Each is drawn on its own grid with the 1.75 line,
-  // which scales with the drawing (styles.css, .scene), so a mark drawn larger
-  // keeps the same line (scene()).
-  // The numbers: the public lists for ads, trackers and phishing flow in,
-  // gaining and losing rules (a gold plus, a minus, as the chart beside them
-  // counts), pass the seal with the mark (the lists are signed) and reach the
-  // browser, where an ad's slot is struck. It flows one way, so it mirrors in
-  // Arabic.
-  lists: scene(
-    320,
-    168,
-    `${sheet(8, 8, "ads", "")}${sheet(28, 56, "trackers", " t1")}${sheet(8, 104, "phishing", " t2")}<path class="x b t3" d="M56 36C96 36 92 84 124 84M76 84H124M56 132C96 132 92 84 124 84"/>${part("b t4", `<path class="g" d="M97 50H107M102 45V55"/><path d="M97 118H107"/>`)}${part("b t5", `<path class="g" d="M146 114L140 140L150 134L156 144L160 118M174 114L180 140L170 134L164 144L160 118"/><circle class="h" cx="160" cy="84" r="34"/><circle class="x" cx="160" cy="84" r="27"/>${mark(142, 66, 1.5, true)}`)}<path class="b t6" d="M200 84H224M218 78L224 84L218 90"/>${part("b t7", `<rect class="f" x="232" y="32" width="84" height="104" rx="6"/><path class="o" d="M232 38A6 6 0 0 1 238 32H310A6 6 0 0 1 316 38V50H232Z"/><circle cx="242" cy="41" r="2"/><circle cx="250" cy="41" r="2"/><circle cx="258" cy="41" r="2"/>${mark(298, 35, 0.5, true)}<path d="M244 64H300M244 74H288"/><rect class="x" x="244" y="86" width="60" height="22" rx="3"/><path d="M244 120H296"/>`)}<path class="d w t8" d="M250 90L298 104"/>`,
-  ),
-  // The warning: a hook on its line holds a fake sign-in page (a borrowed
-  // logo, a name, a password, a button), and the mark, in SShield's gold,
-  // stands in its way, beside the real warning (build.mjs). The hook comes at
-  // the warning, so it mirrors in Arabic.
-  hook: scene(
-    136,
-    184,
-    `${part("b", `<path d="M60 0V40C60 56 84 56 84 40V30L78 38"/><rect class="f" x="20" y="60" width="80" height="104" rx="5"/><path class="o" d="M20 65A5 5 0 0 1 25 60H95A5 5 0 0 1 100 65V76H20Z"/><path d="M60 52V66"/><circle cx="60" cy="69" r="3"/>`)}${part("b t1", `<circle class="o" cx="60" cy="88" r="5"/><path d="M38 101H82"/><rect x="32" y="108" width="56" height="12" rx="3"/><path d="M38 114H60"/><rect x="32" y="125" width="56" height="12" rx="3"/><path d="M38 131H40M44 131H46M50 131H52M56 131H58"/><rect class="d o" x="32" y="143" width="56" height="11" rx="5.5"/>`)}${part("b t2", mark(88, 112, 2, true, "h"))}<path class="d w t3" d="M104 112L96 106M106 100L102 92M100 124L92 124"/>`,
-  ),
-  // Settings: two pages side by side, Standard chosen. Standard strikes out the
-  // ad and the tracker; Strict also the pop-up and the cookie notice. Read in
-  // order, so it mirrors in Arabic.
-  levels: scene(272, 168, `${page(4, false)}${page(148, true)}<circle cx="44" cy="158" r="7"/><circle class="g b t5" cx="44" cy="158" r="3"/><path d="M56 158H84"/><circle cx="188" cy="158" r="7"/><path d="M200 158H228"/>`),
+  // The privacy section's drawing (owner, 2026-12-17: at section scale, at
+  // least 240 px tall at 1366), on its own grid with the 1.75 line, which
+  // scales with the drawing (styles.css, .scene), so a mark drawn larger keeps
+  // the same line (scene()).
   // Privacy: the lists come down whole, the addresses stay inside the laptop,
   // each checked there (a gold tick) with the mark beside them, and the arrow
   // to a server is struck out.

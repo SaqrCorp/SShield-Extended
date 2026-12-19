@@ -37,6 +37,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { art } from "./art.mjs";
+import { scene, sceneCss } from "./scenes.mjs";
 import { CARD, ICON_FILES, INK, card } from "./cards.mjs";
 import {
   COMPANY,
@@ -208,9 +209,10 @@ function head(
     otherPath: other.path,
     enPath: content.en.path,
     graph: [organization(), website(t), software(t)],
+    scenes: true,
   }
 ) {
-  const { meta, path, otherPath, enPath, noindex, kind = "home", graph = [] } = where;
+  const { meta, path, otherPath, enPath, noindex, kind = "home", graph = [], scenes = false } = where;
   const c = card(t.lang, kind);
   return `<head>
 <meta charset="utf-8">
@@ -245,7 +247,7 @@ ${icons(t)}
 ${(t.lang == "ar" ? ["/fonts/plex-arabic-400.woff2", "/fonts/plex-arabic-600.woff2"] : ["/fonts/inter.woff2"])
   .map(font => `<link rel="preload" href="${font}" as="font" type="font/woff2" crossorigin>`)
   .join("\n")}
-<link rel="stylesheet" href="/styles.css">${jsonLd(graph)}
+<link rel="stylesheet" href="/styles.css">${scenes ? `\n<link rel="stylesheet" href="/scenes-${t.lang}.css">` : ""}${jsonLd(graph)}
 <script src="/page.js" defer></script>
 </head>`;
 }
@@ -449,14 +451,17 @@ function hero(t) {
 const numeral = (n, lang) => formatNumber(n, lang).padStart(2, formatNumber(0, lang));
 
 // A section's opening: its heading and words, and beside them, at section
-// scale, the drawing that tells the section's idea by itself (owner,
-// 2026-12-17). The heading, then the words, arrive as it comes into view, and
-// the drawing plays its beats (styles.css, "Motion").
-const sectionHead = (id, title, lead, drawing, cls = "") => `<div class="section-head has-art">
+// scale, the scene that shows the section's idea by itself (site/scenes.mjs).
+// The heading, then the words, arrive as it comes into view, and the scene
+// plays once when it is nearly all in view (page.js).
+const sectionHead = (id, title, lead, picture) => `<div class="section-head has-art">
       <h2 id="${id}" data-reveal="1">${esc(title)}</h2>
       ${lead ? `<p class="lead" data-reveal="2">${esc(lead)}</p>` : ""}
-      ${art(drawing, `sec-art${cls}`)}
+      ${picture}
     </div>`;
+
+// A scene in the page's language, with what a screen reader reads for it.
+const sceneOf = (t, name, cls) => scene(name, t.lang, { title: t.scenes[name], pause: t.scenes.pause, play: t.scenes.play, again: t.scenes.again }, cls);
 
 // The week's publishing runs (site/numbers.json), drawn in the week's cell
 // (2026-12-18): each run a bar at its time in the week, the rules it added
@@ -511,7 +516,7 @@ function figures(t) {
   ).join("\n      ");
   return `<section class="section" id="lists" aria-labelledby="lists-title">
   <div class="wrap">
-    ${sectionHead("lists-title", l.title, l.lead, "lists", " turn")}
+    ${sectionHead("lists-title", l.title, l.lead, sceneOf(t, "lists", "sec-sn"))}
     <ul class="figures">
       ${cells}
     </ul>
@@ -521,23 +526,23 @@ function figures(t) {
 }
 
 // The warning, then Settings, each a row: its action heading and words, its
-// drawing and a capture of SShield at work, straight on the surface with a
-// hairline between them (owner, 2026-12-17: one surface, no boxes). The hook
-// with its fake sign-in page stands beside the real warning, one scene; the
-// two pages Standard and Strict leave sit under Settings' words, beside its
-// capture. Both read in a direction, so they turn in Arabic.
+// scene under them and a capture of SShield at work beside, straight on the
+// surface with a hairline between them (owner, 2026-12-17: one surface, no
+// boxes). The warning's scene follows a link to the warning that stands in for
+// the page, beside the real warning; Settings' scene parts one page into
+// Standard and Strict, beside Settings. On a phone each comes under its words.
 function pair(t) {
-  const part = (key, drawing, picture) => `<article class="part part-${key}" id="${key}" aria-labelledby="${key}-title">
+  const part = (key, name, picture) => `<article class="part part-${key}" id="${key}" aria-labelledby="${key}-title">
       <h2 id="${key}-title" data-reveal="1">${esc(t[key].title)}</h2>
       <p class="lead" data-reveal="2">${esc(t[key].text)}</p>
-      ${art(drawing, "part-art turn")}
+      ${sceneOf(t, name, "part-sn")}
       <div class="part-shot" data-reveal="3">
         ${picture}
       </div>
     </article>`;
   return `<div class="section">
   <div class="wrap pair">
-    ${part("danger", "hook", shot("warning", t.lang, t.danger.label))}
+    ${part("danger", "warning", shot("warning", t.lang, t.danger.label))}
     ${part("settings", "levels", shot("settings", t.lang, t.settings.label))}
   </div>
 </div>`;
@@ -1060,6 +1065,8 @@ export async function build(out = join(here, "dist"), { source = sourceDay() } =
   for (const file of ["sshield-icon.svg", "sshield-logo.svg", "sshield-logo-light.svg"]) {
     await cp(join(here, "..", "brand", file), join(out, "brand", file));
   }
+  // Each home page's scenes, in its language (site/scenes.mjs).
+  for (const lang of ["en", "ar"]) await writeFile(join(out, `scenes-${lang}.css`), sceneCss(lang));
   await put("index.html", page("en"));
   await put(join("ar", "index.html"), page("ar"));
   for (const lang of ["en", "ar"]) {
