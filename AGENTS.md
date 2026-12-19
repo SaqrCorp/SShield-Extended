@@ -69,12 +69,17 @@ secured: `docs/SECURITY-BASELINE.md`.
   (`wipe`, with `--wipe: 1 0`), so a measured number is drawn, never counted up. Nothing scrubs with the scroll: no
   `animation-timeline`. *Show the product working*: the hero plays SShield's job once from the first paint, one beat
   at a time (`s1` to `s12`: the two ad slots struck, the two trackers arriving and struck, each pin with its note),
-  and rests by 3.9 s, so it needs no pause control; it plays again only when it comes back into view. A section
-  drawing plays its beats once as it comes in (`b`, `w`, `t1` to `t8`, `--beat` apart). Nothing floats, breathes or
-  loops; the drawn window round the capture never moves. *Respond*: a control answers a pointer or press in
-  `--dur-fast` (150 ms); a menu opens from
-  its button and closes at once. Opacity and transform only, never layout; all under `prefers-reduced-motion:
-  no-preference`; a part waits hidden only under `.js`, so without script or with less motion the page is whole and
+  and rests by 3.9 s, so it needs no pause control; it plays again only when it comes back into view. The privacy
+  drawing plays its beats once as it comes in (`b`, `w`, `t1` to `t7`, `--beat` apart). The lists, the warning and
+  Settings each play a scene (owner, 2026-12-19), drawn and timed to `docs/MOTION.md` in `site/scenes.mjs`: inline
+  SVG in fills, 640 by 360, one timeline of keyframes whose markup is its last frame. A scene plays once when 85 % of
+  it is in view, one scene at a time, stops while less than half is in view or the tab is hidden, and plays again only
+  after it has left the view. Lists and Warning move past 5 s, so each has a button at its end corner (Pause, Play,
+  Play again), shown only with script and without less motion; Levels rests by 4.8 s and has none. Arabic is drawn
+  from the other side, never mirrored, with the mark and the pointer upright, and the light set is drawn as its own.
+  Nothing floats, breathes or loops; the drawn window round the capture never moves. *Respond*: a control answers a
+  pointer or press in `--dur-fast` (150 ms); a menu opens from its button and closes at once. Opacity and transform
+  only, never layout; all under `prefers-reduced-motion: no-preference`; a part waits hidden only under `.js`, so without script or with less motion the page is whole and
   still. Strikes wipe from the line's start (`--start`), directions turn with `--dir`, the mark never mirrors. The
   headline, its line, the button and the capture never move (task first). No Lottie, video, GIF or canvas. The hero
   is the product at work (owner, 2026-12-17): the panel capture docked in a drawn Sadim window, straight, in the
@@ -83,14 +88,15 @@ secured: `docs/SECURITY-BASELINE.md`.
   pins sit on its parts (the page, the count on the mark, the panel) and the same three notes under it, one short
   list on a phone, where the window runs off the screen's start; pins and notes number with CSS counters, so the
   hero holds no digits. Drawings (owner, 2026-12-17) are original SVG in `site/art.mjs`, in the Saqr Icons line
-  (24 grid, 1.75 stroke, square caps), built from the SShield mark: one per main section, page head, answer page and
-  the 404, each with a job, in soft fills that follow the theme; only one that points a direction is mirrored in
-  Arabic, its mark turned back. The four section drawings (lists, phishing, Standard or Strict, privacy) are at
-  section scale, at least 240 px tall at 1366 in the column beside or under the heading, their line scaling with
-  them, and smaller beside the heading on a phone; icon-sized section drawings were rejected. No stock, generated or
-  borrowed drawings.
-  The phone page stays at about four screens, 4.2 at most (4.12 and 4.17 on 2026-12-18), and the footer at under 0.6
-  of a phone screen; the footer's about line is hidden on a phone.
+  (24 grid, 1.75 stroke, square caps), built from the SShield mark: the privacy section's and one per page head,
+  answer page and the 404, each with a job, in soft fills that follow the theme; only one that points a direction is
+  mirrored in Arabic. The privacy drawing and the three scenes are at section scale, at least 240 px tall at 1366:
+  the drawing in the column beside or under its heading, its line scaling with it, and smaller beside the heading on
+  a phone; Lists beside its heading and under it below 56rem; Warning and Levels under their words, beside the
+  capture. On a phone a scene takes the width and stands where the warning's and Settings' captures are, which show
+  from 40rem up. Icon-sized section drawings were rejected. No stock, generated or borrowed drawings or scenes.
+  The phone page stays at about four screens, 4.2 at most (4.17 in English and 4.09 in Arabic on 2026-12-19), and the
+  footer at under 0.6 of a phone screen; the footer's about line is hidden on a phone.
 - **Licence header.** Every code file starts with the MPL-2.0 header. No packages at the root.
 - **Addresses.** Code reads hosts, the contact and the operator from `server.json` through `lib/hosts.mjs`;
   `test/hosts.test.mjs` fails on a literal in any `.mjs` outside `test/`. Other hosts go in `baseline.json`.
@@ -116,4 +122,6 @@ secured: `docs/SECURITY-BASELINE.md`.
 ## Archived notes
 
 The previous long map, the change log and the owner's earlier decisions were moved on 2026-12-13 to the private
-repository SaqrCorp/SadimBrowser-internal. A pull request gives its change log row in its description.
+repository SaqrCorp/SadimBrowser-internal. A pull request gives its change log row in its description. From
+2026-12-19 `CHANGELOG.md` and `.agents/memory/` are kept here again, from the scenes' pull request on; the rows and
+decisions before then stay in the private repository.

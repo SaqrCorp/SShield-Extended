@@ -154,6 +154,16 @@ export const content = {
       label:
         "SShield's section in Sadim's Settings: Block ads, trackers and harmful sites, ticked. Level: Standard, chosen, and Strict, which also hides cookie notices, pop-ups and other annoyances. Warn me about dangerous sites, ticked.",
     },
+    // The three scenes (site/scenes.mjs): what a screen reader reads for
+    // each, kept to the lists, and the button the two long ones have.
+    scenes: {
+      lists: "A list card gains and loses rules through the week and is sealed with SShield's mark. A copy goes into Sadim, where it fits only the place cut for the card and its seal.",
+      warning: "On a laptop, a link in a message stops at SShield's mark, its address is found on our list, and the warning stands where the phishing page would have opened.",
+      levels: "One crowded page becomes two. On Standard the ad and the trackers on our lists go, and on Strict the pop-up and the cookie notice go too.",
+      pause: "Pause",
+      play: "Play",
+      again: "Play again",
+    },
     privacy: {
       title: "Keep the sites you visit to yourself",
       text: "Sadim downloads the lists whole and checks every address on your device. SShield receives no address you visit.",
@@ -366,6 +376,14 @@ export const content = {
       text: "المستوى القياسي مفعّل من البداية، ويحظر الإعلانات والمتتبعات والمواقع الضارة. ويخفي الصارم أيضًا إشعارات ملفات تعريف الارتباط والنوافذ المنبثقة.",
       label:
         "قسم SShield في إعدادات سديم: احظر الإعلانات والمتتبعات والمواقع الضارة، مُعلَّم. المستوى: قياسي، مختار، وصارم، الذي يخفي أيضًا إشعارات ملفات تعريف الارتباط والنوافذ المنبثقة وغيرها من المزعجات. نبّهني إلى المواقع الخطرة، مُعلَّم.",
+    },
+    scenes: {
+      lists: "بطاقة قائمة تُضاف إليها قواعد وتُحذف منها على مدار الأسبوع، ثم تُختم بعلامة SShield. وتذهب نسخة منها إلى سديم، فلا تدخل إلا المكان المقطوع على قدر البطاقة وختمها.",
+      warning: "على حاسوب محمول، يتوقف رابط في رسالة عند علامة SShield، ويُعثر على عنوانه في قائمتنا، ويظهر التحذير مكان صفحة التصيّد التي كانت ستُفتح.",
+      levels: "صفحة مزدحمة تصير صفحتين. في القياسي يزول الإعلان والمتتبعات التي في قوائمنا، وفي الصارم تزول أيضًا النافذة المنبثقة وإشعار ملفات تعريف الارتباط.",
+      pause: "إيقاف مؤقت",
+      play: "تشغيل",
+      again: "إعادة التشغيل",
     },
     privacy: {
       title: "احتفظ بالمواقع التي تزورها لنفسك",
