@@ -10,7 +10,7 @@
 // motion, which has to match the last frame.
 //
 //   (cd crawler && npm ci)          # playwright-core, the crawler's one package
-//   npx playwright-core install chromium
+//   (cd crawler && npx playwright-core install chromium)
 //   node docs/motion/render.mjs [out]    # out: <tmp>/sshield-motion
 //
 // PLAYWRIGHT_CORE_FROM=/some/dir/package.json resolves playwright-core from
@@ -35,7 +35,7 @@ const require = createRequire(process.env.PLAYWRIGHT_CORE_FROM ?? join(root, "cr
 const { chromium } = require("playwright-core");
 
 const html = svg =>
-  `<!doctype html><meta charset="utf-8"><style>html,body{margin:0;width:${W}px;height:${H}px;overflow:hidden;background:${INK}}svg{display:block;width:${W}px;height:${H}px}</style>${svg}`;
+  `<!doctype html><meta charset="utf-8"><style>html,body{margin:0;width:${W}px;height:${H}px;overflow:hidden;background:${INK}}body>svg{display:block;width:${W}px;height:${H}px}</style>${svg}`;
 
 const frame = i => `f${String(i).padStart(4, "0")}.png`;
 
