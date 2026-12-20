@@ -22,6 +22,19 @@ on:
   schedule:
     - cron: "17 0,6,12,18 * * *"
   workflow_dispatch:
+    inputs:
+      emergency_entries:
+        # The 30-minute path: an urgent site, a rule, or both, published in one
+        # dispatch. JSON, as tools/emergency.mjs takes it:
+        # [{"dangerous": "phish.example"}, {"rule": "||bad.example^", "reason": {"en": "…", "ar": "…"}}].
+        # Empty publishes nothing urgent, as a scheduled run does.
+        description: "Emergency entries as JSON, or empty for none"
+        required: false
+        default: ""
+      emergency_hours:
+        description: "Hours the emergency file lives (default 72, at most 336)"
+        required: false
+        default: "72"
 
 permissions: {}
 
@@ -143,6 +156,24 @@ jobs:
           rustup default "$RUST_VERSION"
           cargo run --manifest-path engine/Cargo.toml --release --locked --example canaries -- bundle canaries.json
 
+      - name: Emergency rules
+        # An urgent site is worth nothing if it reaches clients as a file the
+        # engine does not refuse, so the file is built and checked here, in the
+        # job that has the engine, before the sign job sees it (docs/SHIELD.md
+        # section 6.3). The check reads a folder shaped as a bundle: the rules
+        # as one list, the dangerous entries as a dangerous list, and a canary
+        # on the first host among them.
+        if: github.event_name == 'workflow_dispatch' && inputs.emergency_entries != ''
+        env:
+          ENTRIES: ${{ inputs.emergency_entries }}
+          HOURS: ${{ inputs.emergency_hours }}
+        run: |
+          printf '%s' "$ENTRIES" > "$RUNNER_TEMP/emergency-entries.json"
+          node tools/emergency.mjs "$RUNNER_TEMP/emergency-entries.json" bundle/emergency.payload.json \
+            --serial "$(date +%s)" --hours "${HOURS:-72}" --verify "$RUNNER_TEMP/emergency-check"
+          cargo run --manifest-path engine/Cargo.toml --release --locked --example canaries -- \
+            "$RUNNER_TEMP/emergency-check" "$RUNNER_TEMP/emergency-check/canaries.json"
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: shield-bundle
@@ -210,7 +241,10 @@ jobs:
           # It lives 3 days, as long as a file with rules does by default: a
           # signed "nothing urgent" answer should not outlive publishing by
           # much (docs/SHIELD.md section 6.6).
-          if [ -f bundle/emergency.carried.json ]; then
+          if [ -f bundle/emergency.payload.json ]; then
+            # Built and checked by the build job: sign it as it is.
+            node tools/sign.mjs sign env:KEY bundle/emergency.payload.json dist/emergency.json
+          elif [ -f bundle/emergency.carried.json ]; then
             cp bundle/emergency.carried.json dist/emergency.json
           else
             echo '[]' > "$RUNNER_TEMP/emergency-entries.json"

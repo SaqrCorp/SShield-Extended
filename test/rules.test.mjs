@@ -37,11 +37,13 @@ import {
   ruleDomain,
   ruleLines,
 } from "../tools/build.mjs";
-import { buildEmergency } from "../tools/emergency.mjs";
+import { buildEmergency, emergencyCheck, firstDangerousHost, writeEmergencyCheck } from "../tools/emergency.mjs";
 import { buildFeed } from "../tools/feed.mjs";
 import { fetchList, readLocalList, refusedHost } from "../tools/fetch.mjs";
 import { generateKeyPairSync } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const NOW = Date.parse("2026-12-11T12:00:00Z");
@@ -491,4 +493,45 @@ test("sign-in pages of banks, mail and government stay open: a list that blocks 
     assert.ok(covered.has(category), category);
   }
   assert.ok(canaries.block.length + canaries.allow.length <= LIMITS.canaries);
+});
+
+test("an emergency file is checked before it is signed, dangerous entries included", () => {
+  // The 30-minute path: an urgent site reaches clients as a signed file, and
+  // nothing would notice if the engine stopped refusing it. The check runs on
+  // a folder shaped as a bundle, so the engine reads it the way it reads one.
+  const payload = buildEmergency(
+    [
+      { dangerous: "phish-one.example", reason: { en: "x", ar: "y" } },
+      { rule: "||bad.example^", reason: { en: "a", ar: "b" } },
+    ],
+    { serial: 1, now: NOW }
+  );
+  const { manifest, canaries, files } = emergencyCheck(payload);
+  assert.deepEqual(
+    manifest.lists.map(l => [l.id, l.category]),
+    [
+      ["emergency", "ads"],
+      ["emergency-dangerous", "dangerous"],
+    ]
+  );
+  assert.deepEqual(canaries.block, [
+    { list: "emergency-dangerous", url: "https://phish-one.example/", source: "https://example.com/", type: "document" },
+  ]);
+  assert.equal(files.size, 2);
+  assert.equal(firstDangerousHost("=abc123\nphish-two.example\n"), "phish-two.example");
+
+  const rulesOnly = emergencyCheck(buildEmergency([{ rule: "||bad.example^", reason: { en: "a", ar: "b" } }], { serial: 2, now: NOW }));
+  assert.deepEqual(rulesOnly.canaries.block, []);
+  assert.deepEqual(rulesOnly.manifest.lists.map(l => l.id), ["emergency"]);
+  assert.deepEqual(emergencyCheck(buildEmergency([], { serial: 3, now: NOW })).manifest.lists, []);
+
+  // What the check writes is what the canary example reads.
+  const dir = mkdtempSync(join(tmpdir(), "shield-emergency-"));
+  const written = writeEmergencyCheck(dir, payload);
+  assert.deepEqual(written, { lists: 2, canaries: 1 });
+  const read = JSON.parse(readFileSync(join(dir, "manifest.payload.json"), "utf8"));
+  for (const list of read.lists) {
+    assert.ok(readFileSync(join(dir, list.path), "utf8").length > 0, list.id);
+  }
+  assert.equal(JSON.parse(readFileSync(join(dir, "canaries.json"), "utf8")).block.length, 1);
 });

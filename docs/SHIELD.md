@@ -361,6 +361,15 @@ at most 14 days; the next bundle should carry any rule that must stay. Publishin
 emergency rule. An expired emergency file is not loaded; an expired bundle still is, because old rules protect more
 than none (verified: `smoke.py` publishes an emergency rule, sees it stop a script within one check, then withdraws it).
 
+**One dispatch, checked before it is signed.** Until 2026-12-20 the publish job had no way in: every run signed an
+empty emergency file or carried the last one, so an urgent site could not be published at all, and a 30-minute path
+that ships nothing urgent is the worst of the two failures. `shield-publish.yml` now takes `emergency_entries` on a
+dispatch, builds the file in the job that holds the engine, and checks it there before the job that holds the key
+signs it: `tools/emergency.mjs --verify` writes the file's rules as one list, its dangerous entries as a dangerous
+list, and a canary on the first host among them, which `engine/examples/canaries.rs` compiles and must refuse. A
+dangerous entry the engine does not stop fails the run instead of reaching a browser. An empty dispatch publishes
+nothing urgent, exactly as a scheduled run does.
+
 ### 6.4 What the browser checks before installing
 
 In order (`SadimShieldBundle.sys.mjs`); the first failure keeps the engine already in use and is recorded:

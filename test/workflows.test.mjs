@@ -202,6 +202,27 @@ test("the build job, which holds no secret, runs the bundle's canaries with the 
   assert.equal(new Set(versions).size, 1, "one Rust version in every workflow");
 });
 
+test("an urgent site is published in one dispatch, and the engine refuses it before it is signed", () => {
+  // The 30-minute path had no way in: the publish job signed an empty
+  // emergency file every run, or carried the last one, so nothing urgent could
+  // be published at all. The dispatch supplies the entries, the job with the
+  // engine builds and checks the file, and only then does the job with the key
+  // sign it (docs/SHIELD.md section 6.3).
+  const text = read("shield-publish.yml");
+  const dispatch = text.slice(text.search(/^  workflow_dispatch:$/m), text.search(/^permissions:/m));
+  assert.match(dispatch, /^ {6}emergency_entries:$/m, "a dispatch takes the entries");
+  const job = jobs(text);
+  assert.match(job.build, /- name: Emergency rules/);
+  assert.match(job.build, /if: github\.event_name == 'workflow_dispatch' && inputs\.emergency_entries != ''/);
+  assert.match(job.build, /node tools\/emergency\.mjs/);
+  assert.match(job.build, /--verify "\$RUNNER_TEMP\/emergency-check"/);
+  assert.match(job.build, /example canaries --/);
+  assert.match(job.build, /"\$RUNNER_TEMP\/emergency-check"/);
+  const signed = job.sign.indexOf("bundle/emergency.payload.json");
+  assert.ok(signed > 0, "the sign job signs the checked payload");
+  assert.ok(signed < job.sign.indexOf("bundle/emergency.carried.json"), "a dispatch wins over the carried file");
+});
+
 test("what the publish job signs lives briefly: the bundle as build.mjs says, an empty emergency file 3 days", () => {
   const text = read("shield-publish.yml");
   assert.doesNotMatch(text, /--days/, "the bundle's life is DEFAULT_DAYS in tools/build.mjs");
