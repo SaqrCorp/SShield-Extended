@@ -45,7 +45,7 @@ repository. The Sadim browser carries SShield built in (section 8 covers a futur
 | `reportURL` | `https://sadim-shield-crawler.sshield.workers.dev/report?site=` | unchanged |
 | `site` | `https://secure.sshield.workers.dev/` | unchanged: the page Worker's own host, which the forwarder fetches |
 | `canonical.site` | `""` | `https://sshield.saqrcorp.tech/` |
-| `canonical.server`, `canonical.reportURL` | `""` | stay `""`: lists and endpoints never move |
+| `canonical.server`, `canonical.reportURL` | `""` | `https://shield.saqrcorp.tech/` and `https://shield-report.saqrcorp.tech/report?site=`, each routed on its own Worker (`wrangler.toml`, `crawler-worker/wrangler.toml`). Added 2026-12-20 on the owner's rule: a product of ours inside Sadim ships on our own domain. The workers.dev hosts stay: the lists cannot be redirected, and installed clients read them |
 | `wasl` | `https://wasl.sqr.workers.dev/` | `https://wasl.saqrcorp.tech/` |
 | `previous.wasl` | none | `https://wasl.sqr.workers.dev/`: where the waitlist reads Wasl's key when the new address cannot be read |
 | `company` | `https://saqrtech.sqr.workers.dev/` | `https://saqrcorp.tech/` |
@@ -133,7 +133,7 @@ Kept as they are, on purpose:
 | --- | --- |
 | `server.json` `server`, `reportURL`, `site` | Sections 2 and 3 |
 | `COMMERCIAL.md` "sent from saqrcorp@gmail.com" | Wasl still sends from that address |
-| `README.md` (`sadim-shield.sqr.workers.dev/manifest.json`), `crawler-worker/README.md`, `docs/SHIELD.md` | List and report addresses, never moved |
+| `README.md` (`sadim-shield.sqr.workers.dev/manifest.json`), `crawler-worker/README.md`, `docs/SHIELD.md` | The deploy host, which still answers the lists and the token endpoints for installed clients; the canonical address is added beside it |
 | `sources.json` (crawler verdicts) | A token endpoint on the deploy host; `test/hosts.test.mjs` checks it against `reportURL` |
 | `allowlist.txt`, `crawler/data/allowlist.json`, `lib/brands.mjs` | The workers.dev hosts stay allowlisted; `saqrcorp.tech` is added beside them |
 | Workflow and `wrangler.toml` comments naming workers.dev deploy hosts | They do not change |
