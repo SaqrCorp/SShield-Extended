@@ -7,6 +7,7 @@
     { "from": "test/vectors/", "to": "tests/shield/vectors/" },
     { "from": "lib/", "to": "shield/lib/" },
     { "from": "accounts/", "to": "components/sadimshield/accounts/", "runs": "browser" },
+    { "from": "resources/", "to": "components/sadimshield/resources/", "runs": "browser" },
     { "from": "tools/", "to": "shield/tools/" },
     { "from": "crawler/", "to": "shield/crawler/" },
     { "from": "crawler-worker/", "to": "shield/crawler-worker/" },
@@ -33,7 +34,8 @@
     "accounts/breach.mjs",
     "accounts/attempts.mjs",
     "accounts/signals.mjs",
-    "accounts/generated.mjs"
+    "accounts/generated.mjs",
+    "resources/generated.mjs"
   ],
   "rewrites": {
     "crawler": {

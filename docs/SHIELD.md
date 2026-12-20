@@ -32,7 +32,7 @@ SShield is part of the browser, not an add-on. The request check runs inside Gec
 pool as Firefox's tracking protection, with no extension process round trip and no start-up wait for an add-on to load
 its filters. The engine is the adblock crate Firefox ESR 153 already ships for its own content classifier, so SShield
 adds no third-party code to the build (section 4). It is not uBlock Origin and bundles no add-on; it reuses the uAssets
-lists and resources as data (section 4.2). There is no shield icon in the address bar, no count badge and no
+lists as data and its resources beside the build (section 4.2). There is no shield icon in the address bar, no count badge and no
 time-saved figure.
 
 ## 3. Levels
@@ -300,7 +300,7 @@ decide as stated) and `changes` (per list, rules added and removed and up to fiv
 | --- | --- |
 | `fetch.mjs <dir>` | Downloads every list with its last ETag, keeps the old file when a download fails; copies SShield's own lists from `filters/` |
 | `crawler-list.mjs <dir>` | Fetches SShield's own crawler list with `SHIELD_CRAWLER_TOKEN`, in the publish workflow's `crawler` job; writes an empty file when the crawler is down |
-| `resources.mjs <uBlock checkout> <out.json>` | Builds the stand-ins and scriptlets file (202 resources from uBlock Origin 1.77.4 at `107ff911`, 521,313 bytes, 35 needing trust; verified 2026-12-15) |
+| `resources.mjs <uBlock checkout> <out.json>` | Builds the stand-ins and scriptlets (202 resources from uBlock Origin 1.77.4 at `107ff911`, 521,313 bytes, 35 needing trust; verified 2026-12-15). `--module resources/generated.mjs` writes the copy the browser imports, its source and licence in the header, and refuses a checkout at another commit |
 | `build.mjs --lists <dir> --out <dir>` | Builds the manifest payload and `files/<sha256>.txt`, refuses what Sadim would refuse, and refuses `--resources` and its three origin flags: the bundle carries lists only (section 6.7). A bundle lives 7 days (`DEFAULT_DAYS`) unless `--days` says otherwise; with `--previous` it refuses a serial that is not above the published bundle's, or an issue time before it (`assertFollows`, section 6.6) |
 | `previous.mjs <dir>` | Downloads the bundle the server serves now, checks its signature and hashes, for `build.mjs --previous` (the drop guard and the change counts); writes nothing on the first publish |
 | `emergency.mjs <entries.json> <out.json> --serial <n>` | Builds an emergency payload, 72 hours by default |
@@ -464,6 +464,11 @@ bundle carries lists only"; the test fails when either refusal is removed):
   interval in which the deployed bundle still carries one, so the changeover costs no red check, and a malformed one
   is still refused. The field goes away from the published bundle on the next publish after the build-side refusal
   lands, and nothing reads it either way.
+
+The browser's copy is `resources/generated.mjs`: generated here by `node tools/resources.mjs <uBlock checkout>
+--module resources/generated.mjs`, checked in, and copied into the build by the contract in `browser.json`
+(`resources/` to `components/sadimshield/resources/`). Sadim imports it and passes it to the engine itself, so a
+scriptlet changes only with a release, and its header names uBlock Origin's tag, commit and licence.
 
 Order matters in the changeover. A browser build that reads the stand-ins and scriptlets from its own copy has to
 ship before a bundle without them is published, or every `redirect=` rule stops its request with nothing in its
