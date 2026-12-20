@@ -32,8 +32,10 @@ SShield is part of the browser, not an add-on. The request check runs inside Gec
 pool as Firefox's tracking protection, with no extension process round trip and no start-up wait for an add-on to load
 its filters. The engine is the adblock crate Firefox ESR 153 already ships for its own content classifier, so SShield
 adds no third-party code to the build (section 4). It is not uBlock Origin and bundles no add-on; it reuses the uAssets
-lists as data and its resources beside the build (section 4.2). There is no shield icon in the address bar, no count badge and no
-time-saved figure.
+lists as data and its resources beside the build (section 4.2). What a person sees is a shield button at the inline
+end of the address bar with the number of requests SShield stopped on the page beside it
+(`features/SadimUrlbar.sys.mjs`, `sadim.urlbar.shieldCount`, nothing on a page with nothing stopped), and the panel it
+opens (section 5). There is no time-saved figure.
 
 ## 3. Levels
 
@@ -431,7 +433,9 @@ clients with a newer one ignore and new installs take only while they live, or n
 holds the signing key can sign anything; it is read by the `sign` job only (6.2).
 
 **Canaries before signing.** Every client runs the manifest's canaries on the compiled engine and refuses a bundle
-that fails one (6.4, step 8), then keeps lists that only grow older. The build job runs the same canaries first
+that fails one (6.4, step 8), and a canary that names a list is checked only when that list was compiled at the
+client's level and switches, so a dangerous canary does not fail an install with dangerous lists off. Then it keeps
+lists that only grow older. The build job runs the same canaries first
 (`engine/examples/canaries.rs` on the built bundle, each list with its category and trust), so a failure stops the
 publish and shows on the run page. A page load is stopped only by the emergency file, a dangerous list or a harmful
 list (5.3), so the `document` allow canaries guard against a poisoned or broken dangerous list that names a whole
@@ -439,6 +443,14 @@ provider. They are sign-in pages people use every day, each on a domain verified
 Google, Microsoft, PayPal and WhatsApp, and Al Rajhi Bank, Emirates NBD, the National Bank of Egypt and Absher
 (`test/rules.test.mjs` keeps a bank, a government service, a payment service, a mail or sign-in service and a social
 network among them).
+
+The other half is the block side, and the phishing lists are what it has to cover. `tools/build.mjs` derives one
+`document` block canary per dangerous list from the list itself: the first host in it, loaded as a page. Derived, so
+it cannot go stale against a list that changes every few hours, and it fails when a dangerous list stops being
+compiled, when a category mapping drops it, or when the cleaning leaves the list empty. Before 2026-12-20 the
+canaries covered the ads, tracker, fixes and annoyance lists only, so 936,000 phishing rules could have stopped
+working with every check still green. A links list holds `=sha256` hashes and gets no canary of its own; the host
+list beside it covers the path.
 
 When a canary fails, the run names the request, the rule and the list. Find the entry in that list's source. If a
 dangerous list names the whole site, add the host to `allowlist.txt`, which takes a site when "the build log shows it

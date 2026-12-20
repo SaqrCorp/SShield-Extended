@@ -32,6 +32,7 @@ import {
   assertFollows,
   buildManifest,
   diffRules,
+  firstHost,
   refuseListUrl,
   ruleDomain,
   ruleLines,
@@ -155,6 +156,47 @@ test("the signed bundle carries lists only, and a bundle that names resources is
     () => parseManifest({ ...structuredClone(carrying), resources: { path: "files/x.json", bytes: 2 } }, { now: NOW }),
     /resources/
   );
+});
+
+test("every dangerous list gets a canary, so the phishing path is proven", () => {
+  // The canary is the only end-to-end check that a compiled bundle refuses
+  // something, and it runs twice: in the publish job before signing, and in
+  // every browser before it installs. A dangerous list with no canary means
+  // the phishing path can break and nothing says so (docs/SHIELD.md 6.6).
+  const dangerous = {
+    id: "phish",
+    title: "Phishing hosts",
+    category: "dangerous",
+    entries: "hosts",
+    trusted: true,
+    source: "https://lists.example/",
+    licence: "CC0-1.0",
+    licenceUrl: "https://lists.example/licence",
+  };
+  const { manifest } = buildManifest({
+    sources: [...SOURCES, dangerous],
+    texts: texts({ phish: "# header\n# Kept 2; dropped 0\nphish-one.example\nphish-two.example\n" }),
+    canaries: CANARIES,
+    now: NOW,
+  });
+  const canary = manifest.canaries.block.find(c => c.list == "phish");
+  assert.deepEqual(canary, {
+    list: "phish",
+    url: "https://phish-one.example/",
+    source: "https://example.com/",
+    type: "document",
+  });
+  // The browser's own check understands it: a page load of that host, refused
+  // only when the list compiled as a dangerous one.
+  const only = { block: [canary], allow: [] };
+  const check = (url, source, type) => ({ block: url == canary.url && type == "document" });
+  assert.deepEqual(failedCanaries(check, only), []);
+  assert.deepEqual(failedCanaries(() => ({ block: false }), only), ["not blocked: https://phish-one.example/"]);
+  // The hand-written canaries stay, and a links-only list adds nothing it
+  // cannot: its entries are hashes, not hosts.
+  assert.ok(manifest.canaries.block.some(c => c.url == "https://ads.example/a.js"));
+  assert.equal(firstHost("=abc123\n=def456\n"), null);
+  assert.equal(firstHost("# header\nPhish.Example\n"), "Phish.Example");
 });
 
 test("the manifest's checks name the first problem", () => {
