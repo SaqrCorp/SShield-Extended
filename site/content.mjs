@@ -81,7 +81,7 @@ export const content = {
     meta: {
       title: "SShield ad and tracker blocker in Sadim | Saqr Tech",
       description:
-        "SShield is an ad and tracker blocker from Saqr Tech, built into the Sadim browser. It stops phishing pages on its lists. Checks run on your device. Open source.",
+        "SShield is an ad and tracker blocker from Saqr Tech, built into the Sadim browser. It stops phishing pages on its lists. Checks run on your device.",
       imageAlt:
         "SShield's gold shield mark and name on a dark ground, with the lines: Blocks the ads, trackers and phishing pages on its lists. Checks run on the device. Open source. Saqr Tech.",
     },
@@ -176,7 +176,6 @@ export const content = {
       rows: [
         { id: "sadim", name: "In Sadim", text: "Built into the browser, with nothing to add to it." },
         { id: "products", name: "In your product", text: "Use the hosted lists with the badge, or under a contract." },
-        { id: "code", name: "As code", text: "Read it, change it and ship it under MPL-2.0." },
       ],
     },
     // The page for products (site/build.mjs productsPage), linked from one
@@ -324,7 +323,7 @@ export const content = {
     meta: {
       title: "SShield لحظر الإعلانات والمتتبعات في سديم | صقر تك",
       description:
-        "SShield أداةٌ من صقر تك لحظر الإعلانات والمتتبعات، مدمجةٌ في متصفح سديم. وتوقف أيضًا صفحات التصيّد التي في قوائمها، ويجري كل فحص على جهازك. مفتوحة المصدر.",
+        "SShield أداةٌ من صقر تك لحظر الإعلانات والمتتبعات، مدمجةٌ في متصفح سديم. وتوقف أيضًا صفحات التصيّد التي في قوائمها، ويجري كل فحص على جهازك أنت.",
       imageAlt:
         "علامة SShield، الدرع الذهبي واسمه، على خلفية داكنة، ومعها السطور: يحظر ما في قوائمه من إعلانات ومتتبعات وصفحات تصيّد. يجري الفحص على الجهاز. مفتوح المصدر. صقر تك.",
     },
@@ -395,7 +394,6 @@ export const content = {
       rows: [
         { id: "sadim", name: "في سديم", text: "مدمج في المتصفح، بلا إضافةٍ تثبّتها." },
         { id: "products", name: "في منتجك", text: "استخدم القوائم المستضافة مع الشارة، أو بعقد." },
-        { id: "code", name: "شيفرة مفتوحة", text: "اقرأها وعدّلها وانشرها برخصة MPL-2.0." },
       ],
     },
     use: {

@@ -405,8 +405,13 @@ test("the words keep the house rules", () => {
   assert.doesNotMatch(copy, /\bindependent\b|مستقل/i, "no 'independent'");
   // مصرف (a bank) is not مصر.
   assert.doesNotMatch(copy, /\bEgypt|\bCairo\b|مصر(?!ف)|القاهرة/i, "no nationality lead");
-  assert.match(content.en.meta.description, /open source/i);
-  assert.match(content.ar.meta.description, /مفتوحة? المصدر/);
+  // Owner, 2026-12-20: the site stops calling SShield open source. The claim
+  // was stated flatly here since 2026-12-14, and the release it described is not
+  // out yet; the licence text in README, LICENSE and the company's product page
+  // is where the obligation lives. So the description says what the product does
+  // and no longer what licence it ships under.
+  assert.doesNotMatch(content.en.meta.description, /open source/i);
+  assert.doesNotMatch(content.ar.meta.description, /مفتوحة? المصدر/);
 });
 
 // What a search engine and an AI overview quote (owner, 2026-12-18): the home
@@ -536,7 +541,11 @@ test("the products page: its own address and title, one of the home page's ways 
     const start = html.indexOf('<section class="section get" id="get"');
     assert.ok(start > 0, lang);
     const get = html.slice(start, html.indexOf("</section>", start));
-    assert.deepEqual([...get.matchAll(/<a class="row" href="([^"]+)"/g)].map(m => m[1]), [t.hero.primaryHref, t.use.path, LINKS.repo], lang);
+    // Owner, 2026-12-20: the repository row goes with the other repository
+    // links, so the ways to get SShield are the browser and a product. The
+    // 2026-12-17 decision that made the code row one of them is superseded, and
+    // this line is what records that.
+    assert.deepEqual([...get.matchAll(/<a class="row" href="([^"]+)"/g)].map(m => m[1]), [t.hero.primaryHref, t.use.path], lang);
     assert.ok(!html.includes(`href="${t.waitlist.path}"`), lang);
     // The products page has the section as its one H1, and the nav marks it.
     const page = products[lang];
