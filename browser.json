@@ -1,0 +1,75 @@
+{
+  "browser": "SaqrCorp/SadimBrowser",
+  "script": "scripts/sync-sshield.mjs",
+  "pin": "shield/upstream.json",
+  "trees": [
+    { "from": "engine/", "to": "components/sadimshield/rust/core/" },
+    { "from": "test/vectors/", "to": "tests/shield/vectors/" },
+    { "from": "lib/", "to": "shield/lib/" },
+    { "from": "accounts/", "to": "components/sadimshield/accounts/", "runs": "browser" },
+    { "from": "tools/", "to": "shield/tools/" },
+    { "from": "crawler/", "to": "shield/crawler/" },
+    { "from": "crawler-worker/", "to": "shield/crawler-worker/" },
+    { "from": "filters/", "to": "shield/filters/" },
+    { "from": "sources.json", "to": "shield/sources.json" },
+    { "from": "allowlist.txt", "to": "shield/allowlist.txt" },
+    { "from": "canaries.json", "to": "shield/canaries.json" },
+    { "from": "server.json", "to": "shield/server.json" },
+    { "from": "wrangler.toml", "to": "shield/wrangler.toml" }
+  ],
+  "modules": {
+    "rules": "Rules",
+    "brands": "Brands",
+    "lookalike": "Lookalike",
+    "procedural": "Procedural"
+  },
+  "loads": [
+    "lib/rules.mjs",
+    "lib/brands.mjs",
+    "lib/lookalike.mjs",
+    "lib/procedural.mjs",
+    "accounts/index.mjs",
+    "accounts/password.mjs",
+    "accounts/breach.mjs",
+    "accounts/attempts.mjs",
+    "accounts/signals.mjs"
+  ],
+  "rewrites": {
+    "crawler": {
+      "files": ["shield/server.json", "shield/sources.json"],
+      "pattern": "\\bsadim-shield-crawler\\.[a-z0-9-]+\\.workers\\.dev\\b",
+      "to": "sadim-shield-crawler.sqr.workers.dev",
+      "why": "Sadim deploys and reads the crawler Worker on its own account until the cutover (docs/SHIELD.md section 11)."
+    },
+    "research": {
+      "pattern": "(?<![\\w/-])docs/research/",
+      "to": "https://github.com/{repository}/blob/{commit}/docs/research/",
+      "why": "docs/research/ stays here, so a citation of it links to this repository at the pinned commit."
+    }
+  },
+  "never": [
+    ".agents/",
+    ".editorconfig",
+    ".gitattributes",
+    ".github/",
+    ".gitignore",
+    "AGENTS.md",
+    "CHANGELOG.md",
+    "COMMERCIAL.md",
+    "LICENSE",
+    "NOTICE",
+    "README.md",
+    "SECURITY.md",
+    "TRADEMARK.md",
+    "baseline.json",
+    "brand/",
+    "browser.json",
+    "docs/",
+    "edge/",
+    "forwarder/",
+    "mail/",
+    "site/",
+    "test/",
+    "waitlist/"
+  ]
+}
