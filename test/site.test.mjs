@@ -27,7 +27,7 @@ import { CARD, CARDS, ICON_FILES, cardLines } from "../site/cards.mjs";
 import { GITHUB_ORG, ICONS_SITE, INDEXNOW_KEY, NOUR, SECURITY_CONTACT, SETTINGS, WASL } from "../lib/hosts.mjs";
 import { indexNowBody, sitemapEntries } from "../site/indexnow.mjs";
 import { LANGUAGE_NAMES, LINKS, SITE, content } from "../site/content.mjs";
-import { MEASURED, NUMBERS, PUBLISH_RUNS, formatNumber } from "../site/numbers.mjs";
+import { MEASURED, NUMBERS, formatNumber } from "../site/numbers.mjs";
 import { ICONS } from "../site/icons.mjs";
 import { ART, art } from "../site/art.mjs";
 import { LONG, PALETTE, SCENES, sceneCss, sceneParts } from "../site/scenes.mjs";
@@ -913,9 +913,13 @@ test("only measured numbers, each with its source and its date, below the first 
     NUMBERS.map(n => [n.id, n.value]),
     [["week", week], ["ads", ofCategory("ads")], ["trackers", ofCategory("trackers")], ["phishing", ofCategory("dangerous")]].filter(([, v]) => v > 0)
   );
-  for (const n of NUMBERS) assert.ok(n.value > 0 && n.source.startsWith("https://") && !Number.isNaN(Date.parse(n.at)), n.id);
+  // A number keeps a source when the site has one to show, and the week's
+  // figures have none: the words beside them say which runs were counted, and
+  // the page does not hand the reader to a workflow to check it.
+  for (const n of NUMBERS) assert.ok(n.value > 0 && !Number.isNaN(Date.parse(n.at)), n.id);
+  for (const n of NUMBERS.filter(n => n.id != "week")) assert.match(n.source, /^https:\/\//, n.id);
   const weekNumber = NUMBERS.find(n => n.id == "week");
-  if (weekNumber) assert.equal(weekNumber.source, PUBLISH_RUNS);
+  if (weekNumber) assert.equal(weekNumber.source, null);
   assert.ok(MEASURED.week.from < MEASURED.week.to && Date.parse(MEASURED.week.to) - Date.parse(MEASURED.week.from) == 7 * 86_400_000);
   // The publish workflow's first run loaded the lists and is not counted; the
   // week names it only while it falls in the week, before every run counted.
@@ -935,7 +939,8 @@ test("only measured numbers, each with its source and its date, below the first 
     assert.equal(figures.length, NUMBERS.length, lang);
     NUMBERS.forEach((n, i) => {
       assert.ok(figures[i].includes(`<data value="${n.value}">${formatNumber(n.value, lang)}</data>`), `${lang} ${n.id}`);
-      assert.ok(figures[i].includes(`<a class="figure-source" href="${n.source}">`), `${lang} ${n.id}`);
+      const source = n.source ? `<a class="figure-source" href="${n.source}">` : `<span class="figure-source">`;
+      assert.ok(figures[i].includes(source), `${lang} ${n.id}`);
     });
     // The runs page lists that first run, so while it is in the week the
     // source line says it is not counted.

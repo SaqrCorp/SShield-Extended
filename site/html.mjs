@@ -24,6 +24,13 @@ export function icon(name, cls = "") {
   return `<svg class="icon${cls ? ` ${cls}` : ""}" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" focusable="false">${body}</svg>`;
 }
 
+// The same words without a way off the site. The page's own data says where it
+// came from, and a product page that hands the reader to a repository to check
+// it reads as a repository rather than as a product.
+export function words(text) {
+  return `<p class="figure-words">${esc(text)}</p>`;
+}
+
 export function more(href, text) {
   return `<a class="arrow-link" href="${href}"><span>${esc(text)}</span>${icon("arrow-right", "flip go")}</a>`;
 }

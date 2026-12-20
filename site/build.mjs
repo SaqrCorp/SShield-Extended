@@ -51,7 +51,7 @@ import {
   canonicalOrigin,
 } from "../lib/hosts.mjs";
 import { EMAIL, LANGUAGE_NAMES, LINKS, content } from "./content.mjs";
-import { back, esc, icon, more } from "./html.mjs";
+import { back, esc, icon, more, words } from "./html.mjs";
 import { MEASURED, NUMBERS, formatDay, formatNumber } from "./numbers.mjs";
 import { waitlistForm } from "./waitlist-form.mjs";
 import { FEATURES, TOKEN_SLOT } from "./worker/waitlist.mjs";
@@ -511,7 +511,7 @@ function figures(t) {
     (n, i) => `<li class="figure" data-reveal="${i + 1}">
         <p class="figure-n"><data value="${n.value}">${formatNumber(n.value, t.lang)}</data></p>
         <p class="figure-text">${esc(l.items[n.id])}</p>${n.id == "week" ? `\n        ${weekChart(t)}` : ""}
-        <a class="figure-source" href="${esc(n.source)}">${esc(source(n))}</a>${(n.also ?? []).map(href => `\n        <a class="figure-source" href="${esc(href)}">${esc(l.sources.before)}</a>`).join("")}
+        ${n.source ? `<a class="figure-source" href="${esc(n.source)}">${esc(source(n))}</a>` : `<span class="figure-source">${esc(source(n))}</span>`}
       </li>`
   ).join("\n      ");
   return `<section class="section" id="lists" aria-labelledby="lists-title">
@@ -520,7 +520,7 @@ function figures(t) {
     <ul class="figures">
       ${cells}
     </ul>
-    ${more(LINKS.sources, l.link)}
+    ${words(l.link)}
   </div>
 </section>`;
 }
@@ -994,7 +994,7 @@ export function llmsTxt() {
       `- [${l.company}](${companyPage(t.lang)})`,
       `- [${t.footer.company.label}](${t.footer.company.href})`,
       `- [${t.footer.code}](${LINKS.repo})`,
-      `- [${t.lists.link}](${LINKS.sources})`,
+      `- ${t.lists.link}`,
     ].join("\n");
   };
   return `${block(content.en, "#")}\n\n${block(content.ar, "##")}\n`;
@@ -1012,7 +1012,7 @@ export const securityTxt = () =>
     `Expires: ${SECURITY_TXT_EXPIRES}`,
     "Preferred-Languages: en, ar",
     `Canonical: ${absolute("/.well-known/security.txt")}`,
-    `Policy: ${LINKS.security}`,
+    `Policy: ${LINKS.securityPolicy}`,
     "",
   ].join("\n");
 

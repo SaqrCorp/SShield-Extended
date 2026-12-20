@@ -58,8 +58,12 @@ export const LINKS = {
   manifest: LIVE_MANIFEST,
   trademark: file("TRADEMARK.md"),
   commercial: file("COMMERCIAL.md"),
-  security: file("SECURITY.md"),
-  sources: file("sources.json"),
+  // The site's own policy, on its own host: a product page that sends people to
+  // a repository to report a vulnerability reads as a repository, and this is
+  // where a report actually goes. The document it names is still the
+  // repository's SECURITY.md, which is what securityPolicy is for.
+  security: "/.well-known/security.txt",
+  securityPolicy: file("SECURITY.md"),
   licence: file("LICENSE"),
   email: `mailto:${EMAIL}`,
 };

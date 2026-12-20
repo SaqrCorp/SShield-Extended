@@ -15,9 +15,6 @@ const rules = category => DATA.manifest.lists.filter(l => l.category == category
 
 const workflowRuns = (repo, workflow) => `${GITHUB_ORG}/${repo}/actions/workflows/${workflow}`;
 
-/** Where the week's figures come from: the live bundle's publish workflow and its runs. */
-export const PUBLISH_RUNS = workflowRuns(DATA.week.repo, DATA.week.workflow);
-
 /**
  * The other publishers a week counts runs from (a run that names its repo:
  * the publisher before a cutover), each its workflow's runs, so every part of
@@ -32,8 +29,10 @@ export const NUMBERS = [
   {
     id: "week",
     value: DATA.week.runs.reduce((n, run) => n + run.added + run.removed, 0),
-    source: PUBLISH_RUNS,
-    also: otherPublishers(DATA.week),
+    // No source link: the words say which runs were counted and which one was
+    // left out (site/content.mjs sources.week), and the page does not send the
+    // reader to a workflow to check it.
+    source: null,
     at: DATA.week.to,
   },
   ...[
