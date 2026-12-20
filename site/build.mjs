@@ -686,10 +686,8 @@ function footer(t, other, otherPath = other.path, here = t.path) {
       <p class="foot-title" id="project-title">${esc(f.project)}</p>
       ${list([
         [t.hero.primaryHref, t.nav.get],
-        [LINKS.repo, f.code],
         [`${t.path}#privacy`, f.privacy],
         [LINKS.security, f.security],
-        [LINKS.trademark, f.trademark],
         [LINKS.email, f.contact],
       ])}
     </nav>

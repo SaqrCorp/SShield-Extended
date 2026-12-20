@@ -98,7 +98,6 @@ export const ART = {
     48,
     `<rect class="f" x="6" y="4" width="36" height="40" rx="3"/><path d="M12 12H30M12 19H36"/><rect class="g" x="12" y="28" width="24" height="10" rx="5"/>`,
   ],
-  "way-code": [48, 48, `<path d="M16 14L6 24L16 34M32 14L42 24L32 34"/><path class="g" d="M27 10L21 38"/>`],
   // The products page: the badge standing on a lit stage.
   stage: [
     240,
