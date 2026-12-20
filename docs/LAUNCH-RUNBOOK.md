@@ -56,6 +56,10 @@ repository. The Sadim browser carries SShield built in (section 8 covers a futur
 | `contact` | `saqrcorp@gmail.com` | `hello@saqrcorp.tech` |
 | `security` | none | `security@saqrcorp.tech`: `SECURITY.md` and `/.well-known/security.txt` |
 | `zone` | none | `saqrcorp.tech`: the zone whose Workers the page trusts for `x-saqr-client-ip` (section 3) |
+
+The live manifest's link under the lists figures names `server`, not `canonical.server`: `shield.saqrcorp.tech`
+has no DNS record yet, so a link there is dead, and that link is the evidence for the figure beside it. It goes
+back to the canonical host when the record exists: `LIVE_MANIFEST` in `lib/hosts.mjs` is the one line.
 | `operator.en`, `operator.ar` | `Saqr Tech`, «صقر تك» | unchanged until the company is registered |
 
 Mail is still sent from `saqrcorp@gmail.com` by Wasl; `hello@` and `security@` only receive, through Email Routing.

@@ -63,7 +63,11 @@ test("the public addresses are the workers.dev ones until a canonical one is set
   assert.deepEqual({ ...publicAddresses(TODAY) }, { site: SETTINGS.site, server: SETTINGS.server, reportURL: SETTINGS.reportURL });
   assert.deepEqual({ ...publicAddresses(DOMAIN) }, DOMAIN.canonical);
   assert.deepEqual({ ...publicAddresses() }, { site: SITE, server: LIST_SERVER, reportURL: REPORT_URL });
-  assert.equal(LIVE_MANIFEST, `${LIST_SERVER}manifest.json`);
+  // The figure's link is the evidence for the claim beside it, so it names the
+  // address that answers today: the server's own host, not canonical.server,
+  // which has no DNS record yet. Change this back when that record exists.
+  assert.equal(LIVE_MANIFEST, `${SETTINGS.server}manifest.json`);
+  assert.equal(LIST_SERVER, SETTINGS.canonical.server);
   // The crawler's token endpoints are always called at its deploy host, by the feed job and the publish job.
   assert.equal(CRAWLER_WORKER, new URL(SETTINGS.reportURL).origin);
   assert.match(CRAWLER_WORKER, /\.workers\.dev$/);
