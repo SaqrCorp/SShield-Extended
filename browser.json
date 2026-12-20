@@ -32,7 +32,8 @@
     "accounts/password.mjs",
     "accounts/breach.mjs",
     "accounts/attempts.mjs",
-    "accounts/signals.mjs"
+    "accounts/signals.mjs",
+    "accounts/generated.mjs"
   ],
   "rewrites": {
     "crawler": {

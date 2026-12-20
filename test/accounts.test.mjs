@@ -272,7 +272,7 @@ test("signal tags compare without holding the value", async () => {
 
 test("the folder stays runtime-neutral, MPL-headed, and its types name every export", async () => {
   const files = (await readdir(root)).sort();
-  assert.deepEqual(files, ["attempts.mjs", "breach.mjs", "index.d.mts", "index.mjs", "password.mjs", "signals.mjs"]);
+  assert.deepEqual(files, ["attempts.mjs", "breach.mjs", "generated.mjs", "index.d.mts", "index.mjs", "password.mjs", "signals.mjs"]);
   for (const file of files) {
     const text = await readFile(new URL(file, root), "utf8");
     assert.ok(text.startsWith("/* This Source Code Form is subject to the terms of the Mozilla Public"), `${file}: MPL header`);
@@ -282,4 +282,22 @@ test("the folder stays runtime-neutral, MPL-headed, and its types name every exp
   }
   const types = await readFile(new URL("index.d.mts", root), "utf8");
   for (const name of Object.keys(accounts)) assert.match(types, new RegExp(`export declare (const|function) ${name}\\b`), name);
+});
+
+test("a generated password is offered only when the rules accept it", () => {
+  assert.equal(accounts.GENERATED_FLOOR, 15);
+  const strong = "vT7#kq2LmZ9!pWx";
+  assert.equal(accounts.acceptGenerated(strong), strong);
+  // A site that caps the length below the floor gets no generated password
+  // instead of a short one a product would then tell the person to change.
+  assert.equal(accounts.acceptGenerated(strong.slice(0, 12)), null);
+  assert.equal(accounts.generatedRefusal(strong.slice(0, 12)), "too_short");
+  assert.equal(accounts.acceptGenerated("aaaaaaaaaaaaaaaa"), null);
+  assert.equal(accounts.generatedRefusal("aaaaaaaaaaaaaaaa"), "predictable");
+  assert.equal(accounts.acceptGenerated("saqrcorpsaqrcorp1", { context: ["saqrcorp"] }), null);
+  assert.equal(accounts.generatedRefusal("saqrcorpsaqrcorp1", { context: ["saqrcorp"] }), "context");
+  for (const value of [null, undefined, "", 42, {}]) {
+    assert.equal(accounts.acceptGenerated(value), null);
+    assert.equal(accounts.generatedRefusal(value), "missing");
+  }
 });

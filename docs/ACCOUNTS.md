@@ -32,6 +32,17 @@ chosen (sign-up, change, reset), never at sign-in, so passwords chosen under old
 Choosing the floor: a product that cannot know whether the account has a second factor without telling a stranger
 (a password reset by email, where answering differently would say the account has one) should ask for 15.
 
+### Generated passwords (`generated.mjs`)
+
+A password a product generated for someone, rather than one they chose, is offered only when the rules accept it:
+`acceptGenerated(password, { context, secondFactor })` returns the password or `null`, and `generatedRefusal` returns
+the reason. `GENERATED_FLOOR` is the shortest password the rules accept without a second factor, read from
+`password.mjs` rather than written a second time.
+
+The case it exists for is a site that caps the length: a generator that shortens to fit produces a password the
+product would then tell the person to change. Such a site gets no generated password, and the product says why rather
+than presenting a weaker password as generated.
+
 ## 2. Breached passwords (`breach.mjs`)
 
 `checkBreached(password, { fetch, timeoutMs, userAgent, onUnchecked })` asks Have I Been Pwned's Pwned Passwords range
