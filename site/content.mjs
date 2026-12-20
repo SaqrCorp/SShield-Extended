@@ -91,7 +91,10 @@ export const content = {
     hero: {
       // The one headline (owner, 2026-12-16): what the person gets, and only
       // what the lists back: a site that is not on them yet opens as usual.
-      title: "No ad, tracker or phishing page on our lists loads.",
+      // 2026-12-20: reordered so the verb follows its subject. The owner's
+      // words and the claim are unchanged; "on our lists loads" read as if
+      // "lists loads" were a phrase.
+      title: "No ad, tracker or phishing page loads on our lists.",
       line: "SShield is an ad and tracker blocker in the Sadim browser. It puts a warning in place of a phishing page on its lists.",
       // SShield comes built into Sadim; its download page names each platform.
       primary: "Get SShield in Sadim",
