@@ -88,6 +88,10 @@ test("a page moves with a 301 only once its canonical host is set; posts and kep
   assert.equal(canonicalRedirect(get("https://sshield.saqr.example/ar/"), "site", { settings: DOMAIN }), null);
   const report = canonicalRedirect(get("https://sadim-shield-crawler.one.workers.dev/report?site=a.example"), "reportURL", { settings: DOMAIN });
   assert.equal(report.headers.get("location"), "https://shield-report.saqr.example/report?site=a.example");
+  // A page's own headers ride on the redirect, and cannot replace its target.
+  const withPolicy = canonicalRedirect(get(`${old}/ar/`), "site", { settings: DOMAIN, headers: { "referrer-policy": "no-referrer", location: "https://elsewhere.example/" } });
+  assert.equal(withPolicy.headers.get("referrer-policy"), "no-referrer");
+  assert.equal(withPolicy.headers.get("location"), "https://sshield.saqr.example/ar/", "location stays this function's");
   // The list Worker has no script, so the lists can never be redirected.
   assert.doesNotMatch(read("wrangler.toml"), /^\s*main\s*=/m);
 });

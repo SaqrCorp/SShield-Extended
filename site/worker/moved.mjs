@@ -25,5 +25,7 @@ const isFile = path => path.slice(path.lastIndexOf("/") + 1).includes(".");
 export function moved(request) {
   const url = new URL(request.url);
   if (url.origin != WORKER_ORIGIN || isFile(url.pathname) || viaForwarder(request)) return null;
-  return canonicalRedirect(request, "site", { keep: KEEP });
+  // The page's own referrer policy goes with the move, as it does on every page
+  // of this site (site/public/_headers).
+  return canonicalRedirect(request, "site", { keep: KEEP, headers: { "referrer-policy": "strict-origin-when-cross-origin" } });
 }
