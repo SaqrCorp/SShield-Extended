@@ -201,6 +201,30 @@ test("the bundle server answers with headers that let nothing in a list load or 
   assert.ok(workflow.indexOf("> dist/_headers") < workflow.indexOf("wrangler@4.173.1 deploy"));
 });
 
+test("the list host's root answers with one static page, and the bundle the browser reads is unchanged by it", () => {
+  const workflow = read(".github/workflows/shield-publish.yml");
+  const page = read("tools/root-page.html");
+  // It reaches the root of what is deployed, before wrangler runs.
+  assert.match(workflow, /^ +cp tools\/root-page\.html dist\/index\.html$/m);
+  assert.ok(workflow.indexOf("cp tools/root-page.html dist/index.html") < workflow.indexOf("wrangler@4.173.1 deploy"));
+  // Static under a policy that loads nothing: no script, no style, no fetch.
+  assert.doesNotMatch(page, /<script/i);
+  assert.doesNotMatch(page, /\son[a-z]+=/i);
+  assert.doesNotMatch(page, /\ssrc=/i);
+  assert.doesNotMatch(page, /<link/i);
+  assert.doesNotMatch(page, /<style/i);
+  assert.doesNotMatch(page, /style=/i);
+  // It points at the product, in both languages.
+  const site = new URL(JSON.parse(read("server.json")).canonical.site).origin;
+  assert.ok(page.includes(`href="${site}/"`), "the page links to the site");
+  assert.ok(page.includes(`href="${site}/ar/"`), "and to its Arabic side");
+  // And it is not part of the bundle: the manifest lists only what sources.json
+  // names, built into files/, so the page never enters the artifact the client's
+  // reads are checked against (edge/danger.mjs, tools/check-live.mjs).
+  assert.ok(!read("sources.json").includes("root-page"), "the page is not a list");
+  assert.doesNotMatch(workflow, /cp tools\/root-page\.html bundle\//, "it never enters the bundle artifact");
+});
+
 test("a feed that stopped is caught by the publishing window, not by the 7-day rule", async () => {
   // The manifest answers 200 whether it is an hour old or six days old, so the
   // 7-day rule alone says nothing for a week. The live check passes a window

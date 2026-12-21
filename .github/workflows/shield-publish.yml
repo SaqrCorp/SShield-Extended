@@ -229,11 +229,21 @@ jobs:
           mkdir -p dist
           cp -r bundle/files dist/files
           # Workers Static Assets reads this file for the headers of every
-          # answer and does not serve it: the lists are data, never a page.
+          # answer and does not serve it: every answer here is data, except the
+          # one static page at the root below.
           printf '%s\n' '/*' \
             '  X-Content-Type-Options: nosniff' \
             "  Content-Security-Policy: default-src 'none'; frame-ancestors 'none'" \
             '  Referrer-Policy: no-referrer' > dist/_headers
+          # The root of the list host answers with one static page, so a person
+          # who types the name - the address a manifest names, or the one a
+          # reader guesses - does not meet a 404. It is not part of the bundle
+          # and never enters the artifact the manifest is built from: the
+          # browser reads manifest.json, each list's own path and emergency.json,
+          # and never the root (edge/danger.mjs, tools/check-live.mjs). The
+          # _headers above apply to it too, which is why it carries no script,
+          # no style and nothing to load.
+          cp tools/root-page.html dist/index.html
           node tools/sign.mjs sign env:KEY bundle/manifest.payload.json dist/manifest.json
           # emergency.json always exists, so the browser's 30-minute check
           # never meets a 404. A file in force is served unchanged (already

@@ -324,7 +324,10 @@ release gate would refuse is never deployed) and checks Cloudflare's free limits
 <server>/manifest.json
 <server>/emergency.json
 <server>/files/<sha256>.txt | .json
+<server>/                          one static page: what this host is, and the site's address
 ```
+
+The root of that host answers with one static page (`tools/root-page.html`), so a person who types the address - the one a manifest names, or the one a reader guesses - meets the product and a link to the site rather than a 404. It is the only page there: it carries no script, no style and nothing to load (the `_headers` file applies to it too), it is not part of the bundle, and the browser never reads it - it reads `manifest.json`, each list's own path and `emergency.json` and nothing else (`edge/danger.mjs`, `tools/check-live.mjs`).
 
 The server is a Cloudflare Worker of its own, `sadim-shield` (`wrangler.toml`): static assets only, no script,
 so it needs no database and does not depend on the site Worker. Static assets are free and not counted against the
