@@ -39,7 +39,13 @@ jobs:
           node-version: 24
 
       - name: Bundle
-        run: node tools/check-live.mjs
+        # --publishing-hours is what catches a feed that stopped rather than a
+        # bundle that expired: the manifest answers 200 either way, and the
+        # 7-day rule says nothing for a week. Publishing runs every 6 hours and
+        # GitHub drops scheduled runs when it is busy, so 30 hours is three
+        # times the longest gap in the record (24.5 hours) and still inside a
+        # day and a quarter.
+        run: node tools/check-live.mjs --publishing-hours 30
 
       - name: Page
         # Redirects are followed: once the page has its own domain, the

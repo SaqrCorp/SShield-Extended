@@ -17,6 +17,7 @@ import { TEST_PUBLIC_KEY } from "../lib/rules.mjs";
 import { buildManifest } from "../tools/build.mjs";
 import { buildEmergency } from "../tools/emergency.mjs";
 import { fetchPrevious } from "../tools/previous.mjs";
+import { listLive } from "../tools/check-live.mjs";
 import { signPayload, testPrivateKey } from "../tools/sign.mjs";
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -198,6 +199,34 @@ test("the bundle server answers with headers that let nothing in a list load or 
   assert.match(lines, /X-Content-Type-Options: nosniff/);
   assert.match(lines, /Content-Security-Policy: default-src 'none'; frame-ancestors 'none'/);
   assert.ok(workflow.indexOf("> dist/_headers") < workflow.indexOf("wrangler@4.173.1 deploy"));
+});
+
+test("a feed that stopped is caught by the publishing window, not by the 7-day rule", async () => {
+  // The manifest answers 200 whether it is an hour old or six days old, so the
+  // 7-day rule alone says nothing for a week. The live check passes a window
+  // sized to the publishing cadence; a release gate does not, because a release
+  // may legitimately be built against yesterday's bundle.
+  const { manifest, fetchImpl } = served();
+  const read = async path => {
+    const response = await fetchImpl(new URL(path, "https://shield.test/"));
+    if (!response.ok) throw new Error(`${path} answered ${response.status}`);
+    return response.text();
+  };
+  const issued = Date.parse(manifest.issued);
+  const at = hours => issued + hours * 3600e3;
+
+  const keys = [TEST_PUBLIC_KEY];
+  const fresh = await listLive({ read, keys, now: at(9), publishingHours: 30 });
+  assert.equal(fresh.ok, true, fresh.reason);
+
+  const stale = await listLive({ read, keys, now: at(31), publishingHours: 30 });
+  assert.equal(stale.ok, false);
+  assert.match(stale.reason, /issued 31 hours ago/);
+  assert.match(stale.reason, /publishing runs every 6 hours/);
+
+  // With no window given the same bundle at 31 hours is accepted: that is the
+  // release gate's behaviour and it must not change.
+  assert.equal((await listLive({ read, keys, now: at(31) })).ok, true);
 });
 
 test("an old bundle can still be the previous one", async () => {
