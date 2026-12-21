@@ -41,7 +41,7 @@ runs on time is an open decision (section 6).
 | An issue titled "SShield alert: \<workflow\> is failing on main" | Every workflow in the table but the crawl and the alerts, on `main` | Everyone who watches the repository (Watch, Custom, Issues). A later failure adds a row to the same issue without a new email; the next run that passes closes it with a comment |
 | GitHub's email for a failed run | Each workflow | Scheduled runs: only the person who last edited the workflow's cron line. Other runs: the person who started them |
 | SShield live check | The live bundle (signed by a pinned key, issued in the last 30 hours and not older than 7 days, a dangerous list that matches its hash), the page, the crawler's last run | Fails, so it opens an issue. The 30-hour window is what sees publishing stop: the manifest answers 200 with a week-old bundle, and the 7-day rule alone says nothing until the week is gone (2026-12-21: the 00:17 UTC run was dropped by GitHub's scheduler and nothing noticed for ten hours) |
-| SShield crawler feed | The crawler Worker: fails when its last run is more than 7 hours old or failed | Fails, so it opens an issue |
+| SShield crawler feed | The crawler Worker: fails when its last run is more than 7 hours old or failed | Fails, so it opens an issue. When the crawler's own runs fail, `/status` carries `lastFailure` (at, run id, outcome, status, message) beside `lastRun`: the last run is overwritten by the backoff runs that follow a failure, which is how 2026-12-21's browser-stage failure lost its reason |
 | The run's summary | What a publish put live: serial, dates, lists, rules | The run's page in Actions |
 
 Not covered: errors inside the Workers on Cloudflare. Workers Logs is off for both Workers (`[observability] enabled =
