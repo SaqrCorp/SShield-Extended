@@ -104,8 +104,12 @@ test("each canonical address has its route, and the old workers.dev host stays o
   for (const [kind, file] of Object.entries(CONFIGS)) {
     assert.match(read(file), /^workers_dev = true$/m, `${file} keeps the old host answering`);
     const address = SETTINGS.canonical[kind];
-    // A route may come first, so the new host answers before anything sends people to it.
-    if (!address) continue;
+    // The report host is bound from SadimBrowser's deploy, which holds the
+    // saqorc.tech zone; this repository's token cannot place it, and asking
+    // here failed every deploy with Cloudflare 10082 (crawler-worker/
+    // wrangler.toml says so). One Worker, one place that owns its domain, so
+    // there is no route in this repository to check for it.
+    if (!address || kind == "reportURL") continue;
     const routed = read(ROUTED[kind]);
     assert.ok(routed.includes(`pattern = "${hostOf(address)}"`), `${ROUTED[kind]} routes ${hostOf(address)}`);
     assert.match(routed, /custom_domain = true/, ROUTED[kind]);
