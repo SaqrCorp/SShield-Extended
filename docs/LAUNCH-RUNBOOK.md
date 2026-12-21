@@ -45,7 +45,7 @@ repository. The Sadim browser carries SShield built in (section 8 covers a futur
 | `reportURL` | `https://sadim-shield-crawler.sshield.workers.dev/report?site=` | unchanged |
 | `site` | `https://secure.sshield.workers.dev/` | unchanged: the page Worker's own host, which the forwarder fetches |
 | `canonical.site` | `""` | `https://sshield.saqrcorp.tech/` |
-| `canonical.server`, `canonical.reportURL` | `""` | `https://shield.saqrcorp.tech/` and `https://shield-report.saqrcorp.tech/report?site=`, each routed on its own Worker (`wrangler.toml`, `crawler-worker/wrangler.toml`). Added 2026-12-20 on the owner's rule: a product of ours inside Sadim ships on our own domain. The workers.dev hosts stay: the lists cannot be redirected, and installed clients read them |
+| `canonical.server`, `canonical.reportURL` | `""` | `https://shield.saqrcorp.tech/` and `https://shield-report.saqrcorp.tech/report?site=`, each bound as a custom domain from SadimBrowser's deploy, which holds the saqorc.tech zone (`wrangler.toml`, `crawler-worker/wrangler.toml` here deploy the files and leave the domain to it: this repository's token cannot see the zone, and asking here failed every deploy with Cloudflare 10082). Added 2026-12-20 on the owner's rule: a product of ours inside Sadim ships on our own domain. The workers.dev hosts stay: the lists cannot be redirected, and installed clients read them |
 | `wasl` | `https://wasl.sqr.workers.dev/` | `https://wasl.saqrcorp.tech/` |
 | `previous.wasl` | none | `https://wasl.sqr.workers.dev/`: where the waitlist reads Wasl's key when the new address cannot be read |
 | `company` | `https://saqrtech.sqr.workers.dev/` | `https://saqrcorp.tech/` |

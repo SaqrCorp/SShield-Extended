@@ -104,15 +104,21 @@ test("each canonical address has its route, and the old workers.dev host stays o
   for (const [kind, file] of Object.entries(CONFIGS)) {
     assert.match(read(file), /^workers_dev = true$/m, `${file} keeps the old host answering`);
     const address = SETTINGS.canonical[kind];
-    // The report host is bound from SadimBrowser's deploy, which holds the
-    // saqorc.tech zone; this repository's token cannot place it, and asking
-    // here failed every deploy with Cloudflare 10082 (crawler-worker/
-    // wrangler.toml says so). One Worker, one place that owns its domain, so
-    // there is no route in this repository to check for it.
-    if (!address || kind == "reportURL") continue;
+    // The report host and the list host are bound from SadimBrowser's deploy,
+    // which holds the saqorc.tech zone; this repository's token cannot place
+    // them, and asking here failed every deploy with Cloudflare 10082 (both
+    // wrangler.toml files say so). One Worker, one place that owns its domain,
+    // so there is no route in this repository to check for either.
+    if (!address || kind == "reportURL" || kind == "server") continue;
     const routed = read(ROUTED[kind]);
     assert.ok(routed.includes(`pattern = "${hostOf(address)}"`), `${ROUTED[kind]} routes ${hostOf(address)}`);
     assert.match(routed, /custom_domain = true/, ROUTED[kind]);
+  }
+  // Neither of the two Workers this repository deploys may claim a custom
+  // domain again: a claim here is a deploy that cannot succeed (10082), which
+  // is how the publish path sat red and unnoticed for four days (2026-12-21).
+  for (const file of ["wrangler.toml", "crawler-worker/wrangler.toml"]) {
+    assert.doesNotMatch(read(file), /custom_domain/, `${file} leaves the domain to Sadim`);
   }
   // The forwarder fetches the page Worker's workers.dev host, so the page Worker
   // moves only a direct visit (site/worker/moved.mjs) and serves the forwarder's
