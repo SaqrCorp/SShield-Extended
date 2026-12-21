@@ -162,11 +162,12 @@ Harmful sites stay covered by the uAssets badware risks and resource abuse lists
 against URLhaus's own feed was not measured, so no claim of equal coverage is made (UNVERIFIED). A licence from
 abuse.ch for commercial use would let the list return (section 11).
 
-**GPL data, MPL code.** The lists and the stand-in and scriptlet resources (`tools/resources.mjs`, from
-uBlock Origin 1.77.4's source, GPL-3.0) travel as data files in the bundle, never compiled into Sadim, which stays
-MPL-2.0. The manifest names the resources' source, licence and licence page beside them (section 6).
-Brave ships its resources the same way, as a separate signed component (reported: `adblock-resources` and
-`brave-core-crx-packager` on GitHub, read 2026-12-11). Whether shipping GPL data beside an MPL binary needs anything more than attribution
+**GPL data, MPL code.** The lists travel as data files in the signed bundle. The stand-in and scriptlet resources
+(`tools/resources.mjs`, from uBlock Origin 1.77.4's source, GPL-3.0) are data too, never compiled into Sadim, which
+stays MPL-2.0, but they are code that runs in pages, so the update key does not sign them: they travel with the
+browser build and carry their source, licence and licence page there (section 6.7).
+Brave ships its resources as a separate signed component (reported: `adblock-resources` and
+`brave-core-crx-packager` on GitHub, read 2026-12-11), which is a wider key than this one. Whether shipping GPL data beside an MPL binary needs anything more than attribution
 and a source offer is a question for a lawyer (section 11).
 
 ## 5. Behaviour
@@ -198,8 +199,8 @@ A page load through a redirect page is rewritten the same way (section 5.7).
 
 Until 2026-12-15 the live bundle carried no resources file, so every `redirect=` rule stopped its request with no
 stand-in and none of the lists' 14,877 scriptlet rules ran (verified: the manifest at serial 1797299490 has no
-`resources`, and the browser reported 0 resources). The publish job now builds the file from uBlock Origin 1.77.4
-(section 6.1).
+`resources`, and the browser reported 0 resources). The publish job built the file from uBlock Origin 1.77.4
+until the lists-only ruling moved the scriptlets into the browser build (section 6.7).
 
 ### 5.3 Page loads
 
@@ -275,8 +276,7 @@ bytes. The payload is JSON.
 
 **Manifest payload** (format 1): `format`, `serial` (a positive integer that only goes up), `issued`, `expires`,
 `rollout` (optional, 1 to 100), `lists` (`id`, `title`, `category`, `trusted`, `sha256`, `bytes`, `rules`,
-`licence`, `licenceUrl`, `source`), `resources` (optional `sha256` and `bytes`, and `source`, `licence`,
-`licenceUrl`, which the browser does not read), `canaries` (`block` and `allow` request lists the compiled engine must
+`licence`, `licenceUrl`, `source`), `canaries` (`block` and `allow` request lists the compiled engine must
 decide as stated) and `changes` (per list, rules added and removed and up to five affected sites, for the notes).
 
 **Limits** (`LIMITS` in `SadimShieldRules.sys.mjs`):
@@ -301,7 +301,7 @@ decide as stated) and `changes` (per list, rules added and removed and up to fiv
 | `fetch.mjs <dir>` | Downloads every list with its last ETag, keeps the old file when a download fails; copies SShield's own lists from `filters/` |
 | `crawler-list.mjs <dir>` | Fetches SShield's own crawler list with `SHIELD_CRAWLER_TOKEN`, in the publish workflow's `crawler` job; writes an empty file when the crawler is down |
 | `resources.mjs <uBlock checkout> <out.json>` | Builds the stand-ins and scriptlets file (202 resources from uBlock Origin 1.77.4 at `107ff911`, 521,313 bytes, 35 needing trust; verified 2026-12-15) |
-| `build.mjs --lists <dir> --out <dir>` | Builds the manifest payload and `files/<sha256>.txt`, refuses what Sadim would refuse; `--resources` adds the resources file, `--resources-source`, `--resources-licence` and `--resources-licence-url` its origin. A bundle lives 7 days (`DEFAULT_DAYS`) unless `--days` says otherwise; with `--previous` it refuses a serial that is not above the published bundle's, or an issue time before it (`assertFollows`, section 6.6) |
+| `build.mjs --lists <dir> --out <dir>` | Builds the manifest payload and `files/<sha256>.txt`, refuses what Sadim would refuse, and refuses `--resources` and its three origin flags: the bundle carries lists only (section 6.7). A bundle lives 7 days (`DEFAULT_DAYS`) unless `--days` says otherwise; with `--previous` it refuses a serial that is not above the published bundle's, or an issue time before it (`assertFollows`, section 6.6) |
 | `previous.mjs <dir>` | Downloads the bundle the server serves now, checks its signature and hashes, for `build.mjs --previous` (the drop guard and the change counts); writes nothing on the first publish |
 | `emergency.mjs <entries.json> <out.json> --serial <n>` | Builds an emergency payload, 72 hours by default |
 | `sign.mjs keygen / sign / verify / test-key` | Ed25519 keys and envelopes, Node's own crypto |
@@ -311,8 +311,7 @@ decide as stated) and `changes` (per list, rules added and removed and up to fiv
 
 One server job fetches the upstream lists, never each browser: list hosts see one request per run, not one per user.
 `.github/workflows/shield-publish.yml` is scheduled every 6 hours on `main`, as often as the browser checks the bundle. GitHub starts scheduled runs late or skips them under load, so in practice a new bundle arrives about once a day (14 to 22 hours apart in December 2026). Its build job holds no secret: it runs
-`previous.mjs`, `fetch.mjs`, `resources.mjs` on uBlock Origin 1.77.4 (checked out at the tag's commit) and
-`build.mjs --previous --resources`, then the bundle's canaries with the engine itself (section 6.6), and keeps the
+`previous.mjs` and `fetch.mjs`, then `build.mjs --previous`, then the bundle's canaries with the engine itself (section 6.6), and keeps the
 bundle as an artifact. The next two jobs run in the `shield` environment and each names one secret. `sign` holds the
 signing key and runs this repository's Node scripts and nothing else: it signs the manifest and the emergency file,
 checks the result with `sign.mjs verify` and `tools/check-live.mjs --manifest` (so a bundle that the browser or the
@@ -446,6 +445,31 @@ dangerous list names the whole site, add the host to `allowlist.txt`, which take
 was listed whole": the failing canary is that log. If a harmful list's rule blocks it, pin or drop that list until
 upstream fixes it (6.5, step 1). Then run the job again. Do not remove a canary to make a run pass.
 
+
+### 6.7 What the update key signs
+
+The update key signs the blocking lists and nothing else. The stand-ins and scriptlets are JavaScript that runs in
+pages: a key that can put scriptlets into the browser can execute code in every tab, which is the worst failure a
+browser can have. So they travel with the browser build and change with a release, not with a bundle. Expanding the
+signed surface needs a second key or a rotation mechanism, not a wider one.
+
+The exclusion is structural, in both directions, and both halves are tested (`test/rules.test.mjs`, "the signed
+bundle carries lists only"; the test fails when either refusal is removed):
+
+- `tools/build.mjs` refuses `--resources`, `--resources-source`, `--resources-licence` and
+  `--resources-licence-url`, and refuses a resources file handed to `buildManifest` directly. The publish job
+  passes none of them, so nothing but lists reaches the files `sign.mjs` signs.
+- `parseManifest` checks a `resources` field for shape and size and then ignores it: no client reads it, because the
+  browser compiles the copy that travels with its own build. It is tolerated rather than refused for the publish
+  interval in which the deployed bundle still carries one, so the changeover costs no red check, and a malformed one
+  is still refused. The field goes away from the published bundle on the next publish after the build-side refusal
+  lands, and nothing reads it either way.
+
+Order matters in the changeover. A browser build that reads the stand-ins and scriptlets from its own copy has to
+ship before a bundle without them is published, or every `redirect=` rule stops its request with nothing in its
+place, which is the 2026-12-15 failure again (section 5.2). Until that build ships, the deployed bundle keeps the
+resources file it has and this section's refusal stays out of a release.
+
 ## 7. Interface
 
 **Site panel.** Firefox's trust panel gets an SShield section after the tracking protection row: a `moz-toggle` "SShield
@@ -562,7 +586,7 @@ not committed.
 | Check | Where | Covers |
 | --- | --- | --- |
 | `cargo fmt --check`, `cargo test --locked`, `cargo build --examples` in `engine/` | CI (`shield-tests.yml`) and locally | Blocking, exceptions, emergency precedence, page loads, stand-ins, `$removeparam` types, SShield's tracking-parameter list, `urlskip=` steps and page loads, hiding, scriptlet scopes, bad input, dangerous hosts and links, URL expressions (the vectors in `test/vectors/`, shared with the Node suite), the link hash; the measurement tools build (`examples/danger.rs`, section 12.4) |
-| `node --test test/*.test.mjs` | Same | Envelopes and keys, every manifest and emergency check, limits, the drop guard, canaries, rollout, procedural selectors, the resources and publish tools, the bundle's life and serial order, dangerous-site cleaning and link hashes equal to Rust's, refused hosts, the look-alike matcher with Unicode's confusables and brand data, signing keys, the Cloudflare account check, the page and its waitlist; every workflow's permissions, pins, scripts and checkouts, and the one job that names the signing key (`test/workflows.test.mjs`) |
+| `node --test test/*.test.mjs` | Same | Envelopes and keys, every manifest and emergency check, limits, the drop guard, canaries, rollout, procedural selectors, the build and publish tools, and the lists-only signed surface, the bundle's life and serial order, dangerous-site cleaning and link hashes equal to Rust's, refused hosts, the look-alike matcher with Unicode's confusables and brand data, signing keys, the Cloudflare account check, the page and its waitlist; every workflow's permissions, pins, scripts and checkouts, and the one job that names the signing key (`test/workflows.test.mjs`) |
 | `engine/examples/canaries.rs` on the built bundle | The publish workflow's build job | Every canary is decided as stated by the engine, with each list's category, before the bundle is signed (section 6.6) |
 | `node tools/brands.mjs --check` | Same | `lib/brands.mjs` is in step with `crawler/data/brands.json` |
 | `npm test` in `crawler/` and `crawler-worker/` | CI (`shield-crawler-tests.yml`) | The crawler and its Worker (`docs/DETECTION.md` section 13) |
@@ -602,9 +626,10 @@ secret, and remove the old key after a bundle signed with the new one is live.
 ### 11.2 Open
 
 1. **Server.** A way to publish emergency rules through the job, and `updates.json` (section 8). The browser
-   repository's copy of the publish workflow must build the resources file too until publishing moves here, and
-   should take this one's canaries step, its `sign` and `deploy` jobs, the 7-day bundle and the 3-day empty
-   emergency file (sections 6.1, 6.2 and 6.6).
+   repository's copy of the publish workflow should take this one's canaries step, its `sign` and `deploy` jobs,
+   the 7-day bundle and the 3-day empty emergency file (sections 6.1, 6.2 and 6.6), and it must build the
+   stand-ins and scriptlets into the browser rather than into the bundle before a bundle without them is
+   published (section 6.7).
 2. **Legal review** of bundling GPL-3.0 and CC BY-SA lists and the GPL-3.0 uBlock Origin resources as data beside an
    MPL-2.0 browser.
 3. **Peter Lowe's list, OpenPhish and URLhaus**: permission for commercial use, or they stay out (section 4.3).

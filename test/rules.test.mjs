@@ -33,7 +33,6 @@ import {
   buildManifest,
   diffRules,
   refuseListUrl,
-  resourcesOrigin,
   ruleDomain,
   ruleLines,
 } from "../tools/build.mjs";
@@ -131,24 +130,31 @@ test("signatures fail closed", async () => {
   await assert.rejects(verifyFile(text, { test: false, now: NOW }), /no pinned key/);
 });
 
-test("the resources file ships with where it comes from and its licence", () => {
-  const origin = {
-    source: "https://github.com/gorhill/uBlock/tree/1.77.4",
-    licence: "GPL-3.0",
-    licenceUrl: "https://github.com/gorhill/uBlock/blob/1.77.4/LICENSE.txt",
-  };
-  const { manifest, files } = bundle({ resources: "[]", resourcesOrigin: origin });
-  assert.deepEqual(Object.keys(manifest.resources), ["path", "sha256", "bytes", "source", "licence", "licenceUrl"]);
-  assert.equal(manifest.resources.licence, "GPL-3.0");
-  assert.equal(files.get(manifest.resources.sha256), "[]");
-  assert.equal(parseManifest(manifest, { now: NOW }).resources.bytes, 2);
+test("the signed bundle carries lists only, and a bundle that names resources is ignored", () => {
+  // The update key signs the blocking lists and nothing else: the build refuses
+  // to put a resources file in a bundle at all, which is where the exclusion
+  // lives. The client tolerates the field for the publish interval in which the
+  // deployed bundle still carries one, and does nothing with it: the browser
+  // compiles the stand-ins and scriptlets that travel with its own build
+  // (docs/SHIELD.md section 6.7).
+  assert.throws(() => bundle({ resources: "[]" }), /carries lists only/);
 
-  const flags = { resources: "r.json", "resources-source": origin.source, "resources-licence": "GPL-3.0", "resources-licence-url": origin.licenceUrl };
-  assert.deepEqual(resourcesOrigin(flags), origin);
-  assert.equal(resourcesOrigin({ resources: "r.json" }), null);
-  assert.throws(() => resourcesOrigin({ ...flags, "resources-licence": undefined }), /go together/);
-  assert.throws(() => resourcesOrigin({ ...flags, resources: undefined }), /go together/);
-  assert.throws(() => resourcesOrigin({ ...flags, "resources-source": "http://x.example/" }), /https/);
+  const good = bundle().manifest;
+  assert.equal(good.resources, undefined, "a built bundle names no resources");
+  assert.deepEqual([...bundle().files.keys()].filter(h => !new Set(good.lists.map(l => l.sha256)).has(h)), []);
+
+  // A well-formed one from the bundle that is still deployed is accepted...
+  const carrying = {
+    ...structuredClone(good),
+    resources: { path: "files/x.json", sha256: "a".repeat(64), bytes: 2, source: "https://x.example/", licence: "GPL-3.0", licenceUrl: "https://x.example/L" },
+  };
+  assert.equal(parseManifest(carrying, { now: NOW }).serial, good.serial);
+  // ...and a malformed one is still refused, so the field is validated rather
+  // than waved through.
+  assert.throws(
+    () => parseManifest({ ...structuredClone(carrying), resources: { path: "files/x.json", bytes: 2 } }, { now: NOW }),
+    /resources/
+  );
 });
 
 test("the manifest's checks name the first problem", () => {
