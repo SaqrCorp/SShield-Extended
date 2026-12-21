@@ -526,8 +526,14 @@ which stays as the by-hand tool.
 
 What the limits give (**inference**, not measured, since nothing has run): about 8 minutes a day over 6 runs is 80 s a
 run; a run spends about 12 s on start and overhead, and a live host takes 5 to 8 s with 3 open at once, so roughly 8 to
-12 live hosts a run and **about 40 to 70 a day**; the cap is 18 hosts a run, 108 a day. Rows written a day stay in the low
-thousands against 100,000. Treat all of it as a guess until a week of `GET /status` numbers exists.
+12 live hosts a run would be the appetite and **about 40 to 70 a day**. The appetite is not the cap. What one invocation
+may spend is 50 subrequests, shared by everything it does: a host costs three of them (A, AAAA through the resolver,
+then the plain request), the run's own database work costs about 24 on the day it prunes, and the browser call and its
+session close cost two. So `limits.mjs` derives the cap from that allowance: **6 hosts a run, 72 a day**, and
+`run.test.mjs` fails if the arithmetic ever stops fitting. On 2026-12-21 the cap was 22 and the browser call died with
+"Too many subrequests by single Worker invocation" before a single site was scanned. Rows written a day stay in the low
+thousands against 100,000. Treat the timings as a guess until a week of `GET /status` numbers exists; treat the 6 as
+arithmetic.
 
 ## 11. What a free crawler cannot match
 
