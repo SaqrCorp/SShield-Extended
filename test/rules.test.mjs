@@ -358,6 +358,32 @@ test("update notes in English and Arabic", () => {
   assert.match(updateNotes(many, "ar")[0], /^Ad list: 1,234 جديدة، وحُذفت 5$/);
 });
 
+test("the update log writes one number one way, in every branch and both languages", () => {
+  const first = bundle();
+  const next = bundle({
+    previous: { manifest: first.manifest, texts: texts() },
+    texts: texts({ ads: "||ads.example^\n||banner.example^$image\nsite.example##.ad\n||new.example^\n" }),
+  }).manifest;
+  // Added-only and removed-only used to print the bare number while
+  // added-and-removed printed it in the reader's digits, so the same 1,234
+  // appeared as "1234" or "1,234" depending on whether the bundle happened to
+  // drop a rule as well - in the one place a person checks what changed.
+  const addedOnly = { ...next, changes: [{ list: "ads", added: 1234, removed: 0, domains: [] }] };
+  assert.deepEqual(updateNotes(addedOnly, "en"), ["Ad list: 1,234 new rules"]);
+  const removedOnly = { ...next, changes: [{ list: "ads", added: 0, removed: 1234, domains: [] }] };
+  assert.deepEqual(updateNotes(removedOnly, "en"), ["Ad list: 1,234 rules removed"]);
+  // One rule still reads as one rule in every branch.
+  assert.deepEqual(updateNotes(next, "en"), ["Ad list: 1 new rule. Affects new.example"]);
+  const oneRemoved = { ...next, changes: [{ list: "ads", added: 0, removed: 1, domains: [] }] };
+  assert.deepEqual(updateNotes(oneRemoved, "en"), ["Ad list: 1 rule removed"]);
+  // Arabic keeps its own wording and plural form and already formatted the
+  // count; what is asserted is that no branch prints the bare number.
+  for (const notes of [updateNotes(addedOnly, "ar"), updateNotes(removedOnly, "ar")]) {
+    assert.match(notes[0], /1,234/);
+    assert.doesNotMatch(notes[0], /\b1234\b/);
+  }
+});
+
 test("the feed lists updates newest first, in both languages", () => {
   const first = bundle().manifest;
   const reason = { en: "Scam", ar: "احتيال" };
