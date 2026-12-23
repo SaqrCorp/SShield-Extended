@@ -250,6 +250,11 @@ export function buildManifest({
     if (source.url) {
       refuseListUrl(source.id, source.url);
     }
+    // A list this run could not read is not in the bundle and is named in
+    // omitted instead. Its own copy being absent is the point, not an error.
+    if (omitted.some(o => o.id == source.id && o.kept !== true)) {
+      continue;
+    }
     const text = cleaned.get(source.id)?.text ?? texts.get(source.id);
     if (text === undefined) {
       throw new Error(`list ${source.id} was not downloaded`);

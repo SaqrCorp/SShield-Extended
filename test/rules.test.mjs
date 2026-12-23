@@ -561,3 +561,48 @@ test("an emergency file is checked before it is signed, dangerous entries includ
   }
   assert.equal(JSON.parse(readFileSync(join(dir, "canaries.json"), "utf8")).block.length, 1);
 });
+
+test("a bundle that ships without a list says so, and the reason stays short", () => {
+  // Phishing.Database removed both single files on 2026-12-21 and every publish
+  // died on the 404. A list that cannot be read no longer stops the bundle: the
+  // bundle names it instead, so nobody mistakes a gap for a complete bundle.
+  const { manifest, files } = bundle({
+    texts: new Map([
+      ["ads", "||ads.example^\n"],
+      ["noise", "##.cookie-notice\n"],
+    ]),
+    omitted: [{ id: "track", reason: "track: HTTP 404 after 3 tries", kept: false }],
+  });
+  assert.deepEqual(manifest.lists.map(l => l.id).sort(), ["ads", "noise"]);
+  assert.deepEqual(manifest.omitted, [{ id: "track", reason: "track: HTTP 404 after 3 tries", kept: false }]);
+  assert.equal(parseManifest(manifest, { now: NOW }).lists.length, 2);
+  assert.equal(files.size, 2);
+  // A reason is a sentence, not a log: it is cut to 200 characters.
+  const long = bundle({
+    omitted: [{ id: "track", reason: "x".repeat(400), kept: false }],
+  }).manifest;
+  assert.equal(long.omitted[0].reason.length, 200);
+});
+
+test("an omission has to match what the bundle carries", () => {
+  const gone = { id: "track", reason: "track: HTTP 404", kept: false };
+  const kept = { id: "track", reason: "track: HTTP 404", kept: true };
+  // Ships without the list, says so.
+  const shipped = bundle({
+    texts: new Map([["ads", "||ads.example^\n"], ["noise", "##.cookie-notice\n"]]),
+    omitted: [gone],
+  }).manifest;
+  assert.doesNotThrow(() => parseManifest(shipped, { now: NOW }));
+  assert.deepEqual(shipped.omitted, [gone]);
+  // Kept the last copy, says so.
+  assert.doesNotThrow(() => parseManifest({ ...bundle().manifest, omitted: [kept] }, { now: NOW }));
+  // Claims a list is missing while carrying it.
+  assert.throws(() => parseManifest({ ...bundle().manifest, omitted: [gone] }, { now: NOW }), /does not match/);
+  // Claims it kept a copy of a list it does not carry.
+  const without = shipped;
+  assert.throws(() => parseManifest({ ...without, omitted: [kept] }, { now: NOW }), /does not match/);
+  // A list named twice, or a shape that says nothing.
+  assert.throws(() => parseManifest({ ...without, omitted: [{ id: "track", reason: "r", kept: false }, { id: "track", reason: "r", kept: false }] }, { now: NOW }));
+  assert.throws(() => parseManifest({ ...without, omitted: [{ id: "track", reason: "r" }] }, { now: NOW }), /kept/);
+  assert.throws(() => parseManifest({ ...without, omitted: ["track"] }, { now: NOW }));
+});
