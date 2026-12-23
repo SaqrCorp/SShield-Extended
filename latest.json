@@ -1,6 +1,6 @@
 {
  "format": 1,
- "generated": "2026-12-22T12:50:11.168Z",
+ "generated": "2026-12-23T12:29:16.361Z",
  "sites": [
   "company",
   "wasl",
@@ -72,12 +72,16 @@
   }
  ],
  "errors": [
-  "crt.sh saqrtech: https://crt.sh/?q=%25saqrtech%25&output=json&exclude=expired: HTTP 404",
-  "crt.sh saqrcorp: https://crt.sh/?q=%25saqrcorp%25&output=json&exclude=expired: HTTP 404",
-  "crt.sh saqrid: https://crt.sh/?q=%25saqrid%25&output=json&exclude=expired: HTTP 404",
-  "crt.sh sadimbrowser: https://crt.sh/?q=%25sadimbrowser%25&output=json&exclude=expired: HTTP 404",
-  "crt.sh sadimshield: https://crt.sh/?q=%25sadimshield%25&output=json&exclude=expired: HTTP 404",
-  "crt.sh sshield: https://crt.sh/?q=%25sshield%25&output=json&exclude=expired: HTTP 404",
-  "crt.sh waslapp: The operation was aborted due to timeout"
+  "crt.sh saqrtech: https://crt.sh/?q=%25saqrtech%25&output=json&exclude=expired: HTTP 502",
+  "crt.sh saqrcorp: https://crt.sh/?q=%25saqrcorp%25&output=json&exclude=expired: HTTP 502",
+  "crt.sh saqrid: https://crt.sh/?q=%25saqrid%25&output=json&exclude=expired: HTTP 502",
+  "crt.sh sadimbrowser: https://crt.sh/?q=%25sadimbrowser%25&output=json&exclude=expired: HTTP 502",
+  "crt.sh sadimshield: https://crt.sh/?q=%25sadimshield%25&output=json&exclude=expired: HTTP 502",
+  "crt.sh noursearch: https://crt.sh/?q=%25noursearch%25&output=json&exclude=expired: HTTP 502",
+  "crt.sh nourengine: https://crt.sh/?q=%25nourengine%25&output=json&exclude=expired: HTTP 502",
+  "crt.sh sshield: The operation was aborted due to timeout",
+  "crt.sh saqricons: The operation was aborted due to timeout",
+  "crt.sh waslai: https://crt.sh/?q=%25waslai%25&output=json&exclude=expired: HTTP 404",
+  "crt.sh waslapp: https://crt.sh/?q=%25waslapp%25&output=json&exclude=expired: HTTP 404"
  ]
 }
