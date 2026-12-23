@@ -200,7 +200,7 @@ async function main([dir, sourcesFile = "sources.json"]) {
           if (e.status != 404) {
             throw e;
           }
-          console.error(`warning: ${e.message}; ${source.id} has no manifest, trying ${source.url}`);
+          console.error(`warning: ${e.message}; no manifest at ${source.manifest}, trying the single file at ${source.url}`);
           result = await fetchList(source, existsSync(file) ? etags[source.id] : "");
         }
       } else {
