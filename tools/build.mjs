@@ -241,11 +241,12 @@ export function buildManifest({
   const lists = [];
   const textById = new Map();
   const changes = [];
-  const cleaned = cleanDangerous(
-    sources.filter(s => s.category == "dangerous"),
-    texts,
-    allowlist
+  // A dangerous list this run could not read is not handed to cleanDangerous:
+  // it demands a text for every dangerous source, and an omitted one has none.
+  const dangerous = sources.filter(
+    s => s.category == "dangerous" && !omitted.some(o => o.id == s.id && o.kept !== true)
   );
+  const cleaned = cleanDangerous(dangerous, texts, allowlist);
   for (const source of sources) {
     if (source.url) {
       refuseListUrl(source.id, source.url);

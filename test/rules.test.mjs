@@ -606,3 +606,25 @@ test("an omission has to match what the bundle carries", () => {
   assert.throws(() => parseManifest({ ...without, omitted: [{ id: "track", reason: "r" }] }, { now: NOW }), /kept/);
   assert.throws(() => parseManifest({ ...without, omitted: ["track"] }, { now: NOW }));
 });
+
+test("a dangerous list that could not be read is left out, and the rest still publish", () => {
+  // The 2026-12-21 failure: Phishing.Database removed both single files. One
+  // list that cannot be read is a gap the bundle names; every dangerous list
+  // failing is a hard stop, which tools/fetch.mjs decides before this runs.
+  const sources = [
+    { id: "ads", title: "Ad list", category: "ads", trusted: false, source: "https://lists.example/", licence: "CC0-1.0", licenceUrl: "https://lists.example/licence" },
+    { id: "phish-a", title: "Phishing A", category: "dangerous", entries: "hosts", trusted: true, source: "https://lists.example/", licence: "CC0-1.0", licenceUrl: "https://lists.example/licence" },
+    { id: "phish-b", title: "Phishing B", category: "dangerous", entries: "links", trusted: true, source: "https://lists.example/", licence: "CC0-1.0", licenceUrl: "https://lists.example/licence" },
+  ];
+  const { manifest } = buildManifest({
+    sources,
+    texts: new Map([["ads", "||ads.example^\n"], ["phish-a", "bad.example\n"]]),
+    canaries: { block: [], allow: [] },
+    now: NOW,
+    allowlist: { whole: new Set(), shared: new Set(), above: new Set() },
+    omitted: [{ id: "phish-b", reason: "phish-b: HTTP 404", kept: false }],
+  });
+  assert.deepEqual(manifest.lists.map(l => l.id).sort(), ["ads", "phish-a"]);
+  assert.deepEqual(manifest.omitted, [{ id: "phish-b", reason: "phish-b: HTTP 404", kept: false }]);
+  assert.doesNotThrow(() => parseManifest(manifest, { now: NOW }));
+});
