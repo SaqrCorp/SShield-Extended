@@ -7,6 +7,7 @@
     { "from": "test/vectors/", "to": "tests/shield/vectors/" },
     { "from": "lib/", "to": "shield/lib/" },
     { "from": "accounts/", "to": "components/sadimshield/accounts/", "runs": "browser" },
+    { "from": "profiles/", "to": "components/sadimshield/profiles/", "runs": "browser" },
     { "from": "resources/", "to": "components/sadimshield/resources/", "runs": "browser" },
     { "from": "tools/", "to": "shield/tools/" },
     { "from": "crawler/", "to": "shield/crawler/" },
@@ -35,7 +36,9 @@
     "accounts/attempts.mjs",
     "accounts/signals.mjs",
     "accounts/generated.mjs",
-    "resources/generated.mjs"
+    "resources/generated.mjs",
+    "profiles/index.mjs",
+    "profiles/schema.mjs"
   ],
   "rewrites": {
     "crawler": {

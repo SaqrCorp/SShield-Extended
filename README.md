@@ -15,6 +15,7 @@ https://sshield.saqrcorp.tech/ (also answered at https://secure.sshield.workers.
 | --- | --- |
 | `engine/` | Rust: the engine set over Brave's adblock crate, and the dangerous-site lookup by host and link hash |
 | `accounts/` | Account protection any product can copy as is: password rules (NIST SP 800-63B-4, ASVS 5.0), breached passwords through Pwned Passwords with padding, failed-attempt limits per account and address, takeover signals as scores (`docs/ACCOUNTS.md`). WebCrypto and `fetch` only, runs on Workers and Node; types in `index.d.mts` |
+| `profiles/` | Protection profiles for the five surfaces SShield protects, websites, apps, systems, accounts and services: every setting with its three levels, validation, per-target overrides and a digest (`docs/PROFILES.md`) |
 | `lib/` | The bundle format, signature checks and limits (`rules.mjs`), look-alike address checks (`lookalike.mjs`, `brands.mjs`, generated), procedural selectors (`procedural.mjs`), the public addresses, contact and operator read from `server.json` (`hosts.mjs`). Plain modules, no packages |
 | `tools/` | Fetch, clean, build, sign and check a bundle; the emergency file; the update feed; the deploys' Cloudflare account check (`cloudflare.mjs`) and host move (`set-host.mjs`). Each tool's header says how to run it |
 | `sources.json`, `allowlist.txt`, `canaries.json` | The lists a bundle is built from, with each licence; hosts the dangerous lists never block whole; requests every bundle must block or allow |

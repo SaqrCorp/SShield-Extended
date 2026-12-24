@@ -18,7 +18,7 @@ import { guard, rateLimit } from "./guard.mjs";
 import { withSecurityHeaders } from "./headers.mjs";
 
 export { DangerCheck, dangerousLinks, linksIn, loadDangerLists } from "./danger.mjs";
-export { MAX_BODY_BYTES, READ_METHODS, addressKey, clientAddress, guard, isSecretPath, rateLimit, readCapped } from "./guard.mjs";
+export { MAX_BODY_BYTES, READ_METHODS, addressKey, clientAddress, guard, isSecretPath, normalizePath, rateLimit, readCapped } from "./guard.mjs";
 export { CSP_BASE, HSTS_MAX_AGE, PERMISSIONS, csp, hsts, securityHeaders, withSecurityHeaders } from "./headers.mjs";
 
 /** Does the rate limit apply to this request? No paths or methods given means every request. */

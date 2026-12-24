@@ -177,3 +177,23 @@ test("the documentation says what the report form keeps, and the Worker's README
     assert.ok(deploy.includes(name), `workflow: ${name}`);
   }
 });
+
+// The crawler's browser is kept off the runner's network by the answer a name
+// gives, never by the name (crawler/src/guard.mjs). Every range that answers
+// nothing on the public internet counts as private, so a host that resolves to
+// one is never opened (2026-12-24: the documentation and 6to4 ranges were
+// missing).
+test("an address that answers nothing on the public internet is private, in every spelling", async () => {
+  const { isPrivateAddress } = await import("../crawler/src/guard.mjs");
+  for (const address of [
+    "127.0.0.1", "10.1.2.3", "172.16.0.1", "192.168.1.1", "169.254.169.254", "100.64.0.1", "0.0.0.0",
+    "192.0.2.10", "198.51.100.7", "203.0.113.9", "192.88.99.1", "224.0.0.1", "255.255.255.255",
+    "::1", "::", "fe80::1", "fd00::1", "ff02::1", "2001:db8::1", "2001:2::1", "2001:20::1", "3fff::1",
+    "::ffff:127.0.0.1", "::ffff:7f00:1", "64:ff9b::10.0.0.1", "2002:7f00:0001::1", "100::1", "64:ff9b:1::1",
+  ]) {
+    assert.equal(isPrivateAddress(address), true, address);
+  }
+  for (const address of ["8.8.8.8", "1.1.1.1", "93.184.216.34", "2606:4700:4700::1111", "2001:4860:4860::8888"]) {
+    assert.equal(isPrivateAddress(address), false, address);
+  }
+});
