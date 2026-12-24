@@ -9,7 +9,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
-import { CSP_BASE, DangerCheck, addressKey, csp, dangerousLinks, guard, hsts, isSecretPath, linksIn, loadDangerLists, rateLimit, readCapped, secure, securityHeaders, withSecurityHeaders } from "../edge/index.mjs";
+import { CSP_BASE, DangerCheck, addressKey, csp, dangerousLinks, guard, hsts, isSecretPath, linksIn, loadDangerLists, normalizePath, rateLimit, readCapped, secure, securityHeaders, withSecurityHeaders } from "../edge/index.mjs";
 import { TEST_PUBLIC_KEY } from "../lib/rules.mjs";
 import { buildEmergency } from "../tools/emergency.mjs";
 import { DangerSet, linkHash, linkKey } from "../tools/dangerous.mjs";
@@ -77,6 +77,34 @@ test("isSecretPath names what scanners ask for and nothing a site links to", () 
     assert.equal(isSecretPath(p), false, p);
   }
   assert.equal(isSecretPath("/.well-known/x", { allow: [] }), true);
+});
+
+// A scanner writes a secret path as escapes and dot segments, and each layer
+// between the edge and the file may decode it once more (2026-12-24).
+test("isSecretPath reads a path the way the server behind the edge will, whatever the escapes and dot segments", () => {
+  for (const p of [
+    "/%252eenv",
+    "/%25252eenv",
+    "/%252Egit/config",
+    "/a/../.env",
+    "/a/b/../../.git/HEAD",
+    "/.well-known/../.env",
+    "/assets/..%2f.env",
+    "/assets/%2e%2e/.env",
+    "/%2e%2e/%2e%2e/.ssh/id_rsa",
+    "/.ENV",
+    "/backup.SQL",
+    "/a%00.txt",
+    "/index.php%00.bak",
+  ]) {
+    assert.equal(isSecretPath(p), true, p);
+  }
+  // A "%" that is not an escape is ordinary text, and a page keeps its address.
+  for (const p of ["/50%25-discount", "/en/notes%20today/", "/a/./b/", "/a//b//", "/prices/100%25/"]) {
+    assert.equal(isSecretPath(p), false, p);
+  }
+  assert.equal(normalizePath("/a/../b/./c//"), "/b/c");
+  assert.equal(normalizePath("/%252eenv"), "/.env");
 });
 
 test("guard refuses methods, secrets paths and large bodies", async () => {

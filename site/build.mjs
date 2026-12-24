@@ -639,6 +639,7 @@ function use(t) {
         <ul class="links"><li>${more(LINKS.trademark, u.badgeRules)}</li></ul>`
       )}
       ${step(3, "contract", `<ul class="links"><li>${more(LINKS.commercial, u.commercial)}</li><li>${more(t.waitlist.path, u.waitlist)}</li></ul>`)}
+      ${step(4, "surfaces", `<p class="step-note">${esc(u.steps.surfaces.note)}</p><ul class="links"><li>${more(LINKS.profiles, u.profiles)}</li></ul>`)}
     </ol>
   </div>
 </section>`;

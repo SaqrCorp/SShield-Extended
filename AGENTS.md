@@ -9,6 +9,7 @@ secured: `docs/SECURITY-BASELINE.md`.
 | Task | Command |
 | --- | --- |
 | Tests (as CI) | `node --test test/*.test.mjs`; `node tools/brands.mjs --check`; `cargo test --locked` in `engine/` |
+| Profiles | `node tools/profiles.mjs catalogue`; `node tools/profiles.mjs check <file>` (`docs/PROFILES.md`) |
 | Crawler | `npm ci && npm test` in `crawler/` and `crawler-worker/` |
 | Brand list | edit `crawler/data/brands.json`, then `node tools/brands.mjs` (writes `lib/brands.mjs`) |
 | Look-alike table | `node tools/confusables.mjs confusables.txt` (Unicode's UTS #39 file; the tool says where), pasted into `lib/lookalike.mjs` and `crawler/src/domain.mjs` |
@@ -27,6 +28,7 @@ secured: `docs/SECURITY-BASELINE.md`.
 | `edge/` | Headers, request guard, rate limit and dangerous-link check for any Worker (`edge/README.md`) |
 | `mail/mta-sts/` | The MTA-STS policy and the Worker that serves it |
 | `accounts/` | Account protection any product can copy (`docs/ACCOUNTS.md`) |
+| `profiles/` | The settings a product keeps for each surface it protects, and the profiles built on them (`docs/PROFILES.md`) |
 | `crawler/`, `crawler-worker/` | The dangerous-site crawler and its free Worker (`docs/DETECTION.md`) |
 | `site/` | The SShield page and its waitlist Worker |
 | `server.json` | The one place for Saqr Tech's public addresses, the contact and the operator |

@@ -26,28 +26,79 @@ const plain = (status, body, headers = {}) =>
     headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", ...headers },
   });
 
+// A path is decoded as many times as any layer between the edge and the file
+// system is likely to decode it. One pass was not enough: /%252eenv arrives at
+// the edge as "%2eenv", passes a single decode as "%2eenv", and a server that
+// decodes again sees ".env" (2026-12-24).
+const MAX_DECODE_PASSES = 3;
+const CONTROL = /[\u0000-\u001f\u007f]/;
+
+/**
+ * A path as the server behind the edge would see it: percent-decoded until it
+ * stops changing (at most three times), backslashes as slashes, dot segments
+ * resolved and repeated slashes made one. null when an escape does not decode
+ * or the path carries a control character: nothing a page links to.
+ *
+ * @param {string} pathname
+ * @returns {string|null}
+ */
+export function normalizePath(pathname) {
+  let path = String(pathname ?? "");
+  for (let pass = 0; pass < MAX_DECODE_PASSES; pass++) {
+    let next;
+    try {
+      next = decodeURIComponent(path);
+    } catch {
+      // A stray "%" that is not an escape (a page with "50% off" in its
+      // address): the text as decoded so far is what the server will see.
+      if (pass == 0) {
+        return null;
+      }
+      break;
+    }
+    if (next === path) {
+      break;
+    }
+    path = next;
+  }
+  if (CONTROL.test(path)) {
+    return null;
+  }
+  path = path.replace(/\\/g, "/");
+  const segments = [];
+  for (const segment of path.split("/")) {
+    if (segment == "." || segment == "") {
+      continue;
+    }
+    if (segment == "..") {
+      segments.pop();
+      continue;
+    }
+    segments.push(segment);
+  }
+  return `/${segments.join("/")}`;
+}
+
 /**
  * Does this path ask for something only a scanner wants: a dot file or
  * folder anywhere (/.git/config, /.env, /a/.DS_Store) except /.well-known/,
- * a backup copy (*.bak, *~, *.sql), or a named secrets file? The path is
- * read decoded and in lower case, so /%2Egit and /.GIT count too.
+ * a backup copy (*.bak, *~, *.sql), a named secrets file, or the same thing
+ * written in escapes or dot segments (/%2Egit, /%252eenv, /a/../.env)?
  *
  * @param {string} pathname
  * @param {{allow?: string[]}} [options] path prefixes that stay open (for example "/.well-known/")
  */
 export function isSecretPath(pathname, { allow = ["/.well-known/"] } = {}) {
-  let path;
-  try {
-    path = decodeURIComponent(pathname).toLowerCase();
-  } catch {
-    // Malformed escapes: nothing a page links to.
+  const path = normalizePath(pathname);
+  if (path === null) {
+    // Malformed escapes or a control character: nothing a page links to.
     return true;
   }
-  path = path.replace(/\\/g, "/");
-  if (allow.some(prefix => path.startsWith(prefix))) {
+  const lower = path.toLowerCase();
+  if (allow.some(prefix => lower.startsWith(prefix))) {
     return false;
   }
-  for (const segment of path.split("/")) {
+  for (const segment of lower.split("/")) {
     if (!segment) {
       continue;
     }

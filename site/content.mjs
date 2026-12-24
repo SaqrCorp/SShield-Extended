@@ -58,6 +58,7 @@ export const LINKS = {
   manifest: LIVE_MANIFEST,
   trademark: file("TRADEMARK.md"),
   commercial: file("COMMERCIAL.md"),
+  profiles: `${file("docs/PROFILES.md")}`,
   // The site's own policy, on its own host: a product page that sends people to
   // a repository to report a vulnerability reads as a repository, and this is
   // where a report actually goes. The document it names is still the
@@ -201,8 +202,18 @@ export const content = {
         code: { title: "Use the code", text: "SShield's code is open source under MPL-2.0." },
         badge: { title: "Show the badge", text: "A product that uses the hosted lists shows the badge where its users can see it." },
         contract: { title: "Or sign a contract", text: "Without the badge, use of the hosted lists comes under a contract." },
+        // The profile model (profiles/, docs/PROFILES.md): what a product sets
+        // for each surface, at one of three levels. The second line says which
+        // surfaces have their code here today, so a reader is not told an app
+        // firewall is shipped when it is not.
+        surfaces: {
+          title: "Set one profile for five surfaces",
+          text: "A profile is one file of settings for the pages a browser opens, the apps on a device, the system under them, the account a person signs in with, and the service you run. Each surface is taken at Standard, Strict or Locked, and every setting can be changed on its own.",
+          note: "The browser, the account module and the edge module apply their settings today. The app and system settings are ready for the agent that enforces them, which is planned.",
+        },
       },
       badgeRules: "Badge rules",
+      profiles: "Every setting, with its levels",
       code: "The code, MPL-2.0",
       commercial: "Contract terms",
       waitlist: "Business and Enterprise waitlist",
@@ -417,8 +428,15 @@ export const content = {
         code: { title: "استخدم الشيفرة", text: "شيفرة SShield مفتوحة المصدر برخصة MPL-2.0." },
         badge: { title: "اعرض الشارة", text: "المنتج الذي يستخدم القوائم المستضافة يعرض الشارة حيث يراها مستخدموه." },
         contract: { title: "أو وقّع عقدًا", text: "أما استخدام القوائم المستضافة بلا شارة فيكون بعقد." },
+        // The profile model (profiles/, docs/PROFILES.md), written natively.
+        surfaces: {
+          title: "اضبط ملفًا واحدًا لخمسة أسطح",
+          text: "الملف الواحد يجمع إعدادات الصفحات التي يفتحها المتصفح، والتطبيقات على الجهاز، والنظام تحتها، والحساب الذي يسجّل شخص الدخول إليه، والخدمة التي تديرها. ويأخذ كل سطح مستوى أساسيًا أو صارمًا أو مقفلًا، ويمكن تغيير كل إعداد على حدة.",
+          note: "المتصفح ووحدة الحسابات ووحدة الحافة تطبّق إعداداتها اليوم. أما إعدادات التطبيقات والأنظمة فهي جاهزة للوكيل الذي يفرضها، وهو مخطط له.",
+        },
       },
       badgeRules: "قواعد الشارة",
+      profiles: "كل إعداد ومستوياته",
       code: "الشيفرة، MPL-2.0",
       commercial: "شروط العقد",
       waitlist: "قائمة انتظار الأعمال والمؤسسات",

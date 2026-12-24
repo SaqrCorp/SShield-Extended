@@ -128,6 +128,11 @@ own licence page (verified: the URLs in the file).
 "Trusted" lists may use scriptlets marked as needing trust. Liste AR is on for every interface language, because
 Arabic pages are read in English interfaces too.
 
+`tools/fetch.mjs` reads a list the way the licence rules above require, whatever a server answers: it follows no
+redirect by itself, checks each hop against the same two rules (https, and not a licence-refused host) up to five
+hops, and counts the body as it arrives so a compressed answer cannot grow past the source's cap
+(`readCapped`; `documents a redirect` and `stops at the cap` in `test/fetch.test.mjs`, audit of 2026-12-24).
+
 `sshield-params` is SShield's own list, kept in this repository (`filters/sshield-tracking-params.txt`, a source with
 `file` in place of `url`, copied by `fetch.mjs` from `filters/` only). It removes 17 click and subscriber identifiers
 the other lists leave in place: `epik`, `li_fat_id`, `rdt_cid`, `ScCid`, `irclickid`, `s_kwcid`, `mibextid` (the other

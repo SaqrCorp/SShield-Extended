@@ -638,13 +638,13 @@ main:focus {
 /* Sections: a hairline between each. */
 
 .section {
-  padding-block: clamp(3rem, 7vw, 5.5rem);
+  padding-block: clamp(2.5rem, 5vw, 4rem);
   border-block-start: 1px solid var(--line);
 }
 
 .section-head {
   max-inline-size: 46rem;
-  margin-block-end: clamp(2rem, 4vw, 3rem);
+  margin-block-end: clamp(1.5rem, 3vw, 2.25rem);
 }
 
 /* A section head with its scene at section scale in the column beside it;
@@ -712,7 +712,7 @@ main:focus {
  * to that. */
 .hero {
   --stage: 600px;
-  padding-block: clamp(2rem, 4vw, 2.5rem) clamp(2.5rem, 5vw, 3.5rem);
+  padding-block: clamp(1.75rem, 3vw, 2.25rem) clamp(2rem, 4vw, 3rem);
 }
 
 .hero-grid {
@@ -1039,6 +1039,22 @@ main:focus {
   color: var(--text-muted);
 }
 
+/* The products page's fourth step, the profile: three steps share the row, so
+ * the fourth takes a row of its own under them, its numeral in the first
+ * column and its words beside, no longer than a line reads well (2026-12-24). */
+@media (min-width: 44.01rem) {
+  .step:nth-child(4) {
+    grid-column: 1 / -1;
+    margin-block-start: 2rem;
+    padding: 1.5rem 0 0;
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--line);
+  }
+  .step:nth-child(4) > :is(p, ul) {
+    max-inline-size: 46rem;
+  }
+}
+
 @media (max-width: 44rem) {
   .steps {
     grid-template-columns: minmax(0, 1fr);
@@ -1103,13 +1119,20 @@ main:focus {
 .figure-source {
   align-self: end;
   margin-block-start: 0.5rem;
-  color: var(--text-muted);
-  font-size: 0.8125rem;
+  color: var(--text);
+  font-size: 0.875rem;
   text-underline-offset: 0.2em;
 }
 
 .figure-source:hover {
   color: var(--text);
+}
+
+/* A step's second line: what stands today beside what a product may set,
+ * quieter than the step's own words (the products page). */
+.step-note {
+  color: var(--text-muted);
+  font-size: 0.9375rem;
 }
 
 /* The week's runs under this week's number (site/build.mjs weekChart): what
