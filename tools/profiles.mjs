@@ -21,9 +21,7 @@ import { readFileSync } from "node:fs";
 
 import {
   LEVELS,
-  SETTINGS,
   SURFACES,
-  canonicalJson,
   matches,
   parseProfile,
   presetFor,
