@@ -1,6 +1,6 @@
 {
  "format": 1,
- "generated": "2026-12-25T12:24:22.742Z",
+ "generated": "2026-12-26T11:47:22.441Z",
  "sites": [
   "company",
   "wasl",
@@ -72,13 +72,14 @@
   }
  ],
  "errors": [
-  "crt.sh saqrtech: The operation was aborted due to timeout",
-  "crt.sh saqrcorp: https://crt.sh/?q=%25saqrcorp%25&output=json&exclude=expired: HTTP 404",
+  "crt.sh saqrtech: https://crt.sh/?q=%25saqrtech%25&output=json&exclude=expired: HTTP 502",
+  "crt.sh saqrcorp: https://crt.sh/?q=%25saqrcorp%25&output=json&exclude=expired: HTTP 502",
+  "crt.sh saqrid: https://crt.sh/?q=%25saqrid%25&output=json&exclude=expired: HTTP 502",
+  "crt.sh sadimbrowser: https://crt.sh/?q=%25sadimbrowser%25&output=json&exclude=expired: HTTP 502",
+  "crt.sh sadimshield: https://crt.sh/?q=%25sadimshield%25&output=json&exclude=expired: HTTP 502",
   "crt.sh noursearch: https://crt.sh/?q=%25noursearch%25&output=json&exclude=expired: HTTP 502",
   "crt.sh nourengine: https://crt.sh/?q=%25nourengine%25&output=json&exclude=expired: HTTP 502",
-  "crt.sh sshield: https://crt.sh/?q=%25sshield%25&output=json&exclude=expired: HTTP 502",
-  "crt.sh saqricons: https://crt.sh/?q=%25saqricons%25&output=json&exclude=expired: HTTP 502",
-  "crt.sh waslai: https://crt.sh/?q=%25waslai%25&output=json&exclude=expired: HTTP 502",
+  "crt.sh saqricons: The operation was aborted due to timeout",
   "crt.sh waslapp: fetch failed"
  ]
 }
