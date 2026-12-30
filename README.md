@@ -6,7 +6,7 @@ list bundles, the tools that build and publish them, a crawler that finds new da
 The Sadim browser is the first client.
 
 Signed lists are published about once a day at `https://sadim-shield.sqr.workers.dev/manifest.json`, today from a copy
-of these workflows in the browser's repository (`docs/SHIELD.md` section 11 moves publishing here). The product page is
+of these workflows in the browser's repository. The product page is
 https://sshield.saqrcorp.tech/ (also answered at https://secure.sshield.workers.dev/).
 
 ## Where things live
@@ -14,17 +14,17 @@ https://sshield.saqrcorp.tech/ (also answered at https://secure.sshield.workers.
 | Path | What it is |
 | --- | --- |
 | `engine/` | Rust: the engine set over Brave's adblock crate, and the dangerous-site lookup by host and link hash |
-| `accounts/` | Account protection any product can copy as is: password rules (NIST SP 800-63B-4, ASVS 5.0), breached passwords through Pwned Passwords with padding, failed-attempt limits per account and address, takeover signals as scores (`docs/ACCOUNTS.md`). WebCrypto and `fetch` only, runs on Workers and Node; types in `index.d.mts` |
-| `profiles/` | Protection profiles for the five surfaces SShield protects, websites, apps, systems, accounts and services: every setting with its three levels, validation, per-target overrides and a digest (`docs/PROFILES.md`) |
+| `accounts/` | Account protection any product can copy as is: password rules (NIST SP 800-63B-4, ASVS 5.0), breached passwords through Pwned Passwords with padding, failed-attempt limits per account and address, takeover signals as scores. WebCrypto and `fetch` only, runs on Workers and Node; types in `index.d.mts` |
+| `profiles/` | Protection profiles for the five surfaces SShield protects, websites, apps, systems, accounts and services: every setting with its three levels, validation, per-target overrides and a digest |
 | `lib/` | The bundle format, signature checks and limits (`rules.mjs`), look-alike address checks (`lookalike.mjs`, `brands.mjs`, generated), procedural selectors (`procedural.mjs`), the public addresses, contact and operator read from `server.json` (`hosts.mjs`). Plain modules, no packages |
 | `tools/` | Fetch, clean, build, sign and check a bundle; the emergency file; the update feed; the deploys' Cloudflare account check (`cloudflare.mjs`) and host move (`set-host.mjs`). Each tool's header says how to run it |
 | `sources.json`, `allowlist.txt`, `canaries.json` | The lists a bundle is built from, with each licence; hosts the dangerous lists never block whole; requests every bundle must block or allow |
 | `server.json` | Where bundles are served, how often clients check, the report form's address, and the one place for Saqr Tech's public addresses, contact address and operator name (`canonical` holds addresses on Saqr Tech's own domain; it stays empty, since SShield keeps its workers.dev hosts) |
-| `crawler/` | Renders suspicious sites in a locked-down headless Chromium and scores them (`docs/DETECTION.md`) |
-| `crawler-worker/` | The crawler on a free Cloudflare Worker, with the public report form (`crawler-worker/README.md`) |
-| `edge/` | SShield for any Cloudflare Worker: security headers, a request guard, a rate limit and a dangerous-link check (`edge/README.md`) |
+| `crawler/` | Renders suspicious sites in a locked-down headless Chromium and scores them |
+| `crawler-worker/` | The crawler on a free Cloudflare Worker, with the public report form |
+| `edge/` | SShield for any Cloudflare Worker: security headers, a request guard, a rate limit and a dangerous-link check |
 | `mail/mta-sts/` | The MTA-STS policy for Saqr Tech's mail domain and the Worker that serves it |
-| `baseline.json` | What Saqr Tech's zone, mail domain and sites must have; `tools/zone-baseline.mjs` applies it and `tools/site-audit.mjs` checks it daily (`docs/SECURITY-BASELINE.md`) |
+| `baseline.json` | What Saqr Tech's zone, mail domain and sites must have; `tools/zone-baseline.mjs` applies it and `tools/site-audit.mjs` checks it daily |
 | `site/` | The product page (`build.mjs` writes `site/dist/`) and its Worker for the waitlist (`site/worker/`, D1 migrations in `site/migrations/`) |
 | `waitlist/features.json` | The waitlist's features; setting `open: true` makes the waitlist mail its confirmed sign-ups |
 | `test/` | Node tests for all of the above; `test/vectors/` is shared with the Rust tests |
@@ -60,10 +60,10 @@ the one `server.json` names (`tools/cloudflare.mjs`):
 - `shield-crawler-deploy.yml` and `shield-crawler-feed.yml`: the crawler Worker and its feed. Off until
   `SHIELD_CRAWLER_ENABLED`.
 
-Secrets, variables and the steps that move publishing here are in `docs/SHIELD.md` section 11. The private signing key
+The private signing key
 is never in this repository; its public half is `PINNED_KEYS` in `lib/rules.mjs`. What changes on the day Saqr Tech
 has its own domain (a free redirect to the page; the lists and the report form stay on workers.dev, and every Worker
-stays on its Cloudflare account) is `docs/LAUNCH-RUNBOOK.md`.
+stays on its Cloudflare account).
 
 ## Licence and the name
 
@@ -89,7 +89,7 @@ Security problems: `SECURITY.md`. Questions: hello@saqrcorp.tech.
 
 الحالة: الحاجب داخل المتصفح والزاحف مبنيان ومختبَران، وتُنشر القوائم الموقّعة مرةً في اليوم تقريبًا على
 `https://sadim-shield.sqr.workers.dev/manifest.json` (من مستودع سديم إلى أن ينتقل النشر إلى هنا).
-وفي `accounts/` حماية الحسابات: قواعد كلمات المرور، وفحص كلمات المرور المسرّبة، وحدود المحاولات الفاشلة، ومؤشرات الاستيلاء على الحساب (`docs/ACCOUNTS.md`). حماية المواقع والواجهات البرمجية مخطط لها في `docs/ROADMAP.md`.
+وفي `accounts/` حماية الحسابات: قواعد كلمات المرور، وفحص كلمات المرور المسرّبة، وحدود المحاولات الفاشلة، ومؤشرات الاستيلاء على الحساب. حماية المواقع والواجهات البرمجية مخطط لها.
 
 صفحة المنتج: https://sshield.saqrcorp.tech/ (تُبنى من `site/`، وتجيب أيضًا على https://secure.sshield.workers.dev/).
 
@@ -105,6 +105,6 @@ Security problems: `SECURITY.md`. Questions: hello@saqrcorp.tech.
 المشكلات الأمنية: `SECURITY.md`. الأسئلة: hello@saqrcorp.tech.
 
 ما يتغيّر يوم يصير لصقر تك نطاقها الخاص (تحويل مجاني إلى الصفحة، وتبقى القوائم ونموذج البلاغ على workers.dev، ويبقى كل
-Worker على حسابه في Cloudflare): `docs/LAUNCH-RUNBOOK.md`.
+Worker على حسابه في Cloudflare).
 
 </div>
