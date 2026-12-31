@@ -16,6 +16,8 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
+import { docTest, readDoc } from "./docs.mjs";
+
 import {
   LEVELS,
   PROFILE_FORMAT,
@@ -258,8 +260,9 @@ test("a profile is data: it survives a round trip through JSON unchanged", () =>
   }
 });
 
-test("every setting is written down in docs/PROFILES.md, with the levels it takes", () => {
-  const doc = read("docs/PROFILES.md");
+test("every setting is written down in docs/PROFILES.md, with the levels it takes", (t) => {
+  const doc = docTest(t, "docs/PROFILES.md");
+  if (doc === null) return;
   for (const surface of Object.keys(SURFACES)) {
     assert.ok(doc.includes(`\`${surface}\``), `${surface} is named in the document`);
     for (const s of settingsOf(surface)) {
@@ -323,15 +326,27 @@ test("the command line prints the catalogue and a profile, and refuses a bad fil
   assert.equal(cli(["nothing"]).code, 2);
 });
 
-test("the profile catalogue is the same file the account and edge modules describe", () => {
+test("the profile catalogue is the same file the account and edge modules describe", (t) => {
   // A setting that names code in this repository names a file that is there.
+  // A document is the one exception: the internal ones are private now, so a
+  // citation of docs/ is checked where the private checkout is, and skipped
+  // here rather than failing for a file this repository is not meant to have.
+  let privateDocs = 0;
   for (const s of settingsOf("accounts")) {
     for (const source of s.sources) {
       for (const [, path] of source.matchAll(/((?:docs|accounts|profiles|edge|lib|crawler|crawler-worker)\/[\w./-]+\.(?:md|mjs|rs))/g)) {
+        if (path.startsWith("docs/")) {
+          if (readDoc(path) === null) {
+            privateDocs++;
+            continue;
+          }
+          continue;
+        }
         assert.doesNotThrow(() => read(path), `${s.key}: ${path}`);
       }
     }
   }
+  if (privateDocs) t.diagnostic(`${privateDocs} citations are of documents in the private repository`);
   assert.equal(definitionOf("accounts", "minPasswordLength").standard, 15);
   assert.equal(definitionOf("accounts", "nope"), null);
 });

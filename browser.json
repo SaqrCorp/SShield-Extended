@@ -3,21 +3,69 @@
   "script": "scripts/sync-sshield.mjs",
   "pin": "shield/upstream.json",
   "trees": [
-    { "from": "engine/", "to": "components/sadimshield/rust/core/" },
-    { "from": "test/vectors/", "to": "tests/shield/vectors/" },
-    { "from": "lib/", "to": "shield/lib/" },
-    { "from": "accounts/", "to": "components/sadimshield/accounts/", "runs": "browser" },
-    { "from": "profiles/", "to": "components/sadimshield/profiles/", "runs": "browser" },
-    { "from": "resources/", "to": "components/sadimshield/resources/", "runs": "browser" },
-    { "from": "tools/", "to": "shield/tools/" },
-    { "from": "crawler/", "to": "shield/crawler/" },
-    { "from": "crawler-worker/", "to": "shield/crawler-worker/" },
-    { "from": "filters/", "to": "shield/filters/" },
-    { "from": "sources.json", "to": "shield/sources.json" },
-    { "from": "allowlist.txt", "to": "shield/allowlist.txt" },
-    { "from": "canaries.json", "to": "shield/canaries.json" },
-    { "from": "server.json", "to": "shield/server.json" },
-    { "from": "wrangler.toml", "to": "shield/wrangler.toml" }
+    {
+      "from": "engine/",
+      "to": "components/sadimshield/rust/core/"
+    },
+    {
+      "from": "test/vectors/",
+      "to": "tests/shield/vectors/"
+    },
+    {
+      "from": "lib/",
+      "to": "shield/lib/"
+    },
+    {
+      "from": "accounts/",
+      "to": "components/sadimshield/accounts/",
+      "runs": "browser"
+    },
+    {
+      "from": "profiles/",
+      "to": "components/sadimshield/profiles/",
+      "runs": "browser"
+    },
+    {
+      "from": "resources/",
+      "to": "components/sadimshield/resources/",
+      "runs": "browser"
+    },
+    {
+      "from": "tools/",
+      "to": "shield/tools/"
+    },
+    {
+      "from": "crawler/",
+      "to": "shield/crawler/"
+    },
+    {
+      "from": "crawler-worker/",
+      "to": "shield/crawler-worker/"
+    },
+    {
+      "from": "filters/",
+      "to": "shield/filters/"
+    },
+    {
+      "from": "sources.json",
+      "to": "shield/sources.json"
+    },
+    {
+      "from": "allowlist.txt",
+      "to": "shield/allowlist.txt"
+    },
+    {
+      "from": "canaries.json",
+      "to": "shield/canaries.json"
+    },
+    {
+      "from": "server.json",
+      "to": "shield/server.json"
+    },
+    {
+      "from": "wrangler.toml",
+      "to": "shield/wrangler.toml"
+    }
   ],
   "modules": {
     "rules": "Rules",
@@ -42,7 +90,10 @@
   ],
   "rewrites": {
     "crawler": {
-      "files": ["shield/server.json", "shield/sources.json"],
+      "files": [
+        "shield/server.json",
+        "shield/sources.json"
+      ],
       "pattern": "\\bsadim-shield-crawler\\.[a-z0-9-]+\\.workers\\.dev\\b",
       "to": "sadim-shield-crawler.sqr.workers.dev",
       "why": "Sadim deploys and reads the crawler Worker on its own account until the cutover (docs/SHIELD.md section 11)."
@@ -59,8 +110,6 @@
     ".gitattributes",
     ".github/",
     ".gitignore",
-    "AGENTS.md",
-    "CHANGELOG.md",
     "COMMERCIAL.md",
     "LICENSE",
     "NOTICE",

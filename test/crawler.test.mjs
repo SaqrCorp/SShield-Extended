@@ -11,19 +11,25 @@ import { test } from "node:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { fetchList } from "../tools/fetch.mjs";
 import { BUDGET, FREE, REPORTS } from "../crawler-worker/src/limits.mjs";
+import { docTest } from "./docs.mjs";
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const json = path => JSON.parse(read(path));
 
-test("the crawler has one package, pinned, and says so in DEPENDENCIES.md", () => {
+test("the crawler has one package, pinned", () => {
   const pkg = json("crawler/package.json");
   assert.deepEqual(Object.keys(pkg.dependencies), ["playwright-core"]);
   assert.match(pkg.dependencies["playwright-core"], /^\d+\.\d+\.\d+$/);
   assert.equal(pkg.devDependencies, undefined);
   const lock = json("crawler/package-lock.json");
   assert.equal(lock.packages["node_modules/playwright-core"].version, pkg.dependencies["playwright-core"]);
-  const deps = read("docs/DEPENDENCIES.md");
-  assert.match(deps, new RegExp(`\\| playwright-core \\| ${pkg.dependencies["playwright-core"].replace(/\./g, "\\.")} `));
+});
+
+test("DEPENDENCIES.md names that package, at that version", (t) => {
+  const deps = docTest(t, "docs/DEPENDENCIES.md");
+  if (deps === null) return;
+  const version = json("crawler/package.json").dependencies["playwright-core"];
+  assert.match(deps, new RegExp(`\\| playwright-core \\| ${version.replace(/\./g, "\\.")} `));
   for (const name of ["actions/upload-artifact", "Phishing.Database", "Certificate Transparency logs"]) {
     assert.ok(deps.includes(`| ${name} |`), name);
   }
@@ -63,8 +69,9 @@ test("the crawler's data files are valid and every brand is complete", () => {
   }
 });
 
-test("the design document and the crawler agree on the numbers", () => {
-  const doc = read("docs/DETECTION.md");
+test("the design document and the crawler agree on the numbers", (t) => {
+  const doc = docTest(t, "docs/DETECTION.md");
+  if (doc === null) return;
   const config = read("crawler/src/config.mjs");
   const num = (name, key) => Number(config.match(new RegExp(`${name} = Object\\.freeze\\(\\{[^}]*?\\b${key}: ([\\d_]+)`, "s"))[1].replace(/_/g, ""));
   assert.match(doc, new RegExp(`score of ${num("SCORING", "malicious")} or more`));
@@ -80,7 +87,7 @@ test("the Worker has no package, and the browser script is joined, not copied", 
   assert.match(read("crawler-worker/wrangler.toml"), /^\[build\]\ncommand = "node build\/bundle\.mjs"$/m);
 });
 
-test("the Worker keeps to the free plan: one Cron Trigger, the browser cap, the number the document quotes", () => {
+test("the Worker keeps to the free plan: one Cron Trigger and the browser cap", () => {
   const toml = read("crawler-worker/wrangler.toml");
   const crons = toml.match(/^crons = \[(.*)\]$/m)[1].split(",");
   assert.equal(crons.length, 1);
@@ -89,7 +96,11 @@ test("the Worker keeps to the free plan: one Cron Trigger, the browser cap, the 
   assert.match(toml, /^\[browser\]\nbinding = "BROWSER"$/m);
   assert.match(toml, /^binding = "DB"$/m);
   assert.ok(BUDGET.dailyCapMs <= FREE.browserMsPerDay * 0.8);
-  const doc = read("docs/DETECTION.md");
+});
+
+test("DETECTION.md quotes the numbers the Worker uses", (t) => {
+  const doc = docTest(t, "docs/DETECTION.md");
+  if (doc === null) return;
   assert.match(doc, /Eight of the ten free minutes are used/);
   assert.match(doc, new RegExp(`every ${BUDGET.cronEveryHours} hours \\(${24 / BUDGET.cronEveryHours} runs a day\\)`));
   assert.match(doc, new RegExp(`${REPORTS.perAddressPerDay} reports a day for an address .* and ${REPORTS.perDay} for the form`, "s"));
@@ -167,10 +178,16 @@ test("a list source can name a bearer token in the environment, and never writes
   assert.equal(seen[1].Authorization, undefined);
 });
 
-test("the documentation says what the report form keeps, and the Worker's README names its one-time steps", () => {
-  const doc = read("docs/DETECTION.md");
+test("the documentation says what the report form keeps", (t) => {
+  const doc = docTest(t, "docs/DETECTION.md");
+  if (doc === null) return;
   assert.match(doc, /keeps the host, the kind and the date, and keeps the sender's address only as a keyed hash for about two days/);
-  const readme = read("crawler-worker/README.md");
+});
+
+test("the Worker's README names its one-time steps, and so does the workflow", (t) => {
+  // The README is in the private repository, so this runs where it is.
+  const readme = docTest(t, "crawler-worker/README.md");
+  if (readme === null) return;
   const deploy = read(".github/workflows/shield-crawler-deploy.yml");
   for (const name of ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "SHIELD_CRAWLER_TOKEN", "TURNSTILE_SECRET_KEY", "SHIELD_TURNSTILE_SITE_KEY", "SHIELD_CRAWLER_ENABLED"]) {
     assert.ok(readme.includes(name), `README: ${name}`);
