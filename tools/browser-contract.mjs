@@ -50,10 +50,10 @@ export function rootEntries(root = ROOT) {
 
 /**
  * The names at the top of the repository, as git has them. A checkout also
- * holds folders that are nobody's business but the machine's — an agent's
- * .agents/, an editor's cache — and a contract checked against those would
- * demand an exemption for a file that is not part of the repository. Where
- * there is no git, the folder is the best answer available.
+ * holds folders that are nobody's business but the machine's: an agent's
+ * .agents/, an editor's cache. A contract checked against those would demand an
+ * exemption for a file that is not part of the repository. Where there is no
+ * git, the folder is the best answer available.
  */
 export function trackedEntries(root = ROOT) {
   try {
