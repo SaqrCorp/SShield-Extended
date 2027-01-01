@@ -1,6 +1,6 @@
 {
  "format": 1,
- "generated": "2026-12-31T13:16:59.070Z",
+ "generated": "2027-01-01T13:48:13.378Z",
  "sites": [
   "company",
   "wasl",
@@ -72,11 +72,7 @@
   }
  ],
  "errors": [
-  "crt.sh saqrtech: https://crt.sh/?q=%25saqrtech%25&output=json&exclude=expired: HTTP 502",
-  "crt.sh saqrcorp: https://crt.sh/?q=%25saqrcorp%25&output=json&exclude=expired: HTTP 502",
-  "crt.sh nourengine: The operation was aborted due to timeout",
   "crt.sh sshield: https://crt.sh/?q=%25sshield%25&output=json&exclude=expired: HTTP 502",
-  "crt.sh saqricons: https://crt.sh/?q=%25saqricons%25&output=json&exclude=expired: HTTP 502",
-  "crt.sh waslai: The operation was aborted due to timeout"
+  "crt.sh saqricons: https://crt.sh/?q=%25saqricons%25&output=json&exclude=expired: HTTP 502"
  ]
 }

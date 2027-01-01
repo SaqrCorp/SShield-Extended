@@ -1,4 +1,4 @@
-# Site audit, 2026-12-31
+# Site audit, 2027-01-01
 
 Sites: company, wasl, saqr-id, sadim, icons, community, nour, nour-about, sshield, sshield-lists.
 
@@ -17,10 +17,6 @@ Findings: 0 high, 2 medium, 6 low, 0 info. New since the last run: 0. Resolved: 
 
 Checks that could not run:
 
-- crt.sh saqrtech: https://crt.sh/?q=%25saqrtech%25&output=json&exclude=expired: HTTP 502
-- crt.sh saqrcorp: https://crt.sh/?q=%25saqrcorp%25&output=json&exclude=expired: HTTP 502
-- crt.sh nourengine: The operation was aborted due to timeout
 - crt.sh sshield: https://crt.sh/?q=%25sshield%25&output=json&exclude=expired: HTTP 502
 - crt.sh saqricons: https://crt.sh/?q=%25saqricons%25&output=json&exclude=expired: HTTP 502
-- crt.sh waslai: The operation was aborted due to timeout
 
