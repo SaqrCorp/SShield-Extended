@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// Saqr Icons (CC BY 4.0, outline set, 24 grid, 1.75 stroke, square caps) from
+// Saqr Icons (MIT, outline set, 24 grid, 1.75 stroke, square caps) from
 // SaqrCorp/icons.saqrtech.github.io at 9bbcd0f28549491df6d0b289151d5f3b11f7f3ad,
 // icons/outline/<name>.svg: the inner markup of each file, unchanged.
 
