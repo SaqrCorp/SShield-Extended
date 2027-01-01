@@ -26,15 +26,12 @@ export const otherPublishers = week =>
 // In the order the page shows them: this week first, then what the lists in
 // force hold. at: when the number was true. lists: the lists it counts, by id.
 export const NUMBERS = [
-  {
-    id: "week",
-    value: DATA.week.runs.reduce((n, run) => n + run.added + run.removed, 0),
-    // No source link: the words say which runs were counted and which one was
-    // left out (site/content.mjs sources.week), and the page does not send the
-    // reader to a workflow to check it.
-    source: null,
-    at: DATA.week.to,
-  },
+  // The week's figure is not shown (2027-01-02). It counts the rules each
+  // publish run added and removed in the seven days to week.to, which is read
+  // from the runs' logs; the last measurement is 18 December 2026 and the
+  // refresh needs gh signed in. A fresh manifest date beside an 18 December
+  // week would read as one measurement, so the figure is left out until
+  // site/scripts/numbers.mjs can run.
   ...[
     ["ads", "ads"],
     ["trackers", "trackers"],
