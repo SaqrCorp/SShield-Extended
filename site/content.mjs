@@ -101,9 +101,10 @@ export const content = {
       // "lists loads" were a phrase.
       title: "No ad, tracker or phishing page loads on our lists.",
       line: "SShield is an ad and tracker blocker in the Sadim browser. It puts a warning in place of a phishing page on its lists.",
-      // SShield comes built into Sadim; its download page names each platform.
+      // SShield comes built into Sadim, which takes a waitlist until 1.0:
+      // no build is downloadable, so the button goes to the waitlist.
       primary: "Get SShield in Sadim",
-      primaryHref: `${SADIM}en/download/`,
+      primaryHref: `${SADIM}en/waitlist/`,
     },
     // The link preview cards (site/cards.mjs, drawn by site/scripts/og.mjs):
     // their own words, so a change to the page does not leave the PNGs stale.
@@ -207,7 +208,7 @@ export const content = {
         // surfaces have their code here today, so a reader is not told an app
         // firewall is shipped when it is not.
         surfaces: {
-          title: "Set one profile for five surfaces",
+          title: "One profile for five surfaces, three working today",
           text: "A profile is one file of settings for the pages a browser opens, the apps on a device, the system under them, the account a person signs in with, and the service you run. Each surface is taken at Standard, Strict or Locked, and every setting can be changed on its own.",
           note: "The browser, the account module and the edge module apply their settings today. The app and system settings are ready for the agent that enforces them, which is planned.",
         },
@@ -320,7 +321,7 @@ export const content = {
       commercial: "Contracts",
       privacy: "Privacy",
       contact: "Contact",
-      copyright: "© 2026 Saqr Tech",
+      copyright: "© 2027 Saqr Tech",
     },
     notFound: { title: "Page not found", text: "There is no page at this address.", back: "Go to the SShield page" },
     // /llms.txt (site/build.mjs llmsTxt): what SShield is, for a reader that
@@ -352,7 +353,7 @@ export const content = {
       title: "لا يُحمَّل أي إعلان أو متتبع أو صفحة تصيّد في قوائمنا.",
       line: "SShield أداةٌ لحظر الإعلانات والمتتبعات في متصفح سديم، وتضع تحذيرًا مكان صفحة التصيّد التي في قوائمها.",
       primary: "احصل على SShield في سديم",
-      primaryHref: `${SADIM}ar/download/`,
+      primaryHref: `${SADIM}ar/waitlist/`,
     },
     card: {
       foot: "مفتوح المصدر",
