@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { fetchList } from "../tools/fetch.mjs";
-import { BUDGET, FREE, REPORTS } from "../crawler-worker/src/limits.mjs";
+import { BUDGET, CRONS, FREE, REPORTS } from "../crawler-worker/src/limits.mjs";
 import { docTest } from "./docs.mjs";
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -87,12 +87,16 @@ test("the Worker has no package, and the browser script is joined, not copied", 
   assert.match(read("crawler-worker/wrangler.toml"), /^\[build\]\ncommand = "node build\/bundle\.mjs"$/m);
 });
 
-test("the Worker keeps to the free plan: one Cron Trigger and the browser cap", () => {
+test("the Worker keeps to the free plan: two Cron Triggers, one visiting and one preflighting, and the browser cap", () => {
   const toml = read("crawler-worker/wrangler.toml");
   const crons = toml.match(/^crons = \[(.*)\]$/m)[1].split(",");
-  assert.equal(crons.length, 1);
+  // Two triggers, two jobs (src/index.mjs): one half of every other hour
+  // preflights and then opens pages in the browser; the other half only
+  // preflights, so the cheap half runs twice as often and costs no browser time.
+  assert.equal(crons.length, 2);
   assert.ok(crons.length <= FREE.cronTriggersPerAccount - 3, "the account's other Workers need Cron Triggers too");
-  assert.equal(crons[0].trim(), `"7 */${BUDGET.cronEveryHours} * * *"`, "the cron and the budget agree on the number of runs");
+  assert.equal(crons[0].trim(), `"7 */${BUDGET.cronEveryHours} * * *"`, "the visiting cron and the budget agree on the number of runs");
+  assert.equal(crons[1].trim(), `"${CRONS.preflight}"`, "the second trigger is the preflight-only cron the Worker knows");
   assert.match(toml, /^\[browser\]\nbinding = "BROWSER"$/m);
   assert.match(toml, /^binding = "DB"$/m);
   assert.ok(BUDGET.dailyCapMs <= FREE.browserMsPerDay * 0.8);
