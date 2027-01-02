@@ -908,27 +908,24 @@ test("one gold button a page, and no planning status in the copy", () => {
 test("only measured numbers, each with its source and its date, below the first screen, and never a zero (owner, 2026-12-17)", () => {
   // What the page shows is what was measured: site/numbers.json, summed.
   const ofCategory = category => MEASURED.manifest.lists.filter(l => l.category == category).reduce((n, l) => n + l.rules, 0);
-  const week = MEASURED.week.runs.reduce((n, run) => n + run.added + run.removed, 0);
+  // The page prints no week figure (2027-01-02): that figure counts the rules a
+  // week of publish runs added and removed, which is read from the runs' logs
+  // and cannot be refreshed here, and a fresh manifest date beside an old week
+  // would read as one measurement. So the test asks for no week figure rather
+  // than an old one.
+  assert.equal(NUMBERS.find(n => n.id == "week"), undefined, "no week figure is printed");
   assert.deepEqual(
     NUMBERS.map(n => [n.id, n.value]),
-    [["week", week], ["ads", ofCategory("ads")], ["trackers", ofCategory("trackers")], ["phishing", ofCategory("dangerous")]].filter(([, v]) => v > 0)
+    [["ads", ofCategory("ads")], ["trackers", ofCategory("trackers")], ["phishing", ofCategory("dangerous")]].filter(([, v]) => v > 0)
   );
-  // A number keeps a source when the site has one to show, and the week's
-  // figures have none: the words beside them say which runs were counted, and
-  // the page does not hand the reader to a workflow to check it.
-  for (const n of NUMBERS) assert.ok(n.value > 0 && !Number.isNaN(Date.parse(n.at)), n.id);
-  for (const n of NUMBERS.filter(n => n.id != "week")) assert.match(n.source, /^https:\/\//, n.id);
-  const weekNumber = NUMBERS.find(n => n.id == "week");
-  if (weekNumber) assert.equal(weekNumber.source, null);
-  assert.ok(MEASURED.week.from < MEASURED.week.to && Date.parse(MEASURED.week.to) - Date.parse(MEASURED.week.from) == 7 * 86_400_000);
-  // The publish workflow's first run loaded the lists and is not counted; the
-  // week names it only while it falls in the week, before every run counted.
-  const { first } = MEASURED.week;
-  if (first) {
-    const at = Date.parse(first.at);
-    assert.ok(Date.parse(MEASURED.week.from) <= at && at <= Date.parse(MEASURED.week.to), "week.first falls in the week");
-    assert.ok(MEASURED.week.runs.every(run => run.id != first.id && Date.parse(run.at) > at), "week.first is not counted");
+  // Every number printed carries its source and the moment it was true, and a
+  // number of zero is never shown.
+  for (const n of NUMBERS) {
+    assert.ok(n.value > 0, `${n.id} is not zero`);
+    assert.match(n.source, /^https:\/\//, `${n.id} names its source`);
+    assert.ok(!Number.isNaN(Date.parse(n.at)), `${n.id} names the day it was true`);
   }
+  assert.equal(MEASURED.measured, MEASURED.manifest.issued.slice(0, 10), "measured is the manifest's own day");
   for (const lang of ["en", "ar"]) {
     const html = pages[lang];
     const start = html.indexOf('<section class="section" id="lists"');
@@ -939,12 +936,9 @@ test("only measured numbers, each with its source and its date, below the first 
     assert.equal(figures.length, NUMBERS.length, lang);
     NUMBERS.forEach((n, i) => {
       assert.ok(figures[i].includes(`<data value="${n.value}">${formatNumber(n.value, lang)}</data>`), `${lang} ${n.id}`);
-      const source = n.source ? `<a class="figure-source" href="${n.source}">` : `<span class="figure-source">`;
-      assert.ok(figures[i].includes(source), `${lang} ${n.id}`);
+      assert.ok(figures[i].includes(`<a class="figure-source" href="${n.source}">`), `${lang} ${n.id}`);
     });
-    // The runs page lists that first run, so while it is in the week the
-    // source line says it is not counted.
-    if (weekNumber) assert.equal(figures[NUMBERS.indexOf(weekNumber)].includes(content[lang].lists.sources.weekFirst.split("{to}")[1]), Boolean(first), lang);
+    assert.doesNotMatch(lists, /Rules added or removed this week/, `${lang} prints no week figure`);
   }
   for (const html of [pages.en, pages.ar, products.en, products.ar]) {
     assert.doesNotMatch(html, /stats-title|<table|153\.9\.0|\{\w+\}|<data value="0"/);
