@@ -101,10 +101,11 @@ export const content = {
       // "lists loads" were a phrase.
       title: "No ad, tracker or phishing page loads on our lists.",
       line: "SShield is an ad and tracker blocker in the Sadim browser. It puts a warning in place of a phishing page on its lists.",
-      // SShield comes built into Sadim, which takes a waitlist until 1.0:
-      // no build is downloadable, so the button goes to the waitlist.
+      // SShield comes built into Sadim, which takes a waitlist until 1.0: the
+      // button goes to Sadim's site, not to a download page, and the first
+      // screen never says the word waitlist (owner, 2026-12-16).
       primary: "Get SShield in Sadim",
-      primaryHref: `${SADIM}en/waitlist/`,
+      primaryHref: `${SADIM}en/`,
     },
     // The link preview cards (site/cards.mjs, drawn by site/scripts/og.mjs):
     // their own words, so a change to the page does not leave the PNGs stale.
@@ -353,7 +354,7 @@ export const content = {
       title: "لا يُحمَّل أي إعلان أو متتبع أو صفحة تصيّد في قوائمنا.",
       line: "SShield أداةٌ لحظر الإعلانات والمتتبعات في متصفح سديم، وتضع تحذيرًا مكان صفحة التصيّد التي في قوائمها.",
       primary: "احصل على SShield في سديم",
-      primaryHref: `${SADIM}ar/waitlist/`,
+      primaryHref: `${SADIM}ar/`,
     },
     card: {
       foot: "مفتوح المصدر",
