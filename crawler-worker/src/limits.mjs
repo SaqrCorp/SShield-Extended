@@ -68,6 +68,20 @@ export const SUBREQUESTS = Object.freeze({
 /** Hosts one run may preflight: what the allowance leaves after everything else. */
 const hostsPerRun = Math.floor((FREE.workerSubrequests - SUBREQUESTS.browser - SUBREQUESTS.database - SUBREQUESTS.headroom) / SUBREQUESTS.perHost);
 
+/**
+ * The two cron Triggers this Worker asks for, and what each one does. The
+ * account's free plan allows five, and other Workers on it use some, so the
+ * crawl spends two: one half of every other hour visits (preflight, then the
+ * browser), the other half only preflights. Preflight is what finds the dead
+ * phishing hosts, which is most of the queue and needs no browser minute, so
+ * the second trigger doubles how many hosts are looked at for the same 8
+ * minutes a day (2027-01-02). wrangler.toml carries the same two strings.
+ */
+export const CRONS = Object.freeze({
+  visit: "7 */2 * * *",
+  preflight: "37 */2 * * *",
+});
+
 /** What a run takes from the queue. */
 export const RUN = Object.freeze({
   // Hosts looked at over plain HTTP before any browser time is spent.

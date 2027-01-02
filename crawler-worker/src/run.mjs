@@ -55,7 +55,7 @@ export function failedStatement(db, item, now) {
  *   host costs a request or a browser.
  * @returns {Promise<object>} A summary of the run, also kept as the `last_run` row.
  */
-export async function runOnce({ db, browser, now = Date.now(), fetchImpl = fetch, runId = `w${now}`, allowHost = makeHostPolicy() }) {
+export async function runOnce({ db, browser, now = Date.now(), fetchImpl = fetch, runId = `w${now}`, allowHost = makeHostPolicy(), preflightOnly = false }) {
   const summary = { runId, at: new Date(now).toISOString(), outcome: "started" };
   const finish = async (outcome, extra = {}) => {
     Object.assign(summary, { outcome }, extra);
@@ -80,11 +80,15 @@ export async function runOnce({ db, browser, now = Date.now(), fetchImpl = fetch
       await housekeeping(db, now);
     }
 
-    const remainingMs = BUDGET.dailyCapMs - ((await db.prepare("SELECT reserved_ms FROM budget WHERE day = ?1").bind(dayKey(now)).first())?.reserved_ms ?? 0);
-    const slice = sliceFor(remainingMs, runsLeftToday(now));
-    reservation = await reserve(db, now, slice);
-    if (!reservation.ms) {
-      return await finish("no-budget", { remainingMs });
+    // A preflight-only run spends no browser minute, so it neither reads nor
+    // reserves the day's budget: it is there to look at twice as many hosts.
+    if (!preflightOnly) {
+      const remainingMs = BUDGET.dailyCapMs - ((await db.prepare("SELECT reserved_ms FROM budget WHERE day = ?1").bind(dayKey(now)).first())?.reserved_ms ?? 0);
+      const slice = sliceFor(remainingMs, runsLeftToday(now));
+      reservation = await reserve(db, now, slice);
+      if (!reservation.ms) {
+        return await finish("no-budget", { remainingMs });
+      }
     }
 
     // Second checks are due before anything new.
@@ -126,8 +130,10 @@ export async function runOnce({ db, browser, now = Date.now(), fetchImpl = fetch
         retries.push(retryStatement(db, item.host, now + (item.attempts + 1) * 6 * HOUR));
       }
     }
-    const batch = alive.slice(0, RUN.visitMax);
-    for (const extra of alive.slice(RUN.visitMax)) {
+    // A preflight-only run opens nothing: every host that answered waits for
+    // the next visiting run, which is the next even half of the hour.
+    const batch = preflightOnly ? [] : alive.slice(0, RUN.visitMax);
+    for (const extra of preflightOnly ? alive : alive.slice(RUN.visitMax)) {
       retries.push(retryStatement(db, extra.host, now));
     }
     const housekeepingStatements = [...dropStatements(db, drops), ...retries];
@@ -138,7 +144,7 @@ export async function runOnce({ db, browser, now = Date.now(), fetchImpl = fetch
     summary.dead = targets.length - alive.length;
     summary.dropped = drops.length;
     if (!batch.length) {
-      return await finish("nothing-to-visit");
+      return await finish(preflightOnly && alive.length ? "preflight-only" : "nothing-to-visit", { preflighted: alive.length });
     }
 
     const answer = await visitInBrowser(browser, batch.map(b => ({ host: b.host, url: b.url, source: b.source, meta: b.meta })), { sliceMs: reservation.ms });

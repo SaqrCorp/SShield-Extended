@@ -27,7 +27,7 @@ import { authorized } from "./auth.mjs";
 import { remaining } from "./budget.mjs";
 import { pushCandidates } from "./candidates.mjs";
 import { readExport } from "./entries.mjs";
-import { REPORTS } from "./limits.mjs";
+import { CRONS, REPORTS } from "./limits.mjs";
 import { csp, makeNonce, renderForm } from "./page.mjs";
 import { makeHostPolicy } from "./network.mjs";
 import { queueSize, safeJson } from "./queue.mjs";
@@ -131,6 +131,15 @@ export default {
     return handle(request, env).catch(() => json({ error: "internal" }, 500));
   },
   async scheduled(controller, env) {
-    await runOnce({ db: env.DB, browser: env.BROWSER, now: controller.scheduledTime, runId: `cron-${controller.scheduledTime}` });
+    // Two triggers, two jobs: the visiting half of the hour preflights and then
+    // opens pages in the browser; the other half only preflights, so twice as
+    // many hosts are looked at for the same browser minutes (limits.mjs CRONS).
+    await runOnce({
+      db: env.DB,
+      browser: env.BROWSER,
+      now: controller.scheduledTime,
+      runId: `cron-${controller.scheduledTime}`,
+      preflightOnly: controller.cron === CRONS.preflight,
+    });
   },
 };

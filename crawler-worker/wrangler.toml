@@ -27,7 +27,11 @@ workers_dev = true
 command = "node build/bundle.mjs"
 
 [triggers]
-crons = ["7 */2 * * *"]
+# Two triggers, one job each (limits.mjs CRONS, which the Worker reads to tell
+# them apart): the 07 minute half of every other hour preflights and then opens
+# pages in the browser, the 37 minute half only preflights, so twice as many
+# hosts are looked at for the same 8 browser minutes a day.
+crons = ["7 */2 * * *", "37 */2 * * *"]
 
 # Browser Run: the free plan gives 10 browser minutes a day; the Worker keeps
 # to 8 with a counter in D1 (src/budget.mjs).
