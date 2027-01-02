@@ -242,6 +242,21 @@ test("a run uses few database queries and few rows, far under the free plan's li
   assert.ok(db.stats.rowsWritten * 6 < FREE.d1RowsWrittenPerDay / 10, `rows written a run: ${db.stats.rowsWritten}`);
 });
 
+test("a preflight-only run opens nothing and leaves the hosts that answered for the next run", async () => {
+  // The second trigger (limits.mjs CRONS): it spends no browser minute, so it
+  // neither reads nor reserves the day's budget, and every host it finds alive
+  // waits for the next visiting run instead of being opened here.
+  const db = makeDb();
+  await seed(db, ["a.example", "b.example", "c.example"]);
+  const browser = fakeBrowser(() => ({ results: [], usedMs: 0 }));
+  const out = await run({ db, browser, now: NOW, fetchImpl: alive(), runId: "p1", preflightOnly: true });
+
+  assert.equal(out.outcome, "preflight-only");
+  assert.equal(browser.calls.length, 0, "no page was opened");
+  assert.equal((await remaining(db, NOW)).reserved_ms ?? 0, 0, "no browser time was reserved");
+  const queued = db.list("SELECT host, source FROM queue WHERE host IN ('a.example','b.example','c.example')");
+  assert.equal(queued.length, 3, "every host that answered stays queued");
+});
 test("at most the preflight's share of hosts is claimed and at most the visit cap goes to the browser", async () => {
   const db = makeDb();
   await seed(db, Array.from({ length: 60 }, (_, i) => `site${i}.example`));
