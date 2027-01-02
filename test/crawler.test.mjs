@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { fetchList } from "../tools/fetch.mjs";
-import { BUDGET, FREE, REPORTS } from "../crawler-worker/src/limits.mjs";
+import { BUDGET, CRONS, FREE, REPORTS } from "../crawler-worker/src/limits.mjs";
 import { docTest } from "./docs.mjs";
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -87,12 +87,18 @@ test("the Worker has no package, and the browser script is joined, not copied", 
   assert.match(read("crawler-worker/wrangler.toml"), /^\[build\]\ncommand = "node build\/bundle\.mjs"$/m);
 });
 
-test("the Worker keeps to the free plan: one Cron Trigger and the browser cap", () => {
+test("the Worker keeps to the free plan: two Cron Triggers, one job each, and the browser cap", () => {
   const toml = read("crawler-worker/wrangler.toml");
-  const crons = toml.match(/^crons = \[(.*)\]$/m)[1].split(",");
-  assert.equal(crons.length, 1);
+  const crons = toml.match(/^crons = \[(.*)\]$/m)[1].split(",").map(c => c.trim());
+  assert.equal(crons.length, 2);
   assert.ok(crons.length <= FREE.cronTriggersPerAccount - 3, "the account's other Workers need Cron Triggers too");
-  assert.equal(crons[0].trim(), `"7 */${BUDGET.cronEveryHours} * * *"`, "the cron and the budget agree on the number of runs");
+  // The visiting trigger and the budget agree on the number of runs; the
+  // second half of the same hour only preflights, so it spends no browser
+  // minute and is not part of that count (limits.mjs CRONS, 2027-01-02).
+  assert.equal(crons[0], `"${CRONS.visit}"`, "the visiting trigger is the one the budget counts");
+  assert.equal(crons[1], `"${CRONS.preflight}"`, "the preflight trigger is the other half of the same hour");
+  assert.equal(CRONS.visit, `7 */${BUDGET.cronEveryHours} * * *`, "the cron and the budget agree on the number of runs");
+  assert.equal(CRONS.preflight, `37 */${BUDGET.cronEveryHours} * * *`, "the two triggers are the same cadence, half an hour apart");
   assert.match(toml, /^\[browser\]\nbinding = "BROWSER"$/m);
   assert.match(toml, /^binding = "DB"$/m);
   assert.ok(BUDGET.dailyCapMs <= FREE.browserMsPerDay * 0.8);
